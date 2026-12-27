@@ -1,0 +1,155 @@
+{
+  "cert": "OTCA",
+  "questions": [
+    {
+      "id": "otca-001",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A service starts with OTEL_SERVICE_NAME=checkout and OTEL_RESOURCE_ATTRIBUTES=service.name=cart,team=pay. What is the resulting service.name?",
+      "options": [
+        "cart",
+        "unknown_service",
+        "checkout",
+        "The SDK fails to start"
+      ],
+      "answer": 2,
+      "explanation": "OTEL_SERVICE_NAME được ưu tiên hơn service.name trong OTEL_RESOURCE_ATTRIBUTES. Thuộc tính team=pay vẫn được giữ.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-002",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A library is instrumented using only the OpenTelemetry API. The application that uses it has not installed an SDK. What happens?",
+      "options": [
+        "API calls are no-ops and no telemetry is exported",
+        "The library throws an exception at startup",
+        "Spans are buffered until an SDK is installed",
+        "Spans are written to standard output"
+      ],
+      "answer": 0,
+      "explanation": "Không có SDK thì API chạy kiểu no-op. Vì vậy thư viện chỉ nên phụ thuộc API, còn app chọn và cấu hình SDK.",
+      "source": "https://opentelemetry.io/docs/concepts/instrumentation/libraries/"
+    },
+    {
+      "id": "otca-003",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A histogram has a user.id attribute that causes a cardinality explosion. You cannot change the instrumentation code. What should you configure in the SDK?",
+      "options": [
+        "A larger batch size",
+        "A different propagator",
+        "A TraceIdRatioBased sampler",
+        "A View with an attribute allow-list"
+      ],
+      "answer": 3,
+      "explanation": "View đổi cách tổng hợp metric mà không sửa code, gồm cả việc chỉ giữ các attribute cần thiết. Sampler ở đây dành cho trace.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-004",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A developer stores a customer email in Baggage. The service then calls a third-party API using instrumented HTTP and default propagators. What is the main risk?",
+      "options": [
+        "The email is automatically added to every span",
+        "The email may be sent to the third party in a request header",
+        "The trace ID is replaced by the email",
+        "The span is dropped by the exporter"
+      ],
+      "answer": 1,
+      "explanation": "Propagator mặc định là tracecontext và baggage, nên baggage đi theo header ra ngoài. Baggage không tự biến thành span attribute.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/baggage/"
+    },
+    {
+      "id": "otca-005",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "With a Batch Span Processor, spans end faster than they can be exported and the queue reaches its maximum size. What happens to new spans?",
+      "options": [
+        "They block the application until space is free",
+        "They are written to disk",
+        "They are dropped",
+        "They are exported synchronously"
+      ],
+      "answer": 2,
+      "explanation": "Hàng đợi đầy thì span mới bị bỏ, để không làm chậm app. Mặc định: queue 2048, batch 512, chu kỳ 5000 ms.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-006",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Service A uses parentbased_traceidratio with 0.1. Service B uses parentbased_always_on. A does not sample a trace and calls B with valid trace context. What does B do?",
+      "options": [
+        "It does not sample, following the parent decision",
+        "It samples, because its root sampler is always on",
+        "It samples 10% of those requests",
+        "It starts a new trace and samples it"
+      ],
+      "answer": 0,
+      "explanation": "ParentBased nghe theo cờ sampled của parent. Sampler root (always_on) chỉ dùng khi span không có parent.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-007",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A custom head sampler should keep spans where customer.tier=gold. The code sets this attribute with SetAttribute after the span starts. Gold spans are not reliably kept. Why?",
+      "options": [
+        "Samplers cannot read attributes",
+        "Attribute values must be numeric",
+        "The exporter removes custom attributes",
+        "The sampler only sees attributes supplied at span creation"
+      ],
+      "answer": 3,
+      "explanation": "Head sampling quyết định ngay lúc tạo span, nên attribute thêm sau là quá muộn. Hãy truyền attribute vào lúc tạo span.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-008",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "An Asynchronous Counter callback reads total process CPU seconds from the OS. The last value was 100 and it is now 130. What should the callback report?",
+      "options": [
+        "30",
+        "130",
+        "230",
+        "1.3"
+      ],
+      "answer": 1,
+      "explanation": "Counter bất đồng bộ báo giá trị tuyệt đối, tức 130. SDK tự tính chênh lệch nếu cần. Counter đồng bộ thì mới Add(30).",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-009",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A sampler returns RECORD_ONLY. Which statement is correct?",
+      "options": [
+        "The span is exported but not processed",
+        "The Sampled flag is set and IsRecording is false",
+        "Span processors receive the span, but the span exporter should not",
+        "Neither processors nor exporters receive the span"
+      ],
+      "answer": 2,
+      "explanation": "RECORD_ONLY: IsRecording = true, cờ Sampled không bật. Processor vẫn nhận span, còn exporter thì không.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-010",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Using OTLP over HTTP, you set only OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://collector:4318 and the Collector returns 404. What is the most likely cause?",
+      "options": [
+        "OTLP/HTTP must use port 4317",
+        "The per-signal URL is used as-is, so /v1/traces is missing",
+        "The variable only works with gRPC",
+        "The Collector does not accept HTTP"
+      ],
+      "answer": 1,
+      "explanation": "Biến riêng cho từng signal được dùng nguyên xi, nên phải tự ghi /v1/traces. Biến chung OTEL_EXPORTER_OTLP_ENDPOINT mới tự nối thêm đường dẫn.",
+      "source": "https://opentelemetry.io/docs/specs/otel/protocol/exporter/"
+    }
+  ]
+}

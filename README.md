@@ -39,6 +39,11 @@
 2. **Làm:** dựng lab trên kind hoặc minikube.
 3. **Thử:** làm đề thử. Trên 85% thì thi; dưới 75% thì dời 1–2 ngày.
 
+## Luyện câu hỏi
+
+- [questions/](questions/): bộ câu hỏi tự soạn, mỗi cert một file.
+- [index.html](index.html): trang quiz bấm chọn, đọc từ bộ câu hỏi đó. Chạy thử: `python3 -m http.server`.
+
 ## Làm ngay hôm nay
 
 - [ ] Kiểm tra 5 cert Kubestronaut (KCNA, KCSA, CKA, CKAD, CKS) còn hạn đến ít nhất giữa tháng 4/2027. Tất cả phải còn hạn cùng lúc.

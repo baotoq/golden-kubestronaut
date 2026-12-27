@@ -1,0 +1,73 @@
+[
+  {
+    "cert": "OTCA",
+    "name": "OpenTelemetry",
+    "file": "otca.json",
+    "domains": [
+      {
+        "id": "api-sdk",
+        "name": "API và SDK",
+        "weight": 46
+      },
+      {
+        "id": "collector",
+        "name": "Collector",
+        "weight": 26
+      },
+      {
+        "id": "fundamentals",
+        "name": "Cơ bản observability",
+        "weight": 18
+      },
+      {
+        "id": "debugging",
+        "name": "Debug pipeline",
+        "weight": 10
+      }
+    ]
+  },
+  {
+    "cert": "PCA",
+    "name": "Prometheus"
+  },
+  {
+    "cert": "CGOA",
+    "name": "GitOps"
+  },
+  {
+    "cert": "CAPA",
+    "name": "Argo"
+  },
+  {
+    "cert": "CNPA",
+    "name": "Platform Associate"
+  },
+  {
+    "cert": "KCA",
+    "name": "Kyverno"
+  },
+  {
+    "cert": "CBA",
+    "name": "Backstage"
+  },
+  {
+    "cert": "CCA",
+    "name": "Cilium"
+  },
+  {
+    "cert": "ICA",
+    "name": "Istio"
+  },
+  {
+    "cert": "CKNE",
+    "name": "Kubernetes Network"
+  },
+  {
+    "cert": "LFCS",
+    "name": "Linux"
+  },
+  {
+    "cert": "CNPE",
+    "name": "Platform Engineer"
+  }
+]
