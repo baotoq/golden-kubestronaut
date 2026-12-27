@@ -111,6 +111,18 @@ Tỷ lệ % lấy từ trang chính thức của Linux Foundation ngày 27/12/20
 
 **Lab:** Bấm giờ: Gateway, VirtualService, DestinationRule, mTLS, AuthorizationPolicy, istioctl analyze.
 
+## CKNE
+
+[Trang thi](https://training.linuxfoundation.org/certification/certified-kubernetes-network-engineer-ckne/) · [Tài liệu](https://kubernetes.io/docs/concepts/services-networking/)
+
+- [ ] Service và DNS: 25%
+- [ ] Bảo mật mạng, policy: 25%
+- [ ] Traffic nâng cao: 20%
+- [ ] Hạ tầng mạng và CNI: 15%
+- [ ] Observability: 15%
+
+**Lab:** Bấm giờ: sửa CoreDNS, Gateway API kèm TLS, NetworkPolicy, egress gateway, bắt gói bằng tcpdump.
+
 ## LFCS
 
 [Trang thi](https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/) · [Tài liệu](https://man7.org/linux/man-pages/)
