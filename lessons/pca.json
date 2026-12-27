@@ -1,0 +1,941 @@
+{
+  "cert": "PCA",
+  "lessons": [
+    {
+      "id": "pca-l01",
+      "domain": "observability",
+      "title": "Theo dõi cái gì, nhìn từ đâu",
+      "goal": "Biết bốn golden signals và chọn đúng loại tín hiệu.",
+      "blocks": [
+        {
+          "p": "Hệ thống có hàng nghìn con số. Sách SRE của Google khuyên bắt đầu với bốn thứ, gọi là **golden signals**:"
+        },
+        {
+          "terms": [
+            [
+              "Latency",
+              "Mất bao lâu để trả lời một request."
+            ],
+            [
+              "Traffic",
+              "Có bao nhiêu request."
+            ],
+            [
+              "Errors",
+              "Bao nhiêu phần bị lỗi."
+            ],
+            [
+              "Saturation",
+              "Hệ thống đầy tới đâu, như CPU, RAM, hàng đợi."
+            ]
+          ]
+        },
+        {
+          "h": "Đừng tin trung bình"
+        },
+        {
+          "p": "Chín người chờ 0,1 giây, một người chờ 5 giây. Trung bình chưa tới 0,6 giây, nghe vẫn ổn, nhưng người thứ mười rất bực. **Percentile** cho thấy phần đuôi: p99 là mức mà 99% request nhanh hơn hoặc bằng."
+        },
+        {
+          "h": "Black-box và white-box"
+        },
+        {
+          "terms": [
+            [
+              "Black-box",
+              "Đứng ngoài thử như người dùng, ví dụ gọi trang chủ. Biết **có hỏng** không."
+            ],
+            [
+              "White-box",
+              "Nhìn số liệu bên trong app. Biết **vì sao** hỏng."
+            ]
+          ]
+        },
+        {
+          "h": "Metric, log hay trace?"
+        },
+        {
+          "terms": [
+            [
+              "Metric",
+              "Số tổng hợp, rẻ, hợp để cảnh báo."
+            ],
+            [
+              "Log",
+              "Chi tiết của từng sự kiện."
+            ],
+            [
+              "Trace",
+              "Một request đi qua những service nào, mỗi chỗ mất bao lâu."
+            ]
+          ]
+        },
+        {
+          "note": "CPU cao không phải là một golden signal riêng. Nó chỉ là một ví dụ của saturation."
+        }
+      ],
+      "questions": [
+        "pca-025",
+        "pca-029",
+        "pca-030",
+        "pca-031",
+        "pca-033"
+      ],
+      "sources": [
+        "https://sre.google/sre-book/monitoring-distributed-systems/",
+        "https://opentelemetry.io/docs/concepts/observability-primer/"
+      ]
+    },
+    {
+      "id": "pca-l02",
+      "domain": "observability",
+      "title": "SLI, SLO, SLA và error budget",
+      "goal": "Tính được error budget và burn rate.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "SLI",
+              "**Số đo thật**, ví dụ 99,95% request thành công."
+            ],
+            [
+              "SLO",
+              "**Mục tiêu** của đội, ví dụ 99,9%."
+            ],
+            [
+              "SLA",
+              "**Hợp đồng** với khách, vi phạm thì đền."
+            ]
+          ]
+        },
+        {
+          "p": "SLO thường chặt hơn SLA, để đội kịp sửa trước khi phải đền tiền."
+        },
+        {
+          "h": "Error budget: được phép hỏng bao nhiêu?"
+        },
+        {
+          "p": "Lấy 100% trừ SLO. SLO 99,5% thì ngân sách lỗi là 0,5%. Có 1 triệu request thì được phép hỏng 5.000."
+        },
+        {
+          "h": "Burn rate: đang tiêu nhanh cỡ nào?"
+        },
+        {
+          "code": "burn rate = tỷ lệ lỗi hiện tại / error budget\n\nSLO 99,5% trong 30 ngày, đang lỗi 2%\nburn rate = 2 / 0,5 = 4\nhết ngân sách sau 30 / 4 = 7,5 ngày"
+        },
+        {
+          "p": "Burn rate bằng 1 là tiêu vừa đủ cho cả kỳ. Lớn hơn 1 là sẽ hết sớm."
+        },
+        {
+          "note": "Đổi đơn vị cho khớp trước khi chia. 0,1% là 0,001, sai chỗ này là lệch cả nghìn lần."
+        }
+      ],
+      "questions": [
+        "pca-026",
+        "pca-027",
+        "pca-028"
+      ],
+      "sources": [
+        "https://sre.google/sre-book/service-level-objectives/",
+        "https://sre.google/workbook/alerting-on-slos/"
+      ]
+    },
+    {
+      "id": "pca-l03",
+      "domain": "fundamentals",
+      "title": "Prometheus chạy ra sao",
+      "goal": "Hiểu mô hình pull và biết lúc nào không nên dùng Prometheus.",
+      "blocks": [
+        {
+          "flow": [
+            "Tìm target",
+            "Scrape /metrics",
+            "Lưu vào TSDB",
+            "Chạy rule, trả lời PromQL"
+          ]
+        },
+        {
+          "p": "**Target** là nơi cần theo dõi. Prometheus tự gọi tới target theo chu kỳ để lấy số, gọi là **scrape**. Chu kỳ mặc định là 1 phút."
+        },
+        {
+          "p": "Dữ liệu là các **time series**. Mỗi chuỗi được xác định bởi tên metric cộng với bộ label:"
+        },
+        {
+          "code": "http_requests_total{job=\"api\", instance=\"10.0.0.5:8080\", code=\"200\"}"
+        },
+        {
+          "h": "Pull có lợi gì?"
+        },
+        {
+          "p": "Prometheus chủ động gọi nên biết ngay target chết. Mỗi lần scrape nó đều ghi metric `up`: 1 là lấy được, 0 là thất bại."
+        },
+        {
+          "p": "Điểm yếu là job quá ngắn thì không kịp scrape, và target sau firewall thì gọi không tới."
+        },
+        {
+          "h": "Khi nào không hợp?"
+        },
+        {
+          "p": "Prometheus ưu tiên lúc nào cũng chạy được, chấp nhận thiếu vài mẫu. Việc cần đúng **100% từng request**, như tính tiền, phải dùng hệ thống khác."
+        },
+        {
+          "note": "Target chết thì metric của nó biến mất, còn `up` vẫn có và bằng 0. Cảnh báo target chết nên dựa vào `up`."
+        }
+      ],
+      "questions": [
+        "pca-015",
+        "pca-022",
+        "pca-032"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/introduction/overview/",
+        "https://prometheus.io/docs/concepts/jobs_instances/"
+      ]
+    },
+    {
+      "id": "pca-l04",
+      "domain": "fundamentals",
+      "title": "Service discovery và relabel",
+      "goal": "Chọn target, bỏ metric, và biết relabel nào chạy lúc nào.",
+      "blocks": [
+        {
+          "p": "Pod sinh ra và mất đi liên tục nên không thể ghi tay địa chỉ. **Service discovery** hỏi Kubernetes hay cloud để lấy danh sách target. Mỗi target đi kèm các label tạm bắt đầu bằng `__meta_`."
+        },
+        {
+          "flow": [
+            "Service discovery",
+            "relabel_configs",
+            "Scrape",
+            "metric_relabel_configs",
+            "Lưu"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "`relabel_configs`",
+              "Chạy **trước** scrape, tác động lên **target**. Chọn target nào để lấy, đổi địa chỉ, chép label."
+            ],
+            [
+              "`metric_relabel_configs`",
+              "Chạy **sau** scrape, trước khi lưu, tác động lên **từng metric**. Dùng để bỏ metric tốn chỗ."
+            ]
+          ]
+        },
+        {
+          "h": "Ví dụ: chỉ lấy pod có annotation"
+        },
+        {
+          "code": "relabel_configs:\n  - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]\n    regex: \"true\"\n    action: keep"
+        },
+        {
+          "p": "`keep` giữ cái khớp, `drop` bỏ cái khớp. Label bắt đầu bằng `__` bị xóa sau bước này, muốn giữ thì phải chép sang tên khác."
+        },
+        {
+          "h": "Trùng label thì sao?"
+        },
+        {
+          "p": "Target tự gắn label `job` mà Prometheus cũng gắn `job`. Mặc định Prometheus thắng, label của target đổi tên thành `exported_job`. Đặt `honor_labels: true` thì giữ label của target, hay dùng cho federation và Pushgateway."
+        },
+        {
+          "note": "`metric_relabel_configs` không thấy `__meta_` nữa. Muốn lọc theo pod thì phải làm ở `relabel_configs`."
+        }
+      ],
+      "questions": [
+        "pca-016",
+        "pca-017",
+        "pca-020"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+      ]
+    },
+    {
+      "id": "pca-l05",
+      "domain": "fundamentals",
+      "title": "Lưu trữ, stale, HA và federation",
+      "goal": "Biết dữ liệu nằm ở đâu, giữ bao lâu và mở rộng thế nào.",
+      "blocks": [
+        {
+          "h": "Dữ liệu đi đâu?"
+        },
+        {
+          "flow": [
+            "Mẫu mới vào RAM",
+            "Ghi kèm WAL",
+            "Khoảng 2 giờ gom thành block"
+          ]
+        },
+        {
+          "p": "**WAL** (write-ahead log) là nhật ký trên đĩa. Prometheus sập thì khởi động lại sẽ đọc WAL để lấy lại phần chưa thành block."
+        },
+        {
+          "p": "Mặc định giữ **15 ngày**. Đổi bằng `--storage.tsdb.retention.time`, hoặc giới hạn dung lượng bằng `--storage.tsdb.retention.size`."
+        },
+        {
+          "h": "Khi target biến mất"
+        },
+        {
+          "p": "Chuỗi được đánh dấu **stale** và instant query không trả về nữa. Nếu không có dấu này, Prometheus nhìn lại tối đa 5 phút để lấy mẫu gần nhất."
+        },
+        {
+          "h": "Mở rộng"
+        },
+        {
+          "terms": [
+            [
+              "High availability",
+              "Chạy **hai server giống hệt**, cùng scrape một chỗ. Alertmanager lo khử alert trùng. Prometheus không tự nhân bản dữ liệu."
+            ],
+            [
+              "Federation",
+              "Server tổng scrape `/federate` của server con, chọn chuỗi bằng `match[]`. Chỉ nên lấy số đã gộp."
+            ],
+            [
+              "Remote write",
+              "Đẩy mẫu sang kho lưu trữ dài hạn bên ngoài."
+            ]
+          ]
+        },
+        {
+          "note": "`/metrics` của một Prometheus chỉ nói về chính nó. Muốn lấy dữ liệu nó đang giữ thì phải gọi `/federate`."
+        }
+      ],
+      "questions": [
+        "pca-018",
+        "pca-019",
+        "pca-021",
+        "pca-023",
+        "pca-024"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/storage/",
+        "https://prometheus.io/docs/prometheus/latest/federation/",
+        "https://prometheus.io/docs/introduction/faq/"
+      ]
+    },
+    {
+      "id": "pca-l06",
+      "domain": "instrumentation",
+      "title": "Bốn loại metric và cách đặt tên",
+      "goal": "Chọn đúng loại, đặt tên đúng, tránh nổ cardinality.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Counter",
+              "Chỉ tăng, khởi động lại thì về 0. Tổng số request."
+            ],
+            [
+              "Gauge",
+              "Lên xuống được. Số request đang chạy, RAM đang dùng."
+            ],
+            [
+              "Histogram",
+              "Đếm giá trị vào các bucket. Quantile tính sau, bằng PromQL."
+            ],
+            [
+              "Summary",
+              "Tính sẵn quantile ngay trong app."
+            ]
+          ]
+        },
+        {
+          "h": "Histogram hay summary?"
+        },
+        {
+          "p": "App chạy nhiều instance thì chọn **histogram**. Bucket của các instance cộng lại được, rồi mới tính p99 chung. Quantile của summary đã tính xong ở từng nơi, đem trung bình là sai."
+        },
+        {
+          "p": "Thư viện hỗ trợ thì nên dùng **native histogram**: không phải tự chọn bucket và tốn ít chuỗi hơn."
+        },
+        {
+          "h": "Đặt tên"
+        },
+        {
+          "code": "http_request_duration_seconds\nnode_network_receive_bytes_total"
+        },
+        {
+          "terms": [
+            [
+              "Kiểu chữ",
+              "snake_case, bắt đầu bằng tên app hay nhóm."
+            ],
+            [
+              "Đơn vị",
+              "Dùng đơn vị gốc: `seconds`, `bytes`. Không dùng mili giây hay MB."
+            ],
+            [
+              "Đuôi",
+              "Counter kết thúc bằng `_total`, đứng sau đơn vị."
+            ]
+          ]
+        },
+        {
+          "h": "Cẩn thận với label"
+        },
+        {
+          "p": "Mỗi tổ hợp giá trị label là **một chuỗi mới**, tốn RAM. Label tốt có ít giá trị, như method hay mã lỗi. Đừng dùng user ID, email hay URL đầy đủ."
+        },
+        {
+          "note": "Có thể giảm thì là gauge. Chữ \"đang\" trong đề, như \"đang xử lý\", gần như luôn là gauge."
+        }
+      ],
+      "questions": [
+        "pca-043",
+        "pca-044",
+        "pca-045",
+        "pca-046"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/concepts/metric_types/",
+        "https://prometheus.io/docs/practices/histograms/",
+        "https://prometheus.io/docs/practices/naming/"
+      ]
+    },
+    {
+      "id": "pca-l07",
+      "domain": "instrumentation",
+      "title": "Exporter, Pushgateway và đo thời gian",
+      "goal": "Lấy số từ thứ không tự có /metrics.",
+      "blocks": [
+        {
+          "h": "Exporter"
+        },
+        {
+          "p": "Database hay Linux không nói tiếng Prometheus. **Exporter** đứng cạnh, dịch số liệu của nó ra `/metrics`. Ví dụ node_exporter cho máy chủ."
+        },
+        {
+          "h": "Blackbox exporter"
+        },
+        {
+          "p": "Một exporter thử nhiều URL từ bên ngoài. Prometheus phải gọi **exporter**, còn URL cần thử gửi kèm làm tham số. Relabel làm việc hoán đổi này:"
+        },
+        {
+          "code": "relabel_configs:\n  - source_labels: [__address__]\n    target_label: __param_target\n  - source_labels: [__param_target]\n    target_label: instance\n  - target_label: __address__\n    replacement: blackbox:9115"
+        },
+        {
+          "terms": [
+            [
+              "Dòng 1",
+              "Chép URL vào tham số `target`."
+            ],
+            [
+              "Dòng 2",
+              "Ghi URL vào `instance` để biết số này của trang nào."
+            ],
+            [
+              "Dòng 3",
+              "Đổi địa chỉ scrape thành exporter."
+            ]
+          ]
+        },
+        {
+          "h": "Pushgateway"
+        },
+        {
+          "p": "Job chạy vài giây rồi tắt thì không kịp scrape. Nó đẩy số vào **Pushgateway**, Prometheus scrape chỗ đó. Chỉ hợp cho batch job cấp service, không gắn với máy nào."
+        },
+        {
+          "p": "Pushgateway **không tự xóa** số cũ. Dùng cho server thường thì server tắt rồi số vẫn còn, và mất luôn lợi ích của `up`."
+        },
+        {
+          "h": "Đo \"bao lâu rồi chưa chạy\""
+        },
+        {
+          "p": "Xuất **mốc thời gian** lần chạy tốt cuối cùng, rồi tính trong PromQL:"
+        },
+        {
+          "code": "time() - backup_last_success_timestamp_seconds"
+        },
+        {
+          "note": "Đừng để app tự đếm số giây đã trôi qua. App treo thì con số đứng yên và không ai biết."
+        }
+      ],
+      "questions": [
+        "pca-047",
+        "pca-048",
+        "pca-049",
+        "pca-050"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/practices/pushing/",
+        "https://prometheus.io/docs/guides/multi-target-exporter/",
+        "https://prometheus.io/docs/practices/instrumentation/"
+      ]
+    },
+    {
+      "id": "pca-l08",
+      "domain": "promql",
+      "title": "PromQL: chọn đúng dữ liệu",
+      "goal": "Viết selector, phân biệt instant và range vector.",
+      "blocks": [
+        {
+          "p": "Mọi câu PromQL bắt đầu bằng việc chọn chuỗi:"
+        },
+        {
+          "code": "http_requests_total{job=\"api\", code=~\"5..\"}"
+        },
+        {
+          "terms": [
+            [
+              "`=` và `!=`",
+              "Bằng, khác, so y nguyên chuỗi."
+            ],
+            [
+              "`=~` và `!~`",
+              "Khớp, không khớp regex."
+            ]
+          ]
+        },
+        {
+          "p": "Regex phải khớp **trọn giá trị**. `code=~\"5\"` không khớp `500`, phải viết `5..`. Nhiều giá trị thì dùng `a|b`."
+        },
+        {
+          "h": "Instant và range vector"
+        },
+        {
+          "terms": [
+            [
+              "`x`",
+              "**Instant**: mỗi chuỗi một giá trị, là giá trị mới nhất."
+            ],
+            [
+              "`x[5m]`",
+              "**Range**: mỗi chuỗi cả loạt mẫu trong 5 phút. Không vẽ thẳng được, phải đưa vào hàm như `rate`."
+            ]
+          ]
+        },
+        {
+          "h": "Nhìn về quá khứ"
+        },
+        {
+          "code": "rate(http_requests_total[5m] offset 1d)"
+        },
+        {
+          "p": "`offset` lùi thời điểm nhìn lại. Nó phải đứng **ngay sau selector**, nằm trong hàm. So hôm nay với hôm qua thì lấy hai biểu thức chia nhau."
+        },
+        {
+          "note": "`rate(x[5m]) offset 1d` là sai cú pháp. Đề hay cài đúng chỗ này."
+        }
+      ],
+      "questions": [
+        "pca-009",
+        "pca-010"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+      ]
+    },
+    {
+      "id": "pca-l09",
+      "domain": "promql",
+      "title": "rate, increase và gộp bằng sum",
+      "goal": "Tính tốc độ từ counter mà không sai.",
+      "blocks": [
+        {
+          "p": "Counter chỉ tăng nên nhìn số thô không nói lên gì. Cái cần biết là nó tăng **nhanh cỡ nào**."
+        },
+        {
+          "terms": [
+            [
+              "`rate(x[5m])`",
+              "Mức tăng trung bình mỗi giây trong 5 phút. Dùng cho cảnh báo và biểu đồ."
+            ],
+            [
+              "`increase(x[5m])`",
+              "Tổng mức tăng trong 5 phút. Bằng `rate` nhân số giây."
+            ],
+            [
+              "`irate(x[5m])`",
+              "Chỉ dùng hai mẫu cuối. Rất nhạy, chỉ hợp để soi biểu đồ."
+            ],
+            [
+              "`delta`, `deriv`",
+              "Dành cho gauge, không dùng cho counter."
+            ]
+          ]
+        },
+        {
+          "h": "Counter reset"
+        },
+        {
+          "p": "App khởi động lại thì counter về 0. `rate` và `increase` thấy số giảm là hiểu có reset và tính tiếp:"
+        },
+        {
+          "code": "mẫu:  200  230  4  10\ntăng:     30 + 4 + 6 = 40"
+        },
+        {
+          "h": "Vì sao increase ra số lẻ?"
+        },
+        {
+          "p": "Mẫu hiếm khi rơi đúng hai đầu khoảng thời gian, nên Prometheus **ngoại suy** cho đủ khoảng. Đếm toàn số nguyên vẫn có thể ra 7,4."
+        },
+        {
+          "h": "Gộp nhiều chuỗi"
+        },
+        {
+          "code": "sum by (job) (rate(http_requests_total[5m]))"
+        },
+        {
+          "terms": [
+            [
+              "`by (job)`",
+              "Chỉ **giữ** label job."
+            ],
+            [
+              "`without (instance)`",
+              "Chỉ **bỏ** label instance, giữ hết phần còn lại."
+            ]
+          ]
+        },
+        {
+          "note": "Luôn **rate trước, sum sau**. Sum trước thì một instance khởi động lại bị lẫn vào tổng, rate không nhận ra reset của nó."
+        }
+      ],
+      "questions": [
+        "pca-001",
+        "pca-002",
+        "pca-003",
+        "pca-013"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/querying/functions/",
+        "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+      ]
+    },
+    {
+      "id": "pca-l10",
+      "domain": "promql",
+      "title": "Tính percentile từ histogram",
+      "goal": "Hiểu bucket cộng dồn và viết histogram_quantile đúng.",
+      "blocks": [
+        {
+          "p": "Classic histogram tạo ra ba loại chuỗi: `_bucket`, `_sum` và `_count`. Bucket là **cộng dồn**: `le=\"0.5\"` đếm mọi request từ 0,5 giây trở xuống, gồm cả các bucket nhỏ hơn."
+        },
+        {
+          "code": "histogram_quantile(\n  0.95,\n  sum by (le) (rate(http_request_duration_seconds_bucket[5m]))\n)"
+        },
+        {
+          "flow": [
+            "rate từng bucket",
+            "sum, giữ le",
+            "histogram_quantile"
+          ]
+        },
+        {
+          "p": "Phải giữ label `le`, vì hàm cần biết ranh giới từng bucket. Muốn tách theo job thì viết `sum by (job, le)`."
+        },
+        {
+          "h": "Tự tính bằng tay"
+        },
+        {
+          "code": "le=0.1 : 60\nle=0.5 : 100\nle=+Inf: 100\n\np90 là hạng 90, nằm giữa 0.1 và 0.5\n0.1 + 0.4 × (90 - 60) / (100 - 60) = 0.4"
+        },
+        {
+          "p": "Prometheus coi các giá trị rải đều trong bucket, nên kết quả là **ước lượng**. Bucket càng rộng càng lệch."
+        },
+        {
+          "p": "Trung bình thì dễ hơn: `rate(..._sum[5m]) / rate(..._count[5m])`."
+        },
+        {
+          "note": "Không lấy `avg` của các p95 đã tính ở từng instance. Phải cộng bucket trước rồi mới tính quantile."
+        }
+      ],
+      "questions": [
+        "pca-004",
+        "pca-005"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/querying/functions/",
+        "https://prometheus.io/docs/practices/histograms/"
+      ]
+    },
+    {
+      "id": "pca-l11",
+      "domain": "promql",
+      "title": "Ghép và so sánh các vector",
+      "goal": "Dùng on, ignoring, group_left, unless và phép so sánh.",
+      "blocks": [
+        {
+          "h": "So sánh là lọc"
+        },
+        {
+          "p": "`x > 10` không trả về đúng sai. Nó **giữ** những chuỗi lớn hơn 10 và bỏ phần còn lại. Không chuỗi nào thỏa thì kết quả rỗng. Muốn nhận 0 hay 1 thì viết `x > bool 10`."
+        },
+        {
+          "h": "Chia hai metric"
+        },
+        {
+          "p": "Prometheus ghép hai bên theo label, mặc định phải **giống hệt mọi label**. Lệch thì chỉ rõ:"
+        },
+        {
+          "terms": [
+            [
+              "`on(a)`",
+              "Chỉ so theo label a."
+            ],
+            [
+              "`ignoring(b)`",
+              "So theo tất cả, trừ b."
+            ]
+          ]
+        },
+        {
+          "h": "Một bên nhiều hơn"
+        },
+        {
+          "p": "Một pod có nhiều container, nhưng node chỉ có một dòng thông tin. Đó là ghép nhiều với một, dùng `group_left` khi bên **trái** nhiều hơn, `group_right` khi bên phải nhiều hơn:"
+        },
+        {
+          "code": "container_cpu\n  / on(node) group_left\nnode_cpu_cores"
+        },
+        {
+          "h": "Phép tập hợp"
+        },
+        {
+          "terms": [
+            [
+              "`a and b`",
+              "Giữ chuỗi của a **có cặp** ở b."
+            ],
+            [
+              "`a unless b`",
+              "Giữ chuỗi của a **không có cặp** ở b."
+            ],
+            [
+              "`a or b`",
+              "Lấy hết a, thêm phần b mà a không có."
+            ]
+          ]
+        },
+        {
+          "note": "Phép chia ra kết quả rỗng thường do label hai bên không khớp, không phải do thiếu dữ liệu."
+        }
+      ],
+      "questions": [
+        "pca-006",
+        "pca-007",
+        "pca-014"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+      ]
+    },
+    {
+      "id": "pca-l12",
+      "domain": "promql",
+      "title": "Dự đoán, subquery và absent",
+      "goal": "Trả lời câu hỏi về tương lai, đỉnh cao nhất và metric bị mất.",
+      "blocks": [
+        {
+          "h": "Dự đoán"
+        },
+        {
+          "code": "predict_linear(node_filesystem_avail_bytes[6h], 24 * 3600) < 0"
+        },
+        {
+          "p": "Kẻ đường thẳng qua 6 giờ gần nhất rồi kéo tới 24 giờ sau. Kết quả âm nghĩa là đĩa sẽ đầy. Tham số thứ hai tính bằng **giây**. Hàm này dành cho gauge."
+        },
+        {
+          "h": "Theo thời gian hay theo chuỗi?"
+        },
+        {
+          "terms": [
+            [
+              "`max(x)`",
+              "Nhiều chuỗi, **một thời điểm**."
+            ],
+            [
+              "`max_over_time(x[1h])`",
+              "Một chuỗi, **cả giờ qua**."
+            ]
+          ]
+        },
+        {
+          "h": "Subquery"
+        },
+        {
+          "p": "`rate` trả về instant vector, nên muốn tìm đỉnh trong một ngày thì phải tính lại nó nhiều lần. Subquery làm việc đó:"
+        },
+        {
+          "code": "max_over_time(rate(x[5m])[1d:5m])"
+        },
+        {
+          "p": "`[1d:5m]` nghĩa là nhìn lại 1 ngày, mỗi 5 phút tính một lần."
+        },
+        {
+          "h": "Metric không tồn tại"
+        },
+        {
+          "p": "Không có dữ liệu thì mọi phép so sánh đều ra rỗng, nên cảnh báo im lặng. `absent(x)` làm ngược lại: trả về 1 khi không có chuỗi nào."
+        },
+        {
+          "note": "`count(x) == 0` không bao giờ báo. count của kết quả rỗng là rỗng, không phải 0."
+        }
+      ],
+      "questions": [
+        "pca-008",
+        "pca-011",
+        "pca-012"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/querying/functions/",
+        "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+      ]
+    },
+    {
+      "id": "pca-l13",
+      "domain": "alerting",
+      "title": "Viết rule: recording và alerting",
+      "goal": "Viết được alert đáng tin và làm dashboard nhẹ đi.",
+      "blocks": [
+        {
+          "p": "**Rule** là câu PromQL mà Prometheus tự chạy theo chu kỳ."
+        },
+        {
+          "terms": [
+            [
+              "Recording rule",
+              "Tính sẵn rồi lưu thành chuỗi mới. Dashboard chỉ việc đọc, nên nhanh."
+            ],
+            [
+              "Alerting rule",
+              "Có kết quả là có alert."
+            ]
+          ]
+        },
+        {
+          "code": "groups:\n  - name: api\n    rules:\n      - record: job:http_errors:rate5m\n        expr: sum by (job) (rate(http_errors_total[5m]))\n      - alert: ApiErrors\n        expr: job:http_errors:rate5m > 5\n        for: 5m\n        keep_firing_for: 10m\n        labels:\n          severity: page\n        annotations:\n          summary: \"{{ $labels.job }}: {{ $value }} lỗi/giây\""
+        },
+        {
+          "h": "Vòng đời một alert"
+        },
+        {
+          "flow": [
+            "Inactive",
+            "Pending",
+            "Firing",
+            "Hết"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "`for`",
+              "Điều kiện phải đúng **liên tục** bấy lâu mới firing. Trong lúc chờ là pending, chưa báo ai."
+            ],
+            [
+              "`keep_firing_for`",
+              "Hết điều kiện vẫn giữ firing thêm một lúc. Chống alert nhấp nháy."
+            ]
+          ]
+        },
+        {
+          "h": "Alert nào đáng gọi người dậy?"
+        },
+        {
+          "p": "Báo theo **triệu chứng** người dùng thấy, như lỗi nhiều hay chậm. CPU cao mà khách không thấy gì thì để sáng mai xem."
+        },
+        {
+          "note": "Prometheus chỉ tạo alert. Gửi mail, gộp hay tắt tiếng là việc của Alertmanager."
+        }
+      ],
+      "questions": [
+        "pca-034",
+        "pca-035",
+        "pca-040",
+        "pca-041",
+        "pca-042"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/",
+        "https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/",
+        "https://prometheus.io/docs/practices/alerting/"
+      ]
+    },
+    {
+      "id": "pca-l14",
+      "domain": "alerting",
+      "title": "Alertmanager: gộp, chặn và gửi",
+      "goal": "Biết ai nhận thông báo và nhận lúc nào.",
+      "blocks": [
+        {
+          "flow": [
+            "Prometheus gửi alert",
+            "Chọn route",
+            "Gộp nhóm",
+            "Chặn, tắt tiếng",
+            "Gửi đi"
+          ]
+        },
+        {
+          "h": "Route: ai nhận?"
+        },
+        {
+          "p": "Route xếp thành cây. Alert đi từ trên xuống và **dừng ở route con đầu tiên khớp**. Muốn xét tiếp các route sau thì đặt `continue: true`. Không route con nào khớp thì dùng route cha."
+        },
+        {
+          "h": "Ba đồng hồ"
+        },
+        {
+          "terms": [
+            [
+              "`group_wait` (30s)",
+              "Nhóm **mới**: chờ một chút để gom thêm alert rồi gửi lần đầu."
+            ],
+            [
+              "`group_interval` (5m)",
+              "Nhóm đã gửi mà **có thay đổi**: chờ bấy lâu mới gửi tiếp."
+            ],
+            [
+              "`repeat_interval` (4h)",
+              "Nhóm **không đổi gì**: nhắc lại sau bấy lâu."
+            ]
+          ]
+        },
+        {
+          "p": "Trong ngoặc là giá trị mặc định."
+        },
+        {
+          "h": "Làm bớt ồn"
+        },
+        {
+          "terms": [
+            [
+              "Grouping",
+              "Gộp nhiều alert vào một thông báo, theo `group_by`."
+            ],
+            [
+              "Inhibition",
+              "Alert lớn đang cháy thì **tự động** chặn alert nhỏ liên quan."
+            ],
+            [
+              "Silence",
+              "Người dùng **tự tay** tắt tiếng trong một khoảng thời gian."
+            ]
+          ]
+        },
+        {
+          "h": "Chạy nhiều Alertmanager"
+        },
+        {
+          "p": "Prometheus phải gửi tới **tất cả**, nên ghi đủ địa chỉ trong cấu hình. Đừng đặt load balancer ở giữa. Các Alertmanager tự trao đổi để không gửi trùng."
+        },
+        {
+          "note": "Inhibition và silence rất hay bị tráo. Tự động theo alert khác là inhibition, làm tay có hạn giờ là silence."
+        }
+      ],
+      "questions": [
+        "pca-036",
+        "pca-037",
+        "pca-038",
+        "pca-039"
+      ],
+      "sources": [
+        "https://prometheus.io/docs/alerting/latest/alertmanager/",
+        "https://prometheus.io/docs/alerting/latest/configuration/"
+      ]
+    }
+  ]
+}

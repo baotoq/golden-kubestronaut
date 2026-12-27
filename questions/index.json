@@ -57,7 +57,8 @@
         "name": "Instrumentation và exporter",
         "weight": 16
       }
-    ]
+    ],
+    "lessons": "lessons/pca.json"
   },
   {
     "cert": "CGOA",
