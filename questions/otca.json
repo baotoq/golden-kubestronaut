@@ -150,6 +150,756 @@
       "answer": 1,
       "explanation": "Biến riêng cho từng signal được dùng nguyên xi, nên phải tự ghi /v1/traces. Biến chung OTEL_EXPORTER_OTLP_ENDPOINT mới tự nối thêm đường dẫn.",
       "source": "https://opentelemetry.io/docs/specs/otel/protocol/exporter/"
+    },
+    {
+      "id": "otca-011",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "An application developer sets a span's status to Ok. Later, an instrumentation library sets the status of the same span to Error. What is the final status?",
+      "options": [
+        "Both statuses are recorded",
+        "Error",
+        "Ok",
+        "Unset"
+      ],
+      "answer": 2,
+      "explanation": "Thứ tự ưu tiên là Ok > Error > Unset. Ok được coi là quyết định cuối, các lần đặt sau bị bỏ qua.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-012",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A team sets only OTEL_TRACES_SAMPLER_ARG=0.1 and leaves OTEL_TRACES_SAMPLER unset. A request arrives with no parent context. What happens?",
+      "options": [
+        "About 10% of root spans are sampled",
+        "No spans are sampled, because the setting is invalid",
+        "The SDK fails to start with a configuration error",
+        "The root span is sampled, because the argument is ignored"
+      ],
+      "answer": 3,
+      "explanation": "OTEL_TRACES_SAMPLER_ARG chỉ có tác dụng khi OTEL_TRACES_SAMPLER được đặt. Mặc định là parentbased_always_on, nên span gốc luôn được sample.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-013",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "OTEL_SDK_DISABLED=true is set on a service in the middle of a call chain. Which existing setting still has an effect?",
+      "options": [
+        "OTEL_TRACES_SAMPLER",
+        "OTEL_PROPAGATORS",
+        "OTEL_METRIC_EXPORT_INTERVAL",
+        "OTEL_BSP_MAX_QUEUE_SIZE"
+      ],
+      "answer": 1,
+      "explanation": "Biến này đổi SDK sang bản no-op cho mọi signal, nhưng không ảnh hưởng propagator cấu hình qua OTEL_PROPAGATORS.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-014",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Your code calls one function when a request starts and another when it ends. You want a metric for the number of requests currently in progress. Which instrument fits best?",
+      "options": [
+        "Asynchronous Counter",
+        "Histogram",
+        "UpDownCounter",
+        "Counter"
+      ],
+      "answer": 2,
+      "explanation": "Số request đang chạy lúc tăng lúc giảm và cộng dồn được, nên dùng UpDownCounter: Add(1) khi bắt đầu, Add(-1) khi kết thúc. Counter chỉ tăng.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-015",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A driver exposes getTemperature(), which returns the current room temperature. You want to report it at each metric collection. Which instrument fits best?",
+      "options": [
+        "Asynchronous UpDownCounter",
+        "Asynchronous Gauge",
+        "Asynchronous Counter",
+        "Histogram"
+      ],
+      "answer": 1,
+      "explanation": "Nhiệt độ không cộng dồn được (tổng nhiệt độ nhiều phòng là vô nghĩa) và có sẵn hàm đọc, nên dùng Gauge bất đồng bộ. UpDownCounter dành cho giá trị cộng được.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-016",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A Counter uses cumulative temporality and has reached its cardinality limit. A measurement arrives with an attribute set never seen before. What does the SDK do?",
+      "options": [
+        "It evicts the oldest attribute set to make room",
+        "It creates the new series and raises the limit",
+        "It adds the value to a data point marked otel.metric.overflow=true",
+        "It drops the measurement and logs a warning"
+      ],
+      "answer": 2,
+      "explanation": "Giá trị được gộp vào một điểm chung có otel.metric.overflow=true, nên tổng vẫn đúng nhưng mất chi tiết attribute. Giới hạn mặc định là 2000.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-017",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "With default SDK settings, a Histogram records a value in a background job that has no active span. Why does this value not appear as an exemplar?",
+      "options": [
+        "Exemplars are supported only by Counters",
+        "Background threads cannot record exemplars",
+        "Exemplars must be enabled by a View",
+        "The default filter accepts only measurements inside a sampled span"
+      ],
+      "answer": 3,
+      "explanation": "Filter mặc định là trace_based: chỉ nhận giá trị đo khi đang ở trong span được sample. Đổi bằng OTEL_METRICS_EXEMPLAR_FILTER.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-018",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A consumer handles 10 queue messages in one batch, and each message belongs to a different trace. How should one processing span refer to all 10 producers?",
+      "options": [
+        "Reuse the trace ID of the first message for all",
+        "Add a span link for each producer's SpanContext",
+        "Copy the 10 trace IDs into Baggage",
+        "Set 10 parent spans on the processing span"
+      ],
+      "answer": 1,
+      "explanation": "Một span chỉ có một parent. Muốn trỏ tới nhiều span ở nhiều trace khác nhau thì dùng span link.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-019",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A custom sampler makes its decision from span links. The code adds the links with AddLink after the span has started, and the sampler seems to ignore them. Why?",
+      "options": [
+        "Links must point to spans in the same trace",
+        "AddLink works only after the span has ended",
+        "Samplers may consider only links given at span creation",
+        "Links are removed when the parent is remote"
+      ],
+      "answer": 2,
+      "explanation": "Sampler chạy lúc tạo span, nên link thêm sau có thể không được xét. Có sẵn SpanContext thì truyền link ngay khi tạo span.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-020",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Computing a span attribute requires an expensive JSON serialization. How do you avoid this cost when the data would be discarded?",
+      "options": [
+        "Check that the span kind is INTERNAL",
+        "Store it as a Resource attribute",
+        "Compute it after the span has ended",
+        "Check IsRecording before computing the value"
+      ],
+      "answer": 3,
+      "explanation": "IsRecording = false nghĩa là SetAttribute bị bỏ qua, khỏi cần tính. Sau khi span kết thúc thì không thêm attribute được nữa.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-021",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A short batch job uses a Batch Span Processor and exits right after its work. Its last spans never reach the backend. What is the best fix?",
+      "options": [
+        "Set a longer schedule delay",
+        "Call Shutdown on the TracerProvider before exit",
+        "Increase the maximum queue size",
+        "Set the sampler to always_on"
+      ],
+      "answer": 1,
+      "explanation": "Span còn nằm trong hàng đợi khi process thoát. Shutdown sẽ đẩy nốt rồi mới đóng. Tăng delay chỉ làm mất nhiều hơn.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-022",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Code catches an exception and calls only span.recordException(e), then ends the span. What does the span contain?",
+      "options": [
+        "An exception link, and status Unset",
+        "An exception event, and status Error",
+        "No event, and status Error",
+        "An exception event, and status Unset"
+      ],
+      "answer": 3,
+      "explanation": "RecordException là một dạng của AddEvent, chỉ thêm event. Muốn span báo lỗi thì phải gọi thêm SetStatus(Error).",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-023",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "An upstream service sends only X-B3-TraceId and X-B3-SpanId headers. Your service uses default OpenTelemetry settings and always starts new traces. What should you change in your service?",
+      "options": [
+        "Switch the exporter from gRPC to HTTP",
+        "Add the B3 headers to OTEL_RESOURCE_ATTRIBUTES",
+        "Add b3multi to OTEL_PROPAGATORS",
+        "Set OTEL_TRACES_SAMPLER to always_on"
+      ],
+      "answer": 2,
+      "explanation": "Mặc định chỉ có tracecontext và baggage, nên không đọc được header B3. Thêm b3multi để đọc và gửi dạng nhiều header.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-024",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "The old Resource has deployment.environment.name=dev. It is merged with an updating Resource that has the same key with an empty value. What is the result?",
+      "options": [
+        "The value stays dev",
+        "The merge fails with an error",
+        "The key has an empty value",
+        "The key is removed"
+      ],
+      "answer": 2,
+      "explanation": "Khi trùng key, giá trị của updating resource luôn thắng, kể cả khi nó rỗng.",
+      "source": "https://opentelemetry.io/docs/specs/otel/resource/sdk/"
+    },
+    {
+      "id": "otca-025",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A Counter increases by 5 in each of three collection intervals. Which values are exported with cumulative and with delta temporality?",
+      "options": [
+        "Cumulative: 5, 5, 5. Delta: 5, 10, 15",
+        "Cumulative: 5, 10, 15. Delta: 0, 5, 5",
+        "Cumulative: 15, 15, 15. Delta: 5, 5, 5",
+        "Cumulative: 5, 10, 15. Delta: 5, 5, 5"
+      ],
+      "answer": 3,
+      "explanation": "Cumulative cộng dồn từ mốc bắt đầu. Delta chỉ báo phần thay đổi trong từng chu kỳ.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/data-model/"
+    },
+    {
+      "id": "otca-026",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "An application uses a periodic exporting MetricReader with default settings. Twenty seconds after startup, traces are visible but no metrics are. What is the most likely reason?",
+      "options": [
+        "The default metric export interval is 60 seconds",
+        "Metrics are exported only at shutdown",
+        "Metrics need a sampled trace to be exported",
+        "The metrics exporter is disabled by default"
+      ],
+      "answer": 0,
+      "explanation": "OTEL_METRIC_EXPORT_INTERVAL mặc định 60000 ms, còn span theo lô 5000 ms. Khi thử, hãy hạ chu kỳ metric xuống.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-027",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "In the default matching mode, two Views with different stream names both match the same Histogram. What does the SDK do?",
+      "options": [
+        "It applies each View on its own and produces two streams",
+        "It ignores both Views and uses the default aggregation",
+        "It merges both Views into one stream",
+        "It uses only the first registered View"
+      ],
+      "answer": 0,
+      "explanation": "Mỗi View được áp dụng độc lập, không gộp với nhau, nên một instrument có thể ra nhiều stream.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-028",
+      "domain": "collector",
+      "level": "medium",
+      "question": "The zpages extension is configured under extensions, and the Collector starts without errors, but port 55679 is closed. What is missing?",
+      "options": [
+        "The debug exporter in every pipeline",
+        "zpages in the service.extensions list",
+        "zpages in the traces pipeline receivers",
+        "A connector between zpages and a pipeline"
+      ],
+      "answer": 1,
+      "explanation": "Cấu hình extension chưa phải là bật. Phải liệt kê nó trong service.extensions. Receiver, processor, exporter thì bật qua pipeline.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-029",
+      "domain": "collector",
+      "level": "hard",
+      "question": "Two pipelines share the same otlp receiver. A processor in the first pipeline blocks. What happens to the second pipeline?",
+      "options": [
+        "It receives the data of both pipelines",
+        "It also stops receiving data from that receiver",
+        "It continues, because the fan-out is asynchronous",
+        "It continues, because each pipeline has its own receiver"
+      ],
+      "answer": 1,
+      "explanation": "Chỉ có một receiver, phát dữ liệu cho các pipeline bằng lời gọi đồng bộ. Một processor bị chặn sẽ chặn luôn các pipeline khác dùng chung receiver.",
+      "source": "https://opentelemetry.io/docs/collector/architecture/"
+    },
+    {
+      "id": "otca-030",
+      "domain": "collector",
+      "level": "hard",
+      "question": "The same processor name is listed in two different pipelines. Which statement is correct?",
+      "options": [
+        "Only the first pipeline runs the processor",
+        "Both pipelines share one instance and its state",
+        "The Collector rejects the configuration",
+        "Each pipeline gets its own instance with the same configuration"
+      ],
+      "answer": 3,
+      "explanation": "Processor không bao giờ dùng chung giữa các pipeline: cùng cấu hình nhưng khác instance và state. Receiver thì ngược lại, dùng chung một instance.",
+      "source": "https://opentelemetry.io/docs/collector/architecture/"
+    },
+    {
+      "id": "otca-031",
+      "domain": "collector",
+      "level": "medium",
+      "question": "Where should memory_limiter be placed in a pipeline, and why?",
+      "options": [
+        "First, so refusals reach the receiver as backpressure",
+        "After batching, so it limits whole batches",
+        "Last, so it measures the final batch size",
+        "Directly before the exporter, to protect the backend"
+      ],
+      "answer": 0,
+      "explanation": "Đặt đầu tiên để từ chối dữ liệu sớm và receiver nhận được lỗi để thử lại, giảm nguy cơ mất dữ liệu.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md"
+    },
+    {
+      "id": "otca-032",
+      "domain": "collector",
+      "level": "hard",
+      "question": "memory_limiter has limit_mib: 1000 and spike_limit_mib: 200. Memory usage is 850 MiB. What does the processor do?",
+      "options": [
+        "Accepts data, because the limit is 1000 MiB",
+        "Refuses data with retryable errors, without forcing GC",
+        "Drops data silently until usage reaches 1000 MiB",
+        "Refuses data and also forces garbage collection"
+      ],
+      "answer": 1,
+      "explanation": "Soft limit = 1000 - 200 = 800 MiB. Vượt soft limit thì từ chối dữ liệu bằng lỗi thử lại được. Vượt hard limit 1000 mới ép GC.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md"
+    },
+    {
+      "id": "otca-033",
+      "domain": "collector",
+      "level": "hard",
+      "question": "A traces pipeline uses k8s_attributes, tail_sampling, memory_limiter and batch. Which order is best?",
+      "options": [
+        "k8s_attributes, batch, tail_sampling, memory_limiter",
+        "memory_limiter, tail_sampling, k8s_attributes, batch",
+        "batch, memory_limiter, k8s_attributes, tail_sampling",
+        "memory_limiter, k8s_attributes, tail_sampling, batch"
+      ],
+      "answer": 3,
+      "explanation": "memory_limiter đứng đầu. k8s_attributes cần context gốc nên phải trước tail_sampling. Gom lô để sau khi đã bỏ bớt dữ liệu. Lưu ý: batch processor nay đã deprecated, bản mới gom lô ở exporter.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md"
+    },
+    {
+      "id": "otca-034",
+      "domain": "collector",
+      "level": "hard",
+      "question": "Three Collector replicas run tail_sampling behind a round-robin load balancer. Many sampled traces have missing spans. What is the best fix?",
+      "options": [
+        "Add memory_limiter before tail_sampling on each replica",
+        "Add a first tier with the load-balancing exporter, routing by trace ID",
+        "Send the spans over HTTP in place of gRPC",
+        "Increase decision_wait on all three replicas"
+      ],
+      "answer": 1,
+      "explanation": "Mọi span của một trace phải về cùng một Collector. Tầng đầu chia theo trace ID, tầng sau mới chạy tail sampling.",
+      "source": "https://opentelemetry.io/docs/collector/deploy/gateway/"
+    },
+    {
+      "id": "otca-035",
+      "domain": "collector",
+      "level": "hard",
+      "question": "A second tier of Collectors runs the span metrics connector. Which routing_key should the first-tier load-balancing exporter use to get accurate metrics per service?",
+      "options": [
+        "spanID",
+        "service",
+        "traceID",
+        "No key, because round-robin is enough"
+      ],
+      "answer": 1,
+      "explanation": "Metric gộp theo service, nên mọi span của một service phải về cùng một Collector. traceID thì hợp với tail sampling.",
+      "source": "https://opentelemetry.io/docs/collector/deploy/gateway/"
+    },
+    {
+      "id": "otca-036",
+      "domain": "collector",
+      "level": "medium",
+      "question": "A Collector crashes while the backend is down, and all queued data is lost. Which change lets the queue survive a restart?",
+      "options": [
+        "Add a second exporter to the pipeline",
+        "Increase sending_queue.queue_size",
+        "Set retry_on_failure.max_elapsed_time to 0",
+        "Set sending_queue.storage to a file_storage extension"
+      ],
+      "answer": 3,
+      "explanation": "Hàng đợi mặc định nằm trong RAM. Gắn file_storage thì dữ liệu ghi xuống đĩa và gửi tiếp sau khi khởi động lại.",
+      "source": "https://opentelemetry.io/docs/collector/resiliency/"
+    },
+    {
+      "id": "otca-037",
+      "domain": "collector",
+      "level": "hard",
+      "question": "An exporter's in-memory sending queue is full and block_on_overflow keeps its default value. What happens to new data?",
+      "options": [
+        "It is rejected immediately and usually lost",
+        "It waits until the queue has space",
+        "It is written to a temporary file",
+        "It replaces the oldest data in the queue"
+      ],
+      "answer": 0,
+      "explanation": "block_on_overflow mặc định false: hàng đợi đầy là từ chối ngay. Số lượng hiện ở metric otelcol_exporter_enqueue_failed_*.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md"
+    },
+    {
+      "id": "otca-038",
+      "domain": "collector",
+      "level": "medium",
+      "question": "You need the count connector to turn spans into metrics. How do you add it to the pipelines?",
+      "options": [
+        "As an exporter in the traces pipeline and a receiver in the metrics pipeline",
+        "As a processor in both the traces and metrics pipelines",
+        "As a receiver in the traces pipeline and an exporter in the metrics pipeline",
+        "As an extension listed under the service section"
+      ],
+      "answer": 0,
+      "explanation": "Connector nối hai pipeline: ở cuối pipeline đầu nó là exporter, ở đầu pipeline sau nó là receiver.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-039",
+      "domain": "collector",
+      "level": "hard",
+      "question": "Applications send OTLP over gRPC to five Collectors through an L4 load balancer. One Collector gets most of the traffic. Why?",
+      "options": [
+        "The other Collectors lack a tail_sampling processor",
+        "OTLP/gRPC allows only one active Collector",
+        "L4 load balancers send gRPC to the first backend only",
+        "gRPC connections are long-lived, and L4 balances connections"
+      ],
+      "answer": 3,
+      "explanation": "gRPC giữ một kết nối lâu dài, L4 chỉ chia theo kết nối nên request cứ về một chỗ. Dùng load balancer L7 hiểu gRPC.",
+      "source": "https://opentelemetry.io/docs/collector/scaling/"
+    },
+    {
+      "id": "otca-040",
+      "domain": "collector",
+      "level": "hard",
+      "question": "You scale a Collector with a Prometheus receiver from 1 to 3 replicas using the same configuration. The backend reports out-of-order samples. What solves this?",
+      "options": [
+        "Put a load balancer in front of the replicas",
+        "Split the targets, for example with the Target Allocator",
+        "Increase the scrape interval on all replicas",
+        "Add a tail_sampling processor to the pipeline"
+      ],
+      "answer": 1,
+      "explanation": "Ba bản đang scrape cùng một danh sách target nên bị trùng. Phải chia target cho từng bản. Load balancer không giúp vì Collector tự đi lấy dữ liệu.",
+      "source": "https://opentelemetry.io/docs/collector/scaling/"
+    },
+    {
+      "id": "otca-041",
+      "domain": "collector",
+      "level": "medium",
+      "question": "You must remove the http.request.header.authorization attribute but keep the spans. Which processor and action fit?",
+      "options": [
+        "memory_limiter with a lower limit",
+        "filter with a condition on the attribute",
+        "tail_sampling with a string_attribute policy",
+        "transform with delete_key"
+      ],
+      "answer": 3,
+      "explanation": "transform sửa dữ liệu, delete_key xóa một attribute. filter thì bỏ cả span khớp điều kiện.",
+      "source": "https://opentelemetry.io/docs/collector/transforming-telemetry/"
+    },
+    {
+      "id": "otca-042",
+      "domain": "collector",
+      "level": "medium",
+      "question": "A team wants to keep every trace that contains an error and only 5% of the others. Which approach meets this goal?",
+      "options": [
+        "Tail sampling in the Collector",
+        "ParentBased sampling with an always_on root",
+        "TraceIdRatioBased sampling at 5% in each SDK",
+        "A probabilistic sampler processor at 5%"
+      ],
+      "answer": 0,
+      "explanation": "Phải xem hết trace mới biết có lỗi hay không, nên cần tail sampling. Head sampling quyết định từ đầu, chưa biết lỗi.",
+      "source": "https://opentelemetry.io/docs/concepts/sampling/"
+    },
+    {
+      "id": "otca-043",
+      "domain": "collector",
+      "level": "hard",
+      "question": "A backend is down for 10 minutes. The exporter uses default retry settings and its queue never fills up. What happens to the oldest data?",
+      "options": [
+        "It is moved to the debug exporter",
+        "It is kept until the backend returns",
+        "It is dropped after about 5 minutes of retries",
+        "It is dropped after the first failed attempt"
+      ],
+      "answer": 2,
+      "explanation": "max_elapsed_time mặc định 300 giây. Quá thời gian đó thì bỏ lô dữ liệu, dù hàng đợi còn chỗ. Đặt 0 thì thử lại mãi.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md"
+    },
+    {
+      "id": "otca-044",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A client calls a server and gets HTTP 404. Both sides use standard HTTP instrumentation with no extra context. What are the span statuses?",
+      "options": [
+        "Client: Unset. Server: Error",
+        "Client: Unset. Server: Ok",
+        "Client: Error. Server: Unset",
+        "Client: Error. Server: Error"
+      ],
+      "answer": 2,
+      "explanation": "Với mã 4xx, span SERVER để Unset vì server xử lý bình thường, span CLIENT đặt Error. Mã 5xx thì cả hai đều Error.",
+      "source": "https://opentelemetry.io/docs/specs/semconv/http/http-spans/"
+    },
+    {
+      "id": "otca-045",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "A server handles GET /users/12345 with the route /users/{id}. Which span name follows the semantic conventions?",
+      "options": [
+        "GET /users/12345",
+        "/users/{id}",
+        "GET /users/{id}",
+        "HTTP GET 12345"
+      ],
+      "answer": 2,
+      "explanation": "Tên span là {method} {route}, ít giá trị khác nhau (low cardinality). ID cụ thể để trong attribute.",
+      "source": "https://opentelemetry.io/docs/specs/semconv/http/http-spans/"
+    },
+    {
+      "id": "otca-046",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "A service receives the header traceparent: 00-a0892f3577b34da6a3ce929d0e0e4736-f03067aa0ba902b7-00. What does the last field tell it?",
+      "options": [
+        "The caller is the root of this trace",
+        "The trace has no parent span",
+        "The caller did not sample this trace",
+        "The header version is 00"
+      ],
+      "answer": 2,
+      "explanation": "Thứ tự là version, trace ID, parent ID, trace flags. Flags 00 là không sample, 01 là có sample.",
+      "source": "https://opentelemetry.io/docs/concepts/context-propagation/"
+    },
+    {
+      "id": "otca-047",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Which log record fields let a backend link a log line to the exact operation that produced it?",
+      "options": [
+        "TraceId and SpanId",
+        "Timestamp and ObservedTimestamp",
+        "SeverityNumber and SeverityText",
+        "Resource and Body"
+      ],
+      "answer": 0,
+      "explanation": "TraceId chỉ ra trace, SpanId chỉ ra đúng span. So theo thời gian hay Resource chỉ là đoán gần đúng.",
+      "source": "https://opentelemetry.io/docs/specs/otel/logs/data-model/"
+    },
+    {
+      "id": "otca-048",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "A Java application already logs with Log4j. What is the recommended way to send these logs through OpenTelemetry?",
+      "options": [
+        "Convert each log line into a span event",
+        "Replace all Log4j calls with the Logs Bridge API",
+        "Write each log line into Baggage",
+        "Keep Log4j and add an OpenTelemetry log appender"
+      ],
+      "answer": 3,
+      "explanation": "Lập trình viên cứ dùng thư viện log quen thuộc và gắn appender (bridge). Logs Bridge API dành cho người viết thư viện log.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/logs/"
+    },
+    {
+      "id": "otca-049",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "The Collector reads an old log file whose lines have no time information. How should the log record times be set?",
+      "options": [
+        "Leave Timestamp empty and set ObservedTimestamp to the read time",
+        "Set Timestamp to the read time and leave ObservedTimestamp empty",
+        "Set both fields to zero",
+        "Set Timestamp to the file creation time"
+      ],
+      "answer": 0,
+      "explanation": "Timestamp là lúc sự việc xảy ra tại nguồn, không biết thì để trống. ObservedTimestamp là lúc OpenTelemetry đọc được log.",
+      "source": "https://opentelemetry.io/docs/specs/otel/logs/data-model/"
+    },
+    {
+      "id": "otca-050",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "The checkout service handles an incoming HTTP request, publishes an order message to a queue, and responds without waiting. Which span kinds do these two operations have in checkout?",
+      "options": [
+        "SERVER and PRODUCER",
+        "CLIENT and PRODUCER",
+        "INTERNAL and CONSUMER",
+        "SERVER and CLIENT"
+      ],
+      "answer": 0,
+      "explanation": "Nhận request là SERVER. Gửi message để nơi khác xử lý sau là PRODUCER. CLIENT dành cho lời gọi có chờ kết quả.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-051",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "After adding zero-code instrumentation, you see HTTP and database spans, but nothing for the calculateRisk() business function. What should you do?",
+      "options": [
+        "Add code-based instrumentation around calculateRisk()",
+        "Add calculateRisk to OTEL_RESOURCE_ATTRIBUTES",
+        "Raise the sampling ratio to 100%",
+        "Install a Collector next to the application"
+      ],
+      "answer": 0,
+      "explanation": "Zero-code đo các thư viện (HTTP, database, queue), thường không đo code riêng của app. Phần đó phải tự tạo span.",
+      "source": "https://opentelemetry.io/docs/concepts/instrumentation/zero-code/"
+    },
+    {
+      "id": "otca-052",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "You want to investigate slow requests by user ID in a system with millions of users. Where should the user ID go to avoid a metric cardinality problem?",
+      "options": [
+        "In the Resource of the service",
+        "In the metric name",
+        "On span attributes",
+        "On histogram attributes"
+      ],
+      "answer": 2,
+      "explanation": "Mỗi giá trị attribute mới của metric tạo thêm một chuỗi dữ liệu, hàng triệu user sẽ làm nổ cardinality. Trên span thì mỗi span vốn đã là một bản ghi riêng.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-053",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A service learns the tenant of each request only after startup. A developer wants to add tenant.id to the Resource. Why is this wrong?",
+      "options": [
+        "A Resource is sent only in HTTP headers",
+        "A Resource applies only to metrics",
+        "A Resource is fixed when the provider is created",
+        "A Resource can hold only service.name"
+      ],
+      "answer": 2,
+      "explanation": "Resource mô tả nơi phát dữ liệu và không đổi được sau khi tạo provider. Thông tin theo từng request thì để ở span attribute.",
+      "source": "https://opentelemetry.io/docs/concepts/resources/"
+    },
+    {
+      "id": "otca-054",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Two services use different semantic convention versions, and an attribute was renamed between them. What helps a consumer convert the data to one version?",
+      "options": [
+        "The instrumentation scope name",
+        "The telemetry.sdk.language attribute",
+        "The schema URL in the telemetry",
+        "The trace flags in traceparent"
+      ],
+      "answer": 2,
+      "explanation": "Schema URL cho biết dữ liệu theo phiên bản nào và trỏ tới các phép đổi tên giữa các phiên bản.",
+      "source": "https://opentelemetry.io/docs/specs/otel/schemas/"
+    },
+    {
+      "id": "otca-055",
+      "domain": "debugging",
+      "level": "medium",
+      "question": "An otlp receiver is defined under receivers. The Collector starts without errors, but clients get connection refused on port 4317. What should you check first?",
+      "options": [
+        "Whether the receiver is listed in a pipeline",
+        "Whether the clients use a batch processor",
+        "Whether the debug exporter is set to detailed",
+        "Whether the backend accepts OTLP"
+      ],
+      "answer": 0,
+      "explanation": "Receiver chỉ khai báo mà không nằm trong pipeline nào thì không được bật, nên cổng không mở.",
+      "source": "https://opentelemetry.io/docs/collector/troubleshooting/"
+    },
+    {
+      "id": "otca-056",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "otelcol_receiver_accepted_spans is steady, otelcol_exporter_queue_size stays near capacity, and otelcol_exporter_enqueue_failed_spans is rising. The backend is overloaded. What is the best conclusion?",
+      "options": [
+        "Adding more Collector replicas will solve the problem",
+        "The receiver is refusing data, so check client settings",
+        "The sampling rate is too low, so raise it",
+        "Exporting is slower than receiving, so fix the backend first"
+      ],
+      "answer": 3,
+      "explanation": "Hàng đợi gần đầy nghĩa là gửi chậm hơn nhận. Backend đang quá tải thì thêm Collector chỉ làm nặng hơn.",
+      "source": "https://opentelemetry.io/docs/collector/scaling/"
+    },
+    {
+      "id": "otca-057",
+      "domain": "debugging",
+      "level": "medium",
+      "question": "The debug exporter prints only the number of spans per batch. You need to see every attribute. What should you change?",
+      "options": [
+        "Set verbosity: detailed on the debug exporter",
+        "Set the Collector log level to ERROR",
+        "Set service.telemetry.metrics.level to detailed",
+        "Enable the pprof extension on port 1777"
+      ],
+      "answer": 0,
+      "explanation": "verbosity mặc định là basic, chỉ in tổng số. detailed in toàn bộ nội dung. metrics.level là mức chi tiết của metric nội bộ, không phải dữ liệu đi qua.",
+      "source": "https://opentelemetry.io/docs/collector/troubleshooting/"
+    },
+    {
+      "id": "otca-058",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "Services A and B both export spans, but each request appears as two separate traces. A proxy sits between them. Which check is the most useful first step?",
+      "options": [
+        "Whether the clocks of A and B are in sync",
+        "Whether the traceparent header reaches B",
+        "Whether B uses the same exporter protocol as A",
+        "Whether A and B have the same service.name"
+      ],
+      "answer": 1,
+      "explanation": "Hai trace riêng nghĩa là B không nhận được context của A. Proxy có thể đã xóa header traceparent. Lệch giờ chỉ làm sai thời gian, không tách trace.",
+      "source": "https://opentelemetry.io/docs/concepts/context-propagation/"
+    },
+    {
+      "id": "otca-059",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "A client exports 100 spans over OTLP. The server answers with success, and partial_success shows rejected_spans: 20. What should the client do?",
+      "options": [
+        "Not retry, and report the rejected spans",
+        "Retry all 100 spans with backoff",
+        "Retry only the 20 rejected spans",
+        "Switch to another endpoint and retry"
+      ],
+      "answer": 0,
+      "explanation": "Đặc tả OTLP cấm gửi lại khi nhận partial_success. Hãy xem error_message để biết vì sao 20 span bị từ chối.",
+      "source": "https://opentelemetry.io/docs/specs/otlp/"
+    },
+    {
+      "id": "otca-060",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "otelcol_receiver_refused_spans keeps rising, the exporter queue is almost empty, and the logs mention memory_limiter. What is the most likely cause?",
+      "options": [
+        "Memory usage is above the soft limit",
+        "The receiver is missing from the pipeline",
+        "The backend rejects the credentials",
+        "The debug exporter is dropping spans"
+      ],
+      "answer": 0,
+      "explanation": "memory_limiter vượt soft limit thì trả lỗi về receiver, nên refused tăng. Hàng đợi trống cho thấy phía exporter không bị nghẽn.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md"
     }
   ]
 }
