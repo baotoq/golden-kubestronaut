@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz Golden Kubestronaut</title>
-<meta name="claude:search" content="A tap-to-answer practice quiz for the Golden Kubestronaut certifications, starting with OpenTelemetry (OTCA). A person picks a cert or one exam domain, answers English multiple-choice questions one at a time, sees the explanation in Vietnamese, and reviews the ones they got wrong. Plain black and white cards in the shadcn/ui style, with tabs for each cert. Also: exam prep, flashcards, mock test, trắc nghiệm.">
+<meta name="claude:search" content="A tap-to-answer practice quiz for the Golden Kubestronaut certifications. A person picks a cert or one exam domain, answers English multiple-choice questions one at a time, sees the explanation in Vietnamese, and reviews the ones they got wrong. Plain black and white cards in the shadcn/ui style, with tabs for each cert. Also: exam prep, flashcards, mock test, trắc nghiệm.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
 /* Tokens and component styles follow shadcn/ui (neutral theme): https://ui.shadcn.com/docs/theming */
@@ -37,8 +37,8 @@ section{display:flex;flex-direction:column;gap:16px}
 :focus-visible{outline:3px solid color-mix(in oklab,var(--ring) 60%,transparent);outline-offset:1px}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .acts .wide{grid-column:1/-1}
-.tabs{display:flex;gap:2px;padding:3px;border-radius:var(--radius);background:var(--muted);overflow-x:auto}
-.tabs button{flex:1 0 auto;min-height:42px;padding:4px 14px;border:1px solid transparent;border-radius:calc(var(--radius)*.8);background:none;color:var(--muted-foreground);font:inherit;font-size:14px;font-weight:500;line-height:1.4;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;border-radius:var(--radius);background:var(--muted)}
+.tabs button{min-height:42px;padding:4px;border:1px solid transparent;border-radius:calc(var(--radius)*.8);background:none;color:var(--muted-foreground);font:inherit;font-size:14px;font-weight:500;line-height:1.4;cursor:pointer}
 .tabs [aria-selected=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 3px rgb(0 0 0/12%)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .stats div+div{border-left:1px solid var(--border);padding-left:16px}
