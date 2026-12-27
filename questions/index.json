@@ -60,11 +60,62 @@
   },
   {
     "cert": "CGOA",
-    "name": "GitOps"
+    "name": "GitOps",
+    "file": "cgoa.json",
+    "domains": [
+      {
+        "id": "principles",
+        "name": "Nguyên tắc GitOps",
+        "weight": 30
+      },
+      {
+        "id": "terminology",
+        "name": "Thuật ngữ",
+        "weight": 20
+      },
+      {
+        "id": "patterns",
+        "name": "Pattern",
+        "weight": 20
+      },
+      {
+        "id": "practices",
+        "name": "Thực hành liên quan",
+        "weight": 16
+      },
+      {
+        "id": "tooling",
+        "name": "Công cụ",
+        "weight": 14
+      }
+    ]
   },
   {
     "cert": "CAPA",
-    "name": "Argo"
+    "name": "Argo",
+    "file": "capa.json",
+    "domains": [
+      {
+        "id": "workflows",
+        "name": "Workflows",
+        "weight": 36
+      },
+      {
+        "id": "argocd",
+        "name": "Argo CD",
+        "weight": 34
+      },
+      {
+        "id": "rollouts",
+        "name": "Rollouts",
+        "weight": 18
+      },
+      {
+        "id": "events",
+        "name": "Events",
+        "weight": 12
+      }
+    ]
   },
   {
     "cert": "CNPA",
