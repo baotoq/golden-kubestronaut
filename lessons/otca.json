@@ -1,0 +1,1037 @@
+{
+  "cert": "OTCA",
+  "lessons": [
+    {
+      "id": "otca-l01",
+      "domain": "fundamentals",
+      "title": "Trace, metric và log",
+      "goal": "Biết mỗi loại tín hiệu trả lời câu hỏi gì.",
+      "blocks": [
+        {
+          "p": "App chạy chậm lúc nửa đêm. Muốn biết chuyện gì xảy ra, app phải tự kể ra. OpenTelemetry là bộ chuẩn chung để app phát ra các **signal** (tín hiệu) và gửi đi đâu cũng được."
+        },
+        {
+          "terms": [
+            [
+              "Metric",
+              "Con số đo theo thời gian, như số request hay % CPU. Trả lời: có vấn đề không, nặng cỡ nào?"
+            ],
+            [
+              "Trace",
+              "Đường đi của một request qua các service. Trả lời: chậm hay lỗi ở chỗ nào?"
+            ],
+            [
+              "Log",
+              "Bản ghi một sự kiện. Trả lời: chi tiết lúc đó là gì?"
+            ],
+            [
+              "Baggage",
+              "Cặp key-value đi kèm request sang service khác. Nó là hành lý mang theo, không phải dữ liệu đo."
+            ]
+          ]
+        },
+        {
+          "p": "Cách dùng thường gặp là đi từ rộng tới hẹp:"
+        },
+        {
+          "flow": [
+            "Metric báo có lỗi",
+            "Trace chỉ ra service",
+            "Log cho chi tiết"
+          ]
+        },
+        {
+          "h": "Log gắn với trace ra sao?"
+        },
+        {
+          "p": "Mỗi log record có thể mang `TraceId` và `SpanId`. Nhờ đó từ một dòng log nhảy thẳng tới đúng việc đã sinh ra nó, không phải đoán theo giờ."
+        },
+        {
+          "p": "App đang dùng thư viện log quen thuộc như Log4j thì cứ giữ nguyên, chỉ gắn thêm một **log appender** của OpenTelemetry để chuyển log đi."
+        },
+        {
+          "p": "Log có hai mốc giờ. `Timestamp` là lúc sự việc xảy ra. `ObservedTimestamp` là lúc OpenTelemetry đọc được log. Không biết giờ gốc thì để trống `Timestamp`, đừng điền bừa."
+        },
+        {
+          "note": "Đừng đưa user ID vào attribute của metric. Mỗi giá trị mới tạo thêm một chuỗi số liệu, hàng triệu user là nổ (**cardinality explosion**). Để user ID trên span."
+        }
+      ],
+      "questions": [
+        "otca-047",
+        "otca-048",
+        "otca-049",
+        "otca-052"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/concepts/signals/",
+        "https://opentelemetry.io/docs/specs/otel/logs/data-model/"
+      ]
+    },
+    {
+      "id": "otca-l02",
+      "domain": "fundamentals",
+      "title": "Span và cách trace nối với nhau",
+      "goal": "Đọc được một trace: span kind, status, tên span, traceparent.",
+      "blocks": [
+        {
+          "p": "Một **trace** gồm nhiều **span**. Mỗi span là một việc có giờ bắt đầu và giờ kết thúc. Span con trỏ về span cha, nên các span xếp thành cây."
+        },
+        {
+          "h": "Span kind: vai của span"
+        },
+        {
+          "terms": [
+            [
+              "SERVER",
+              "Nhận request từ ngoài vào."
+            ],
+            [
+              "CLIENT",
+              "Gọi ra ngoài và chờ kết quả."
+            ],
+            [
+              "PRODUCER",
+              "Gửi message để nơi khác xử lý sau."
+            ],
+            [
+              "CONSUMER",
+              "Nhận và xử lý message đó."
+            ],
+            [
+              "INTERNAL",
+              "Việc trong nội bộ app. Đây là mặc định."
+            ]
+          ]
+        },
+        {
+          "h": "Status: Unset, Ok, Error"
+        },
+        {
+          "p": "Mặc định là **Unset**, nghĩa là xong mà không báo lỗi. **Error** là có lỗi. **Ok** là lập trình viên tự khẳng định thành công."
+        },
+        {
+          "p": "Với HTTP 4xx, phía server vẫn Unset vì nó xử lý đúng việc của nó, còn phía client là Error. Với 5xx thì cả hai là Error."
+        },
+        {
+          "h": "Tên span phải gọn"
+        },
+        {
+          "p": "Tên theo mẫu `{method} {route}`, ví dụ `GET /orders/{id}`. ID thật để trong attribute, nếu không mỗi request ra một tên khác nhau."
+        },
+        {
+          "h": "Context propagation"
+        },
+        {
+          "p": "Service A gửi kèm header `traceparent` để service B biết mình thuộc trace nào:"
+        },
+        {
+          "code": "00-<trace id>-<span id>-01"
+        },
+        {
+          "terms": [
+            [
+              "Trace ID",
+              "Chung cho cả trace."
+            ],
+            [
+              "Span ID",
+              "Span bên A. Service B lấy làm span cha."
+            ],
+            [
+              "Flags",
+              "`01` là có sample, `00` là không."
+            ]
+          ]
+        },
+        {
+          "note": "Header này bị mất giữa đường thì B tạo trace mới. Một request sẽ hiện thành hai trace rời nhau."
+        }
+      ],
+      "questions": [
+        "otca-044",
+        "otca-045",
+        "otca-046",
+        "otca-050"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "https://opentelemetry.io/docs/concepts/context-propagation/",
+        "https://opentelemetry.io/docs/specs/semconv/http/http-spans/"
+      ]
+    },
+    {
+      "id": "otca-l03",
+      "domain": "fundamentals",
+      "title": "Resource, attribute và cách gắn đo đạc",
+      "goal": "Biết thông tin nào để ở đâu, khi nào phải tự viết code đo.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Attribute",
+              "Mô tả **một việc cụ thể**, như `http.request.method` hay mã đơn hàng. Mỗi span một khác."
+            ],
+            [
+              "Resource",
+              "Mô tả **nơi phát ra dữ liệu**, như `service.name`, tên pod. Giống nhau cho mọi dữ liệu của app đó."
+            ]
+          ]
+        },
+        {
+          "p": "Resource được gắn lúc tạo provider, tức lúc app khởi động, và sau đó **không đổi được**. Thứ thay đổi theo từng request, như tenant, phải để ở attribute."
+        },
+        {
+          "p": "Không đặt `service.name` thì SDK ghi là `unknown_service`. Vì vậy luôn đặt `OTEL_SERVICE_NAME`."
+        },
+        {
+          "h": "Semantic conventions"
+        },
+        {
+          "p": "Đây là bộ tên chuẩn chung, để app Java và app Go cùng gọi một thứ bằng một tên. Tên có thể đổi qua các phiên bản. **Schema URL** đi kèm dữ liệu cho biết dữ liệu theo phiên bản nào, nhờ đó công cụ đổi được sang cùng một bản."
+        },
+        {
+          "h": "Hai cách gắn đo đạc"
+        },
+        {
+          "terms": [
+            [
+              "Zero-code",
+              "Không sửa code. Agent tự đo các thư viện: HTTP, database, queue."
+            ],
+            [
+              "Code-based",
+              "Tự gọi API trong code. Cần cho logic riêng của app."
+            ]
+          ]
+        },
+        {
+          "note": "Zero-code không biết hàm `tinhGiamGia()` của bạn là gì. Muốn thấy nó trong trace thì phải tự tạo span quanh nó. Hai cách dùng chung được."
+        }
+      ],
+      "questions": [
+        "otca-051",
+        "otca-053",
+        "otca-054"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/concepts/resources/",
+        "https://opentelemetry.io/docs/concepts/instrumentation/zero-code/",
+        "https://opentelemetry.io/docs/specs/otel/schemas/"
+      ]
+    },
+    {
+      "id": "otca-l04",
+      "domain": "api-sdk",
+      "title": "API khác SDK, và biến môi trường",
+      "goal": "Phân biệt hai phần và nhớ các biến hay hỏi.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "API",
+              "Phần để **gọi** trong code: tạo span, tăng counter. Rất nhẹ."
+            ],
+            [
+              "SDK",
+              "Phần **làm thật**: sample, gom lô, gửi đi. App chọn và cấu hình."
+            ]
+          ]
+        },
+        {
+          "p": "Chỉ có API mà không có SDK thì mọi lời gọi là **no-op**: không lỗi, không gửi gì. Vì vậy thư viện chỉ nên phụ thuộc API, còn app cuối cùng mới cài SDK."
+        },
+        {
+          "h": "Resource từ biến môi trường"
+        },
+        {
+          "code": "OTEL_SERVICE_NAME=shop\nOTEL_RESOURCE_ATTRIBUTES=team=pay,service.name=abc"
+        },
+        {
+          "p": "Kết quả `service.name` là `shop`. `OTEL_SERVICE_NAME` thắng, còn `team=pay` vẫn giữ."
+        },
+        {
+          "p": "Khi gộp hai Resource mà trùng key, bên **updating** thắng, kể cả khi giá trị của nó rỗng."
+        },
+        {
+          "h": "Các biến cần nhớ"
+        },
+        {
+          "terms": [
+            [
+              "`OTEL_TRACES_SAMPLER`",
+              "Mặc định `parentbased_always_on`."
+            ],
+            [
+              "`OTEL_TRACES_SAMPLER_ARG`",
+              "Chỉ có tác dụng khi biến trên đã được đặt."
+            ],
+            [
+              "`OTEL_PROPAGATORS`",
+              "Mặc định `tracecontext,baggage`."
+            ],
+            [
+              "`OTEL_METRIC_EXPORT_INTERVAL`",
+              "Mặc định 60000 ms, tức 1 phút."
+            ],
+            [
+              "`OTEL_SDK_DISABLED`",
+              "`true` là tắt SDK cho mọi signal, nhưng propagator vẫn chạy."
+            ]
+          ]
+        },
+        {
+          "note": "Mới chạy app thấy trace mà chưa thấy metric thì chưa chắc hỏng. Trace gửi mỗi 5 giây, metric mỗi 60 giây."
+        }
+      ],
+      "questions": [
+        "otca-001",
+        "otca-002",
+        "otca-012",
+        "otca-013",
+        "otca-024",
+        "otca-026"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/",
+        "https://opentelemetry.io/docs/concepts/instrumentation/libraries/"
+      ]
+    },
+    {
+      "id": "otca-l05",
+      "domain": "api-sdk",
+      "title": "Vòng đời một span trong code",
+      "goal": "Dùng đúng event, link, status và biết span đi đâu sau khi kết thúc.",
+      "blocks": [
+        {
+          "flow": [
+            "Tạo span",
+            "Sampler quyết định",
+            "Thêm attribute, event",
+            "End",
+            "Processor",
+            "Exporter"
+          ]
+        },
+        {
+          "h": "Thêm gì vào span"
+        },
+        {
+          "terms": [
+            [
+              "Attribute",
+              "Thông tin của cả span. Nên đưa vào **ngay lúc tạo**, để sampler thấy được."
+            ],
+            [
+              "Event",
+              "Một mốc có giờ riêng trong lúc span chạy."
+            ],
+            [
+              "Link",
+              "Trỏ tới span khác, kể cả ở trace khác. Dùng khi một việc có nhiều nguồn, như xử lý cả lô message. Mỗi span chỉ có một cha."
+            ]
+          ]
+        },
+        {
+          "h": "Lỗi và status"
+        },
+        {
+          "p": "`recordException` chỉ **thêm một event**, status vẫn Unset. Muốn span báo lỗi thì phải gọi thêm `setStatus(Error)`."
+        },
+        {
+          "p": "Thứ tự mạnh yếu là **Ok > Error > Unset**. Đã đặt Ok thì các lần đặt sau bị bỏ qua."
+        },
+        {
+          "h": "Tiết kiệm công"
+        },
+        {
+          "p": "Tính một attribute tốn sức thì hỏi `IsRecording` trước. Trả về false nghĩa là span không ghi gì, khỏi cần tính."
+        },
+        {
+          "h": "Batch Span Processor"
+        },
+        {
+          "p": "Nó gom span rồi gửi theo lô, để app không phải chờ. Mặc định: hàng đợi 2048 span, mỗi lô 512, mỗi 5 giây."
+        },
+        {
+          "terms": [
+            [
+              "Hàng đợi đầy",
+              "Span mới bị **bỏ**, app không bị chặn."
+            ],
+            [
+              "App thoát sớm",
+              "Span còn trong hàng đợi sẽ mất. Phải gọi `Shutdown` trên TracerProvider trước khi thoát."
+            ]
+          ]
+        },
+        {
+          "note": "Job ngắn chạy xong thoát ngay là ca mất span kinh điển. Thuốc là `Shutdown`, không phải tăng thời gian chờ."
+        }
+      ],
+      "questions": [
+        "otca-005",
+        "otca-011",
+        "otca-018",
+        "otca-020",
+        "otca-021",
+        "otca-022"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/specs/otel/trace/api/",
+        "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+      ]
+    },
+    {
+      "id": "otca-l06",
+      "domain": "api-sdk",
+      "title": "Sampling trong SDK",
+      "goal": "Biết span nào được giữ, ai quyết định và lúc nào.",
+      "blocks": [
+        {
+          "p": "Giữ hết trace thì tốn tiền, nên người ta chỉ giữ một phần. Sampling trong SDK là **head sampling**: quyết định ngay lúc tạo span, khi chưa biết request sẽ lỗi hay không."
+        },
+        {
+          "h": "Sampler có sẵn"
+        },
+        {
+          "terms": [
+            [
+              "`always_on`, `always_off`",
+              "Giữ hết hoặc bỏ hết."
+            ],
+            [
+              "`traceidratio`",
+              "Giữ theo tỷ lệ, tính từ trace ID. `0.1` là 10%."
+            ],
+            [
+              "`parentbased_...`",
+              "Có cha thì **nghe theo cha**. Không có cha mới dùng sampler ghi phía sau."
+            ]
+          ]
+        },
+        {
+          "p": "Ví dụ A đã bỏ trace, rồi gọi B đang chạy `parentbased_always_on`. B cũng bỏ, vì có cha và cha nói không. Nhờ vậy trace không bị giữ nửa vời."
+        },
+        {
+          "h": "Ba kết quả của sampler"
+        },
+        {
+          "terms": [
+            [
+              "DROP",
+              "Không ghi gì."
+            ],
+            [
+              "RECORD_ONLY",
+              "Có ghi, processor nhận được, nhưng exporter thì không."
+            ],
+            [
+              "RECORD_AND_SAMPLE",
+              "Ghi và gửi đi."
+            ]
+          ]
+        },
+        {
+          "h": "Sampler chỉ thấy thứ có sẵn lúc tạo"
+        },
+        {
+          "p": "Attribute hay link thêm **sau** khi tạo span thì sampler không xét. Muốn sampler dựa vào `customer.tier` thì truyền nó ngay trong lời gọi tạo span."
+        },
+        {
+          "note": "Muốn giữ mọi trace có lỗi thì head sampling không làm được. Việc đó cần **tail sampling** ở Collector, học ở bài sau."
+        }
+      ],
+      "questions": [
+        "otca-006",
+        "otca-007",
+        "otca-009",
+        "otca-019"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/specs/otel/trace/sdk/",
+        "https://opentelemetry.io/docs/concepts/sampling/"
+      ]
+    },
+    {
+      "id": "otca-l07",
+      "domain": "api-sdk",
+      "title": "Chọn đúng loại metric",
+      "goal": "Nhìn tình huống là biết dùng instrument nào.",
+      "blocks": [
+        {
+          "p": "**Instrument** là cái đồng hồ đo. Tự hỏi hai câu:"
+        },
+        {
+          "terms": [
+            [
+              "Giá trị có cộng dồn được không?",
+              "Số request cộng được. Nhiệt độ hai phòng cộng lại thì vô nghĩa."
+            ],
+            [
+              "Mình đếm từng lần, hay chỉ có sẵn con số để đọc?",
+              "Đếm từng lần là synchronous. Đọc khi được hỏi là asynchronous, dùng callback."
+            ]
+          ]
+        },
+        {
+          "h": "Bảng chọn"
+        },
+        {
+          "terms": [
+            [
+              "Counter",
+              "Chỉ tăng. Tổng số request, tổng byte đã gửi."
+            ],
+            [
+              "UpDownCounter",
+              "Tăng và giảm, cộng được. Số request đang chạy: vào `Add(1)`, ra `Add(-1)`."
+            ],
+            [
+              "Histogram",
+              "Cần phân bố. Thời gian xử lý, để tính p95."
+            ],
+            [
+              "Gauge",
+              "Giá trị tại một lúc, không cộng được. Nhiệt độ."
+            ],
+            [
+              "Asynchronous ...",
+              "Counter, UpDownCounter và Gauge đều có bản này, khi đã có sẵn hàm để đọc giá trị."
+            ]
+          ]
+        },
+        {
+          "h": "Callback báo con số nào?"
+        },
+        {
+          "p": "Asynchronous Counter báo **tổng tuyệt đối**, không báo phần tăng thêm. Lần trước đọc 500, lần này đọc 560 thì báo 560. SDK tự tính chênh lệch nếu cần."
+        },
+        {
+          "note": "Counter thường thì ngược lại: `Add(60)` là báo phần tăng thêm."
+        }
+      ],
+      "questions": [
+        "otca-008",
+        "otca-014",
+        "otca-015"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+      ]
+    },
+    {
+      "id": "otca-l08",
+      "domain": "api-sdk",
+      "title": "Metric SDK: temporality, View, exemplar",
+      "goal": "Hiểu dữ liệu metric được gộp và gửi ra sao.",
+      "blocks": [
+        {
+          "h": "Temporality: gửi tổng hay gửi phần mới?"
+        },
+        {
+          "p": "Counter tăng 3, rồi 4, rồi 2 qua ba chu kỳ:"
+        },
+        {
+          "terms": [
+            [
+              "Cumulative",
+              "Gửi tổng từ đầu: 3, 7, 9. Đây là mặc định của SDK."
+            ],
+            [
+              "Delta",
+              "Gửi riêng từng chu kỳ: 3, 4, 2."
+            ]
+          ]
+        },
+        {
+          "h": "View: sửa metric mà không sửa code"
+        },
+        {
+          "p": "View là cấu hình trong SDK. Nó đổi được tên, cách gộp, hoặc chỉ giữ những attribute cần thiết. Thư viện lỡ gắn `user.id` vào histogram thì dùng View để bỏ đi."
+        },
+        {
+          "p": "Hai View cùng khớp một instrument thì mỗi View chạy riêng và ra **hai stream**, không gộp lại."
+        },
+        {
+          "h": "Giới hạn cardinality"
+        },
+        {
+          "p": "SDK chỉ giữ một số bộ attribute cho mỗi metric, mặc định là 2000. Vượt quá thì giá trị mới dồn vào một điểm chung có `otel.metric.overflow=true`. Tổng vẫn đúng nhưng mất chi tiết."
+        },
+        {
+          "h": "Exemplar: từ metric nhảy sang trace"
+        },
+        {
+          "p": "Exemplar là một mẫu đo kèm trace ID, giúp bấm từ biểu đồ sang đúng trace. Bộ lọc mặc định là `trace_based`: chỉ lấy mẫu đo **bên trong span được sample**. Job nền không có span thì không có exemplar."
+        },
+        {
+          "note": "Sampler không giảm được metric. Sampler dành cho trace, View dành cho metric."
+        }
+      ],
+      "questions": [
+        "otca-003",
+        "otca-016",
+        "otca-017",
+        "otca-025",
+        "otca-027"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/specs/otel/metrics/sdk/",
+        "https://opentelemetry.io/docs/specs/otel/metrics/data-model/"
+      ]
+    },
+    {
+      "id": "otca-l09",
+      "domain": "api-sdk",
+      "title": "Propagator, Baggage và OTLP",
+      "goal": "Đưa context và dữ liệu đi đúng chỗ.",
+      "blocks": [
+        {
+          "h": "Propagator"
+        },
+        {
+          "p": "Propagator đọc và ghi context vào header. Mặc định là `tracecontext` (header `traceparent`) và `baggage`."
+        },
+        {
+          "p": "Hệ thống cũ dùng header B3 thì mặc định không đọc được, nên trace bị đứt. Thêm vào `OTEL_PROPAGATORS`:"
+        },
+        {
+          "terms": [
+            [
+              "`b3`",
+              "B3 gói trong một header."
+            ],
+            [
+              "`b3multi`",
+              "B3 chia nhiều header, như `X-B3-TraceId`."
+            ]
+          ]
+        },
+        {
+          "h": "Baggage đi rất xa"
+        },
+        {
+          "p": "Baggage tự đi theo request, kể cả khi gọi sang **bên thứ ba**. Đừng bỏ email hay token vào đó. Baggage cũng không tự thành attribute, muốn vậy phải tự chép sang."
+        },
+        {
+          "h": "OTLP: giao thức gửi dữ liệu"
+        },
+        {
+          "terms": [
+            [
+              "Cổng 4317",
+              "OTLP qua gRPC."
+            ],
+            [
+              "Cổng 4318",
+              "OTLP qua HTTP."
+            ]
+          ]
+        },
+        {
+          "p": "Với HTTP, có hai kiểu biến và chúng cư xử khác nhau:"
+        },
+        {
+          "code": "# Biến chung: SDK tự nối thêm /v1/traces\nOTEL_EXPORTER_OTLP_ENDPOINT=http://col:4318\n\n# Biến riêng: dùng y nguyên, phải tự ghi đủ\nOTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://col:4318/v1/traces"
+        },
+        {
+          "note": "Gửi bị 404 thì kiểm tra ngay biến riêng có thiếu `/v1/traces` không."
+        }
+      ],
+      "questions": [
+        "otca-004",
+        "otca-010",
+        "otca-023"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/concepts/signals/baggage/",
+        "https://opentelemetry.io/docs/specs/otel/protocol/exporter/"
+      ]
+    },
+    {
+      "id": "otca-l10",
+      "domain": "collector",
+      "title": "Collector: các mảnh ghép và pipeline",
+      "goal": "Đọc được một file cấu hình Collector.",
+      "blocks": [
+        {
+          "p": "**Collector** là trạm trung chuyển đứng giữa app và backend. App chỉ cần biết Collector, đổi backend không phải sửa app."
+        },
+        {
+          "flow": [
+            "Receiver nhận",
+            "Processor xử lý",
+            "Exporter gửi"
+          ]
+        },
+        {
+          "code": "receivers:\n  otlp:\n    protocols:\n      grpc:\nprocessors:\n  memory_limiter:\n    check_interval: 1s\n    limit_mib: 1000\nexporters:\n  debug:\nextensions:\n  zpages:\nservice:\n  extensions: [zpages]\n  pipelines:\n    traces:\n      receivers: [otlp]\n      processors: [memory_limiter]\n      exporters: [debug]"
+        },
+        {
+          "h": "Khai báo chưa phải là bật"
+        },
+        {
+          "p": "Phần trên chỉ định nghĩa. Receiver, processor, exporter chỉ chạy khi có tên trong một **pipeline**. Extension chỉ chạy khi có tên trong `service.extensions`."
+        },
+        {
+          "h": "Dùng chung hay riêng?"
+        },
+        {
+          "terms": [
+            [
+              "Receiver",
+              "Nhiều pipeline ghi cùng tên thì **dùng chung** một bản. Một pipeline bị chặn là các pipeline kia cũng ngừng nhận."
+            ],
+            [
+              "Processor",
+              "Mỗi pipeline có **bản riêng**, dù cùng tên và cùng cấu hình."
+            ]
+          ]
+        },
+        {
+          "h": "Connector"
+        },
+        {
+          "p": "Connector nối hai pipeline. Nó là exporter ở pipeline trước và receiver ở pipeline sau. Ví dụ `count` đếm span ở pipeline traces rồi phát ra số liệu ở pipeline metrics."
+        },
+        {
+          "note": "Cổng không mở mà Collector không báo lỗi thì gần như chắc là quên ghi tên vào pipeline hoặc `service.extensions`."
+        }
+      ],
+      "questions": [
+        "otca-028",
+        "otca-029",
+        "otca-030",
+        "otca-038"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/collector/configuration/",
+        "https://opentelemetry.io/docs/collector/architecture/"
+      ]
+    },
+    {
+      "id": "otca-l11",
+      "domain": "collector",
+      "title": "Processor: thứ tự và memory_limiter",
+      "goal": "Xếp processor đúng thứ tự và biết vì sao.",
+      "blocks": [
+        {
+          "p": "Processor chạy **theo thứ tự ghi trong pipeline**, nên xếp sai là ra kết quả sai."
+        },
+        {
+          "flow": [
+            "memory_limiter",
+            "k8s_attributes",
+            "tail_sampling",
+            "gom lô"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "memory_limiter đầu tiên",
+              "Từ chối sớm thì receiver báo lại cho bên gửi, bên gửi thử lại sau."
+            ],
+            [
+              "k8s_attributes trước tail_sampling",
+              "Nó cần biết kết nối gốc đến từ pod nào. Qua tail sampling là mất thông tin đó."
+            ],
+            [
+              "Gom lô sau cùng",
+              "Bỏ bớt dữ liệu trước rồi mới gom, khỏi gom thứ sắp vứt."
+            ]
+          ]
+        },
+        {
+          "p": "Bản mới khuyên gom lô ngay ở exporter, qua `sending_queue`, thay cho `batch` processor đã deprecated."
+        },
+        {
+          "h": "memory_limiter có hai mức"
+        },
+        {
+          "code": "limit_mib: 2000        # hard limit\nspike_limit_mib: 500   # soft limit = 2000 - 500 = 1500"
+        },
+        {
+          "terms": [
+            [
+              "Trên soft limit",
+              "Từ chối dữ liệu mới bằng lỗi thử lại được."
+            ],
+            [
+              "Trên hard limit",
+              "Từ chối và ép dọn rác (GC)."
+            ]
+          ]
+        },
+        {
+          "h": "Sửa hay bỏ dữ liệu?"
+        },
+        {
+          "terms": [
+            [
+              "transform",
+              "**Sửa** dữ liệu, ví dụ `delete_key` để xóa một attribute nhạy cảm."
+            ],
+            [
+              "filter",
+              "**Bỏ** cả span, metric hay log khớp điều kiện."
+            ]
+          ]
+        },
+        {
+          "note": "Muốn xóa một attribute mà dùng `filter` là mất luôn cả span."
+        }
+      ],
+      "questions": [
+        "otca-031",
+        "otca-032",
+        "otca-033",
+        "otca-041"
+      ],
+      "sources": [
+        "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md",
+        "https://opentelemetry.io/docs/collector/transforming-telemetry/"
+      ]
+    },
+    {
+      "id": "otca-l12",
+      "domain": "collector",
+      "title": "Triển khai, scale và tail sampling",
+      "goal": "Chọn agent hay gateway, và scale mà không hỏng dữ liệu.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Agent",
+              "Collector chạy cạnh app: sidecar hoặc DaemonSet trên mỗi node."
+            ],
+            [
+              "Gateway",
+              "Một nhóm Collector chạy riêng, nhận dữ liệu của cả cluster. Hợp để xử lý tập trung."
+            ]
+          ]
+        },
+        {
+          "p": "Hay dùng cả hai: agent gom tại chỗ rồi đẩy về gateway."
+        },
+        {
+          "h": "Tail sampling"
+        },
+        {
+          "p": "Collector chờ gom đủ span rồi mới quyết định. Nhờ vậy làm được việc \"giữ mọi trace có lỗi, còn lại giữ 5%\"."
+        },
+        {
+          "p": "Điều kiện là mọi span của một trace phải về **cùng một Collector**. Load balancer thường chia lung tung nên trace bị thiếu span. Giải pháp là hai tầng:"
+        },
+        {
+          "flow": [
+            "App",
+            "Tầng 1: load-balancing exporter",
+            "Tầng 2: tail_sampling",
+            "Backend"
+          ]
+        },
+        {
+          "h": "routing_key chọn gì?"
+        },
+        {
+          "terms": [
+            [
+              "`traceID`",
+              "Cho tail sampling, vì xét theo trace."
+            ],
+            [
+              "`service`",
+              "Cho span metrics, vì số liệu tính theo service."
+            ]
+          ]
+        },
+        {
+          "h": "Hai bẫy khi scale"
+        },
+        {
+          "terms": [
+            [
+              "gRPC qua load balancer L4",
+              "gRPC giữ một kết nối rất lâu, L4 chỉ chia theo kết nối, nên một Collector ôm gần hết. Cần load balancer **L7** hiểu gRPC."
+            ],
+            [
+              "Prometheus receiver",
+              "Tự đi scrape. Ba bản cùng cấu hình là scrape trùng ba lần. Phải chia target, ví dụ bằng **Target Allocator**."
+            ]
+          ]
+        },
+        {
+          "note": "Load balancer chỉ giúp khi dữ liệu được đẩy tới. Với receiver tự đi lấy dữ liệu thì phải chia target."
+        }
+      ],
+      "questions": [
+        "otca-034",
+        "otca-035",
+        "otca-039",
+        "otca-040",
+        "otca-042"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/collector/deploy/gateway/",
+        "https://opentelemetry.io/docs/collector/scaling/",
+        "https://opentelemetry.io/docs/concepts/sampling/"
+      ]
+    },
+    {
+      "id": "otca-l13",
+      "domain": "collector",
+      "title": "Khi backend chết: queue và retry",
+      "goal": "Biết dữ liệu mất lúc nào và cách giữ lại.",
+      "blocks": [
+        {
+          "flow": [
+            "Pipeline",
+            "sending_queue",
+            "Gửi, lỗi thì retry",
+            "Backend"
+          ]
+        },
+        {
+          "p": "Exporter có hàng đợi riêng. Backend chết thì dữ liệu nằm chờ, exporter thử lại với thời gian giãn dần."
+        },
+        {
+          "h": "Ba lúc mất dữ liệu"
+        },
+        {
+          "terms": [
+            [
+              "Hàng đợi đầy",
+              "`block_on_overflow` mặc định là false, nên dữ liệu mới bị từ chối ngay."
+            ],
+            [
+              "Thử lại quá lâu",
+              "`max_elapsed_time` mặc định 300 giây. Quá 5 phút là bỏ, dù hàng đợi còn chỗ. Đặt 0 là thử mãi."
+            ],
+            [
+              "Collector tự chết",
+              "Hàng đợi mặc định nằm trong RAM, chết là mất."
+            ]
+          ]
+        },
+        {
+          "h": "Giữ hàng đợi trên đĩa"
+        },
+        {
+          "code": "extensions:\n  file_storage:\n    directory: /var/lib/otelcol\nexporters:\n  otlp_grpc:\n    endpoint: backend:4317\n    sending_queue:\n      storage: file_storage\n    retry_on_failure:\n      max_elapsed_time: 30m\nservice:\n  extensions: [file_storage]"
+        },
+        {
+          "p": "Khởi động lại, Collector đọc hàng đợi từ đĩa và gửi tiếp."
+        },
+        {
+          "note": "Tăng `queue_size` chỉ giúp chịu lâu hơn. Nó không cứu được khi Collector bị khởi động lại, vì vẫn ở trong RAM."
+        }
+      ],
+      "questions": [
+        "otca-036",
+        "otca-037",
+        "otca-043"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/collector/resiliency/",
+        "https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md"
+      ]
+    },
+    {
+      "id": "otca-l14",
+      "domain": "debugging",
+      "title": "Debug pipeline từng chặng",
+      "goal": "Có quy trình tìm chỗ hỏng thay vì đoán.",
+      "blocks": [
+        {
+          "p": "Dữ liệu không tới nơi thì đi từng chặng: nhận được chưa, xử lý ra sao, gửi đi được không."
+        },
+        {
+          "flow": [
+            "App có gửi?",
+            "Receiver nhận?",
+            "Processor bỏ?",
+            "Exporter gửi được?"
+          ]
+        },
+        {
+          "h": "Công cụ"
+        },
+        {
+          "terms": [
+            [
+              "debug exporter",
+              "In dữ liệu ra log của Collector. Mặc định chỉ in số lượng, đặt `verbosity: detailed` mới in hết attribute."
+            ],
+            [
+              "zpages",
+              "Trang web nhỏ ở cổng 55679, xem trạng thái trực tiếp."
+            ],
+            [
+              "Metric nội bộ",
+              "Ở cổng 8888, tên bắt đầu bằng `otelcol_`."
+            ],
+            [
+              "`otelcol validate`",
+              "Kiểm tra file cấu hình trước khi chạy."
+            ]
+          ]
+        },
+        {
+          "h": "Đọc metric nội bộ"
+        },
+        {
+          "terms": [
+            [
+              "`receiver_refused` tăng, hàng đợi gần trống",
+              "Bị từ chối ở đầu vào. Thường là `memory_limiter` đang vượt soft limit."
+            ],
+            [
+              "`exporter_queue_size` gần đầy",
+              "Gửi ra chậm hơn nhận vào. Xem backend trước, vì thêm Collector chỉ làm backend nặng hơn."
+            ],
+            [
+              "`exporter_enqueue_failed` tăng",
+              "Hàng đợi đã đầy và đang mất dữ liệu."
+            ]
+          ]
+        },
+        {
+          "h": "Triệu chứng hay gặp"
+        },
+        {
+          "terms": [
+            [
+              "Connection refused ở 4317",
+              "Receiver chưa có tên trong pipeline nào."
+            ],
+            [
+              "Một request thành hai trace",
+              "`traceparent` không tới được service sau. Kiểm tra proxy ở giữa."
+            ],
+            [
+              "`partial_success` có `rejected_spans`",
+              "Server nhận một phần. Client **không được gửi lại**, chỉ ghi nhận và đọc `error_message`."
+            ]
+          ]
+        },
+        {
+          "note": "Lệch giờ giữa các máy làm thời gian trông kỳ lạ, nhưng không tách một trace thành hai."
+        }
+      ],
+      "questions": [
+        "otca-055",
+        "otca-056",
+        "otca-057",
+        "otca-058",
+        "otca-059",
+        "otca-060"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/collector/troubleshooting/",
+        "https://opentelemetry.io/docs/collector/internal-telemetry/",
+        "https://opentelemetry.io/docs/specs/otlp/"
+      ]
+    }
+  ]
+}

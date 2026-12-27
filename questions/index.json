@@ -24,7 +24,8 @@
         "name": "Debug pipeline",
         "weight": 10
       }
-    ]
+    ],
+    "lessons": "lessons/otca.json"
   },
   {
     "cert": "PCA",

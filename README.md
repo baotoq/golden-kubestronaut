@@ -42,7 +42,8 @@
 ## Luyện câu hỏi
 
 - [questions/](questions/): bộ câu hỏi tự soạn, mỗi cert một file.
-- [index.html](index.html): trang quiz bấm chọn, đọc từ bộ câu hỏi đó. Chạy thử: `python3 -m http.server`.
+- [lessons/](lessons/): bài học ngắn, học trước khi làm câu hỏi. Hiện có OTCA.
+- [index.html](index.html): trang học và quiz bấm chọn, đọc từ hai thư mục trên. Chạy thử: `python3 -m http.server`.
 
 ## Làm ngay hôm nay
 

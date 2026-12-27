@@ -1,10 +1,11 @@
-"""Check every question file. Run: python3 questions/check.py"""
+"""Check every question and lesson file. Run: python3 questions/check.py"""
 import json
 import sys
 from pathlib import Path
 
 root = Path(__file__).parent
-errors, seen, total = [], set(), 0
+BLOCKS = {"p", "h", "terms", "code", "flow", "note"}
+errors, seen, total, lessons = [], set(), 0, 0
 for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
     if "file" not in cert:
         continue
@@ -27,5 +28,19 @@ for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
         }
         errors += [f"{name}: {msg}" for msg, ok in checks.items() if not ok]
         seen.add(name)
-print("\n".join(errors) if errors else f"OK: {total} questions")
+    if "lessons" in cert:
+        ids = {q["id"] for q in data["questions"]}
+        for lesson in json.loads((root.parent / cert["lessons"]).read_text(encoding="utf-8"))["lessons"]:
+            name = lesson["id"]
+            checks = {
+                "duplicate id": name not in seen,
+                "unknown domain": lesson["domain"] in domains,
+                "unknown question id": lesson["questions"] and set(lesson["questions"]) <= ids,
+                "unknown block": all(len(b) == 1 and set(b) <= BLOCKS for b in lesson["blocks"]),
+                "source must be https": all(u.startswith("https://") for u in lesson["sources"]),
+            }
+            errors += [f"{name}: {msg}" for msg, ok in checks.items() if not ok]
+            seen.add(name)
+            lessons += 1
+print("\n".join(errors) if errors else f"OK: {total} questions, {lessons} lessons")
 sys.exit(bool(errors))
