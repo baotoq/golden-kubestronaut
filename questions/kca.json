@@ -1,0 +1,755 @@
+{
+  "cert": "KCA",
+  "questions": [
+    {
+      "id": "kca-001",
+      "domain": "writing",
+      "level": "medium",
+      "question": "In a ClusterPolicy pattern, what does the value \"?*\" require?",
+      "options": [
+        "The field must contain a literal question mark",
+        "The field may be missing or may be empty",
+        "The field must exist and must not be empty",
+        "The field must contain exactly one character"
+      ],
+      "answer": 2,
+      "explanation": "?* đòi hỏi có ít nhất một ký tự. Dấu * một mình thì chấp nhận giá trị rỗng, nhưng field vẫn phải có.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-002",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A validate pattern contains (image): \"*:latest\" with imagePullPolicy: \"!IfNotPresent\". What does it mean?",
+      "options": [
+        "The image must use latest and must not use IfNotPresent",
+        "Images that use the latest tag are always blocked by the rule",
+        "The pull policy is changed when the image tag is latest",
+        "If the tag is latest, the pull policy must not be IfNotPresent"
+      ],
+      "answer": 3,
+      "explanation": "Ngoặc tròn là conditional anchor, tức là \"nếu\". Chỉ khi image khớp thì mới kiểm tra field cùng cấp.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-003",
+      "domain": "writing",
+      "level": "hard",
+      "question": "Which anchor means: check this field only if it is present?",
+      "options": [
+        "X(field)",
+        "=(field)",
+        "+(field)",
+        "^(field)"
+      ],
+      "answer": 1,
+      "explanation": "=() là equality anchor: có thì kiểm tra tiếp, không có thì bỏ qua. X() cấm field xuất hiện, ^() cần ít nhất một phần tử khớp, +() dùng cho mutate.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-004",
+      "domain": "writing",
+      "level": "hard",
+      "question": "At least one container in a Pod must use a given sidecar image. Which anchor fits a list check like this?",
+      "options": [
+        "The equality anchor =()",
+        "The global anchor <()",
+        "The existence anchor ^()",
+        "The negation anchor X()"
+      ],
+      "answer": 2,
+      "explanation": "^() chỉ dùng cho danh sách và đòi hỏi ít nhất một phần tử khớp. Bình thường pattern áp cho mọi phần tử.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-005",
+      "domain": "writing",
+      "level": "hard",
+      "question": "What happens when the condition in a global anchor <() is false?",
+      "options": [
+        "Only the peer fields are skipped",
+        "The whole rule is skipped",
+        "The resource is blocked",
+        "The rule is reported as an error"
+      ],
+      "answer": 1,
+      "explanation": "Global anchor sai thì bỏ qua cả rule. Conditional anchor chỉ ảnh hưởng các field cùng cấp.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-006",
+      "domain": "writing",
+      "level": "medium",
+      "question": "A policy must accept a resource if it matches either of two different patterns. What do you use?",
+      "options": [
+        "two rules with a pattern each",
+        "a precondition with all",
+        "anyPattern",
+        "two pattern blocks in one rule"
+      ],
+      "answer": 2,
+      "explanation": "anyPattern là OR giữa nhiều pattern. Hai rule riêng lại là AND, vì cả hai đều phải qua.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-007",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A rule should apply only to Services of type NodePort. match and exclude cannot read spec fields. What do you add?",
+      "options": [
+        "A namespaceSelector for NodePort Services",
+        "A failureActionOverrides entry for NodePort",
+        "An exclude block for ClusterIP Services",
+        "A precondition on request.object.spec.type"
+      ],
+      "answer": 3,
+      "explanation": "Preconditions chạy sau match, đọc được biến và mọi field của resource.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/preconditions/"
+    },
+    {
+      "id": "kca-008",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A resource matches a rule, but its preconditions evaluate to false. Which result appears in the policy report?",
+      "options": [
+        "No result at all",
+        "skip",
+        "fail",
+        "pass"
+      ],
+      "answer": 1,
+      "explanation": "Preconditions không thỏa thì kết quả là skip. Bị exclude thì resource bị bỏ qua ngay, không có kết quả.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/preconditions/"
+    },
+    {
+      "id": "kca-009",
+      "domain": "writing",
+      "level": "medium",
+      "question": "In a mutate rule, what does the anchor +(team): unknown do?",
+      "options": [
+        "It always replaces the label with the value unknown",
+        "It adds the value to the existing label text",
+        "It adds the label only if it is not already set",
+        "It removes the label when its value is unknown"
+      ],
+      "answer": 2,
+      "explanation": "+() là \"thêm nếu chưa có\". Đã có giá trị thì giữ nguyên.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/mutate/"
+    },
+    {
+      "id": "kca-010",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A Pod mutate rule uses patchesJson6902. Which statement is correct?",
+      "options": [
+        "It supports the same conditional anchors as a strategic merge patch",
+        "It runs only after all validate rules have passed",
+        "It can also change the name and namespace of the Pod",
+        "It is not auto-generated for Deployments and other Pod controllers"
+      ],
+      "answer": 3,
+      "explanation": "JSON Patch dùng đường dẫn cố định nên autogen không chuyển cho Deployment được, cũng không hỗ trợ anchor.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/mutate/"
+    },
+    {
+      "id": "kca-011",
+      "domain": "writing",
+      "level": "hard",
+      "question": "In a JSON Patch path, how do you write the annotation key config.example.io/port?",
+      "options": [
+        "\"config.example.io/port\"",
+        "config.example.io~1port",
+        "config.example.io~0port",
+        "config.example.io\\/port"
+      ],
+      "answer": 1,
+      "explanation": "Dấu / trong JSON Pointer viết là ~1, còn ~ viết là ~0.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/mutate/"
+    },
+    {
+      "id": "kca-012",
+      "domain": "writing",
+      "level": "medium",
+      "question": "A generate rule has synchronize: true. Someone edits the generated NetworkPolicy by hand. What happens?",
+      "options": [
+        "Kyverno stops managing the resource",
+        "Kyverno deletes the source policy",
+        "Kyverno copies the change to the source",
+        "Kyverno reverts the change"
+      ],
+      "answer": 3,
+      "explanation": "synchronize giữ resource sinh ra khớp với nguồn, nên sửa tay bị đưa về, và nguồn đổi thì bản sinh ra đổi theo.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/generate/"
+    },
+    {
+      "id": "kca-013",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A registry Secret in one namespace must be copied to every new Namespace. Which part of a generate rule names the source?",
+      "options": [
+        "targets",
+        "context",
+        "clone",
+        "data"
+      ],
+      "answer": 2,
+      "explanation": "clone sao chép từ resource có sẵn. data thì viết nội dung thẳng trong policy.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/generate/"
+    },
+    {
+      "id": "kca-014",
+      "domain": "writing",
+      "level": "hard",
+      "question": "A policy uses request.userInfo to check who created a resource. Which setting is required?",
+      "options": [
+        "failurePolicy: Ignore",
+        "applyRules: One",
+        "background: false",
+        "generateExisting: true"
+      ],
+      "answer": 2,
+      "explanation": "Quét nền không có thông tin người tạo, vì dữ liệu đó chỉ có lúc admission. Vì vậy phải tắt background.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/variables/"
+    },
+    {
+      "id": "kca-015",
+      "domain": "writing",
+      "level": "medium",
+      "question": "A resource should delete itself two hours after creation, without any cleanup policy. What do you add?",
+      "options": [
+        "The annotation kyverno.io/expire: 2h",
+        "The field spec.ttlSecondsAfterFinished",
+        "The finalizer cleanup.kyverno.io/ttl",
+        "The label cleanup.kyverno.io/ttl: 2h"
+      ],
+      "answer": 3,
+      "explanation": "Cleanup controller theo dõi label này. Giá trị là khoảng thời gian hoặc mốc ISO 8601.",
+      "source": "https://kyverno.io/docs/policy-types/cleanup-policy/"
+    },
+    {
+      "id": "kca-016",
+      "domain": "writing",
+      "level": "hard",
+      "question": "Which CEL expression in a ValidatingPolicy requires at least two replicas?",
+      "options": [
+        "object.spec.replicas >= 2",
+        "{{ request.object.spec.replicas }} >= 2",
+        "spec.replicas: \">=2\"",
+        "request.object.spec.replicas | >= 2"
+      ],
+      "answer": 0,
+      "explanation": "CEL đọc resource qua biến object. Cú pháp {{ }} là JMESPath, còn \">=2\" là pattern của ClusterPolicy.",
+      "source": "https://kyverno.io/docs/policy-types/validating-policy/"
+    },
+    {
+      "id": "kca-017",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "How does Kyverno receive the resources that it must check when they are created?",
+      "options": [
+        "The API server calls it through admission webhooks",
+        "The kubelet sends each Pod before it starts",
+        "It polls the API server for new objects",
+        "It reads new objects directly from etcd"
+      ],
+      "answer": 0,
+      "explanation": "Kyverno là dynamic admission controller, nhận AdmissionReview từ API server qua webhook.",
+      "source": "https://kyverno.io/docs/introduction/how-kyverno-works/"
+    },
+    {
+      "id": "kca-018",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "In which order does Kyverno process mutate and validate rules during admission?",
+      "options": [
+        "Rules run in the order in which the policies were created",
+        "All mutate rules of all policies run first, then validate rules",
+        "All validate rules run first, then mutate rules of matching policies",
+        "Rules run policy by policy, in alphabetical order of policy names"
+      ],
+      "answer": 1,
+      "explanation": "Mutate của mọi policy chạy trước, nên validate thấy được resource sau khi đã sửa.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/overview/"
+    },
+    {
+      "id": "kca-019",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "How many of validate, mutate, generate and verifyImages can one rule contain?",
+      "options": [
+        "All four",
+        "Exactly one",
+        "Any number",
+        "At most two"
+      ],
+      "answer": 1,
+      "explanation": "Mỗi rule chỉ có một hành động. Cần nhiều thì viết nhiều rule.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/overview/"
+    },
+    {
+      "id": "kca-020",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A cluster-wide policy blocks privileged Pods. A team adds a namespaced Policy that seems to allow them. What is the result?",
+      "options": [
+        "Both policies are reported as invalid",
+        "Privileged Pods are allowed in that namespace",
+        "The newer of the two policies wins",
+        "Privileged Pods stay blocked"
+      ],
+      "answer": 3,
+      "explanation": "Rule không ghi đè nhau, chỉ thêm điều kiện chặn. Muốn cho qua thì dùng exclude hoặc PolicyException.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/overview/"
+    },
+    {
+      "id": "kca-021",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Which controller creates resources for generate rules?",
+      "options": [
+        "The background controller",
+        "The reports controller",
+        "The admission controller",
+        "The cleanup controller"
+      ],
+      "answer": 0,
+      "explanation": "Admission controller tạo UpdateRequest, background controller xử lý nó để sinh resource.",
+      "source": "https://kyverno.io/docs/high-availability/"
+    },
+    {
+      "id": "kca-022",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What is the difference between Audit and Enforce for a validate rule?",
+      "options": [
+        "Audit blocks the request and logs it, Enforce only logs it",
+        "Audit allows the request and reports it, Enforce blocks it",
+        "Audit applies to users only, Enforce applies to controllers",
+        "Audit checks existing objects only, Enforce checks new ones"
+      ],
+      "answer": 1,
+      "explanation": "Audit cho qua và ghi vào policy report. Enforce từ chối request.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-023",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A verifyImages rule uses its default settings and the signature is valid. What else does Kyverno do?",
+      "options": [
+        "It scans the image for vulnerabilities",
+        "It copies the image to an internal registry",
+        "It adds the signature to the Pod as a volume",
+        "It replaces the tag with the image digest"
+      ],
+      "answer": 3,
+      "explanation": "mutateDigest mặc định là true, nên image được ghim theo digest để không bị đổi nội dung sau khi kiểm tra.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/verify-images/overview/"
+    },
+    {
+      "id": "kca-024",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A policy that matches only Pods also blocks a bad Deployment at creation. Why?",
+      "options": [
+        "The Deployment webhook calls the Pod webhook",
+        "Kyverno auto-generates rules for Pod controllers",
+        "Policies always match every kind in the apps group",
+        "The API server converts a Deployment to a Pod first"
+      ],
+      "answer": 1,
+      "explanation": "Autogen tạo thêm rule cho Deployment, StatefulSet, Job và các loại khác, nên lỗi hiện ngay ở Deployment.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/autogen/"
+    },
+    {
+      "id": "kca-025",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Which policy language do the newer Kyverno types such as ValidatingPolicy use?",
+      "options": [
+        "JMESPath",
+        "CEL",
+        "Rego",
+        "Lua"
+      ],
+      "answer": 1,
+      "explanation": "ValidatingPolicy và các loại trong policies.kyverno.io dùng CEL. Rego là của OPA.",
+      "source": "https://kyverno.io/docs/policy-types/overview/"
+    },
+    {
+      "id": "kca-026",
+      "domain": "install",
+      "level": "medium",
+      "question": "Which installation method is recommended for production?",
+      "options": [
+        "A Kustomize remote base",
+        "The YAML install manifest",
+        "The Kyverno CLI",
+        "The Helm chart"
+      ],
+      "answer": 3,
+      "explanation": "Helm chart là cách khuyến nghị, có đủ tùy chọn cho high availability.",
+      "source": "https://kyverno.io/docs/installation/methods/"
+    },
+    {
+      "id": "kca-027",
+      "domain": "install",
+      "level": "hard",
+      "question": "Three replicas of the reports controller are running. How many process reports at the same time?",
+      "options": [
+        "One, because it uses leader election",
+        "Two, because one replica stays in standby",
+        "None, until a quorum has been formed",
+        "Three, because the work is split evenly"
+      ],
+      "answer": 0,
+      "explanation": "Reports controller có leader election nên thêm replica chỉ tăng độ sẵn sàng, không tăng công suất.",
+      "source": "https://kyverno.io/docs/high-availability/"
+    },
+    {
+      "id": "kca-028",
+      "domain": "install",
+      "level": "hard",
+      "question": "Which Kyverno controller can share its webhook load across all replicas?",
+      "options": [
+        "The admission controller",
+        "The background controller",
+        "The reports controller",
+        "The cleanup controller"
+      ],
+      "answer": 0,
+      "explanation": "Admission controller không dùng leader election cho webhook, nên mọi replica cùng xử lý request.",
+      "source": "https://kyverno.io/docs/high-availability/"
+    },
+    {
+      "id": "kca-029",
+      "domain": "install",
+      "level": "hard",
+      "question": "A generate policy must create Deployments, but Kyverno lacks the permission. What is the recommended fix?",
+      "options": [
+        "Bind cluster-admin to every service account in the Kyverno namespace",
+        "Edit the default ClusterRole of the admission controller and add Deployments",
+        "Run the background controller with the service account of the user",
+        "Add a new ClusterRole with the aggregation label for the background controller"
+      ],
+      "answer": 3,
+      "explanation": "Generate do background controller làm. Thêm ClusterRole mới có label aggregate, không sửa role mặc định để tránh lỗi khi nâng cấp.",
+      "source": "https://kyverno.io/docs/installation/customization/"
+    },
+    {
+      "id": "kca-030",
+      "domain": "install",
+      "level": "medium",
+      "question": "Which Kyverno controller is required in every installation?",
+      "options": [
+        "The reports controller",
+        "The admission controller",
+        "The cleanup controller",
+        "The background controller"
+      ],
+      "answer": 1,
+      "explanation": "Các controller khác là tùy chọn, admission controller thì luôn phải có.",
+      "source": "https://kyverno.io/docs/high-availability/"
+    },
+    {
+      "id": "kca-031",
+      "domain": "install",
+      "level": "hard",
+      "question": "What does the resourceFilters key in the Kyverno ConfigMap do?",
+      "options": [
+        "It selects which resources are written to the metrics",
+        "It lists policies that are not loaded when Kyverno starts",
+        "It limits which users can create or change policies",
+        "It lists resources that the admission webhook does not evaluate"
+      ],
+      "answer": 3,
+      "explanation": "resourceFilters có dạng [kind,namespace,name], resource khớp thì bỏ qua lúc admission.",
+      "source": "https://kyverno.io/docs/installation/customization/"
+    },
+    {
+      "id": "kca-032",
+      "domain": "install",
+      "level": "medium",
+      "question": "How does Kyverno get the TLS certificate for its webhooks by default?",
+      "options": [
+        "It generates and renews a self-signed certificate itself",
+        "It requires cert-manager to be installed first",
+        "It requests a certificate from Let's Encrypt at startup",
+        "It uses the serving certificate of the kubelet"
+      ],
+      "answer": 0,
+      "explanation": "Mặc định Kyverno tự tạo và tự gia hạn. Có thể tự cung cấp chứng chỉ riêng qua Secret.",
+      "source": "https://kyverno.io/docs/installation/customization/"
+    },
+    {
+      "id": "kca-033",
+      "domain": "install",
+      "level": "hard",
+      "question": "The Kyverno webhook is unreachable and failurePolicy is Fail. What happens to matching requests?",
+      "options": [
+        "They are accepted and checked again later",
+        "The API server accepts them with a warning",
+        "The API server rejects them",
+        "They wait until Kyverno is running again"
+      ],
+      "answer": 2,
+      "explanation": "Fail nghĩa là không gọi được webhook thì từ chối. Vì vậy cần nhiều replica, và namespace kyverno được loại trừ mặc định.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/policy-settings/"
+    },
+    {
+      "id": "kca-034",
+      "domain": "install",
+      "level": "hard",
+      "question": "A cluster still has ClusterPolicy objects. What happens when you upgrade to Kyverno 1.20 with Helm?",
+      "options": [
+        "The chart converts each ClusterPolicy to a ValidatingPolicy for you",
+        "The upgrade succeeds and the ClusterPolicy objects are deleted",
+        "The chart blocks the upgrade until you migrate or accept the change",
+        "The upgrade succeeds and the ClusterPolicy objects are still enforced"
+      ],
+      "answer": 2,
+      "explanation": "Từ 1.20 các loại cũ không còn được thực thi. Chart chặn nâng cấp để tránh policy lặng lẽ mất tác dụng.",
+      "source": "https://kyverno.io/docs/installation/upgrading/"
+    },
+    {
+      "id": "kca-035",
+      "domain": "cli",
+      "level": "medium",
+      "question": "Which command checks local manifests against a policy, without any cluster?",
+      "options": [
+        "kyverno test policy.yaml --cluster",
+        "kyverno create policy.yaml --resource app.yaml",
+        "kyverno apply policy.yaml --resource app.yaml",
+        "kyverno jp query policy.yaml app.yaml"
+      ],
+      "answer": 2,
+      "explanation": "apply chạy policy trên file, hợp để chặn sớm trong CI. Thêm --cluster thì chạy trên cluster.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_apply/"
+    },
+    {
+      "id": "kca-036",
+      "domain": "cli",
+      "level": "hard",
+      "question": "What is the main difference between kyverno apply and kyverno test?",
+      "options": [
+        "test needs a cluster, while apply works only on files",
+        "test checks policy syntax only and evaluates no resource",
+        "test compares actual results with declared expected results",
+        "test changes the resources, while apply only reports"
+      ],
+      "answer": 2,
+      "explanation": "test đọc kyverno-test.yaml, so kết quả thật với kết quả mong đợi, nên dùng để kiểm thử chính policy.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_test/"
+    },
+    {
+      "id": "kca-037",
+      "domain": "cli",
+      "level": "medium",
+      "question": "Which file does kyverno test look for by default?",
+      "options": [
+        "kyverno-test.yaml",
+        "policy-test.yaml",
+        "kyverno.yaml",
+        "test-values.yaml"
+      ],
+      "answer": 0,
+      "explanation": "Tên mặc định là kyverno-test.yaml, đổi được bằng --file-name.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_test/"
+    },
+    {
+      "id": "kca-038",
+      "domain": "cli",
+      "level": "medium",
+      "question": "What is kyverno jp used for?",
+      "options": [
+        "Joining several policy reports",
+        "Converting JSON to YAML policies",
+        "Checking JSON Patch operations",
+        "Testing JMESPath expressions"
+      ],
+      "answer": 3,
+      "explanation": "jp giúp thử biểu thức JMESPath, gồm cả các hàm riêng của Kyverno, trước khi đưa vào policy.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_jp/"
+    },
+    {
+      "id": "kca-039",
+      "domain": "cli",
+      "level": "hard",
+      "question": "A policy uses variables that exist only during admission. How do you supply them to kyverno apply?",
+      "options": [
+        "With --set or a values file",
+        "With --policy-report or --table",
+        "With --cluster and a kubeconfig only",
+        "With an annotation on the resource"
+      ],
+      "answer": 0,
+      "explanation": "Dùng --set cho vài biến, hoặc --values-file cho nhiều biến.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_apply/"
+    },
+    {
+      "id": "kca-040",
+      "domain": "cli",
+      "level": "hard",
+      "question": "In CI, audit policies should not fail the job, but should still be visible. Which flag of kyverno apply helps?",
+      "options": [
+        "--audit-warn",
+        "--detailed-results",
+        "--remove-color",
+        "--continue-on-fail"
+      ],
+      "answer": 0,
+      "explanation": "--audit-warn đổi lỗi của policy Audit thành cảnh báo thay vì thất bại.",
+      "source": "https://kyverno.io/docs/kyverno-cli/reference/kyverno_apply/"
+    },
+    {
+      "id": "kca-041",
+      "domain": "applying",
+      "level": "hard",
+      "question": "What is the difference between any and all in a match block?",
+      "options": [
+        "any is a logical OR, all is a logical AND",
+        "any is used at admission, all in background scans",
+        "any matches kinds, all matches namespaces",
+        "any allows wildcards, all needs exact names"
+      ],
+      "answer": 0,
+      "explanation": "any chỉ cần một bộ lọc khớp, all cần mọi bộ lọc khớp.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/match-exclude/"
+    },
+    {
+      "id": "kca-042",
+      "domain": "applying",
+      "level": "hard",
+      "question": "A rule has no operations list in its match block. Which requests does it match by default?",
+      "options": [
+        "All operations, including CONNECT",
+        "CREATE, UPDATE and DELETE",
+        "CREATE and UPDATE",
+        "CREATE only"
+      ],
+      "answer": 2,
+      "explanation": "Không ghi operations thì mặc định là CREATE và UPDATE. Muốn chặn xóa phải ghi DELETE.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/match-exclude/"
+    },
+    {
+      "id": "kca-043",
+      "domain": "applying",
+      "level": "medium",
+      "question": "A ClusterPolicy must block in production but only report in the test namespace. What do you use?",
+      "options": [
+        "webhookConfiguration",
+        "applyRules: One",
+        "failureActionOverrides",
+        "A second Policy with Audit"
+      ],
+      "answer": 2,
+      "explanation": "failureActionOverrides đặt hành động khác nhau theo namespace, chỉ có trong ClusterPolicy.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/validate/"
+    },
+    {
+      "id": "kca-044",
+      "domain": "applying",
+      "level": "hard",
+      "question": "You want new rules to be applied to a running cluster with the least risk. What is the best first step?",
+      "options": [
+        "Deploy them with failurePolicy set to Ignore and Enforce",
+        "Deploy them after deleting all resources that may fail",
+        "Deploy them in Audit mode and read the policy reports",
+        "Deploy them in Enforce mode in all namespaces at night"
+      ],
+      "answer": 2,
+      "explanation": "Audit cho thấy cái gì sẽ bị chặn mà không ảnh hưởng ai, rồi mới chuyển sang Enforce.",
+      "source": "https://kyverno.io/docs/policy-reports/"
+    },
+    {
+      "id": "kca-045",
+      "domain": "applying",
+      "level": "hard",
+      "question": "What does applyRules: One do in a ClusterPolicy?",
+      "options": [
+        "It stops after the first matching rule is applied",
+        "It applies the policy to one resource per namespace",
+        "It runs each rule once and disables later scans",
+        "It allows only one rule to be written in the policy"
+      ],
+      "answer": 0,
+      "explanation": "Mặc định là All. One dừng ở rule đầu tiên được áp.",
+      "source": "https://kyverno.io/docs/policy-types/cluster-policy/policy-settings/"
+    },
+    {
+      "id": "kca-046",
+      "domain": "management",
+      "level": "medium",
+      "question": "Where do you find results for a namespaced resource that violates an Audit policy?",
+      "options": [
+        "In the status of the violating resource",
+        "In a ClusterPolicyReport of the cluster",
+        "In a ConfigMap in the Kyverno namespace",
+        "In a PolicyReport in the same namespace"
+      ],
+      "answer": 3,
+      "explanation": "PolicyReport nằm cùng namespace với resource. ClusterPolicyReport dành cho resource cấp cluster.",
+      "source": "https://kyverno.io/docs/policy-reports/"
+    },
+    {
+      "id": "kca-047",
+      "domain": "management",
+      "level": "hard",
+      "question": "A request was blocked by an Enforce policy. Why is there no entry for it in the policy reports?",
+      "options": [
+        "Reports describe only resources that exist in the cluster",
+        "Reports are written once per day by the cleanup controller",
+        "Reports for blocked requests are kept in the Kyverno namespace",
+        "Reports contain results of mutate and generate rules only"
+      ],
+      "answer": 0,
+      "explanation": "Resource bị chặn thì không tồn tại nên không có report. Muốn tra thì xem Events hoặc metrics.",
+      "source": "https://kyverno.io/docs/policy-reports/"
+    },
+    {
+      "id": "kca-048",
+      "domain": "management",
+      "level": "hard",
+      "question": "One team needs a temporary exemption, but may not edit the policy. What is the right tool?",
+      "options": [
+        "A failurePolicy change",
+        "A PolicyException",
+        "A resourceFilters entry",
+        "A new namespaced Policy"
+      ],
+      "answer": 1,
+      "explanation": "PolicyException là resource riêng, tách khỏi policy, có thể quản lý và duyệt riêng.",
+      "source": "https://kyverno.io/docs/exceptions/"
+    },
+    {
+      "id": "kca-049",
+      "domain": "management",
+      "level": "hard",
+      "question": "A PolicyException is created on a default installation, but it has no effect. What is the likely cause?",
+      "options": [
+        "Policy exceptions are disabled by default",
+        "Exceptions work only for mutate rules",
+        "Exceptions need a restart of the API server",
+        "Exceptions apply only to cluster-scoped resources"
+      ],
+      "answer": 0,
+      "explanation": "Phải bật cờ enablePolicyException và chỉ rõ namespace được phép qua exceptionNamespace.",
+      "source": "https://kyverno.io/docs/exceptions/"
+    },
+    {
+      "id": "kca-050",
+      "domain": "management",
+      "level": "medium",
+      "question": "How do you monitor admission latency and policy results over time?",
+      "options": [
+        "Scrape the Prometheus metrics that Kyverno exposes",
+        "Read the managedFields of each checked resource",
+        "Query the PolicyReport objects of the last month",
+        "Enable the audit log of the container runtime"
+      ],
+      "answer": 0,
+      "explanation": "Kyverno mở metrics ở cổng 8000. Report chỉ cho trạng thái hiện tại, không phải lịch sử.",
+      "source": "https://kyverno.io/docs/guides/monitoring/"
+    }
+  ]
+}

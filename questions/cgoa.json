@@ -639,7 +639,7 @@
       "options": [
         "Size of the Git repository",
         "Lines of YAML per service",
-        "Time to restore service",
+        "Failed deployment recovery time",
         "Number of open pull requests"
       ],
       "answer": 2,

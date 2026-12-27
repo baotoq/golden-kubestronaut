@@ -119,19 +119,151 @@
   },
   {
     "cert": "CNPA",
-    "name": "Platform Associate"
+    "name": "Platform Associate",
+    "file": "cnpa.json",
+    "domains": [
+      {
+        "id": "fundamentals",
+        "name": "Platform engineering cơ bản",
+        "weight": 36
+      },
+      {
+        "id": "observability-security",
+        "name": "Observability và security",
+        "weight": 20
+      },
+      {
+        "id": "delivery",
+        "name": "Continuous delivery",
+        "weight": 16
+      },
+      {
+        "id": "api",
+        "name": "Platform API",
+        "weight": 12
+      },
+      {
+        "id": "idp",
+        "name": "IDP và DevEx",
+        "weight": 8
+      },
+      {
+        "id": "measurement",
+        "name": "Đo lường",
+        "weight": 8
+      }
+    ]
   },
   {
     "cert": "KCA",
-    "name": "Kyverno"
+    "name": "Kyverno",
+    "file": "kca.json",
+    "domains": [
+      {
+        "id": "writing",
+        "name": "Viết policy",
+        "weight": 32
+      },
+      {
+        "id": "fundamentals",
+        "name": "Kyverno cơ bản",
+        "weight": 18
+      },
+      {
+        "id": "install",
+        "name": "Cài đặt, cấu hình",
+        "weight": 18
+      },
+      {
+        "id": "cli",
+        "name": "CLI",
+        "weight": 12
+      },
+      {
+        "id": "applying",
+        "name": "Áp policy",
+        "weight": 10
+      },
+      {
+        "id": "management",
+        "name": "Quản lý policy",
+        "weight": 10
+      }
+    ]
   },
   {
     "cert": "CBA",
-    "name": "Backstage"
+    "name": "Backstage",
+    "file": "cba.json",
+    "domains": [
+      {
+        "id": "customizing",
+        "name": "Tùy biến",
+        "weight": 32
+      },
+      {
+        "id": "development",
+        "name": "Quy trình dev",
+        "weight": 24
+      },
+      {
+        "id": "infrastructure",
+        "name": "Hạ tầng",
+        "weight": 22
+      },
+      {
+        "id": "catalog",
+        "name": "Catalog",
+        "weight": 22
+      }
+    ]
   },
   {
     "cert": "CCA",
-    "name": "Cilium"
+    "name": "Cilium",
+    "file": "cca.json",
+    "domains": [
+      {
+        "id": "architecture",
+        "name": "Kiến trúc",
+        "weight": 20
+      },
+      {
+        "id": "policy",
+        "name": "Network policy",
+        "weight": 18
+      },
+      {
+        "id": "servicemesh",
+        "name": "Service mesh",
+        "weight": 16
+      },
+      {
+        "id": "hubble",
+        "name": "Hubble",
+        "weight": 10
+      },
+      {
+        "id": "install",
+        "name": "Cài đặt",
+        "weight": 10
+      },
+      {
+        "id": "clustermesh",
+        "name": "Cluster mesh",
+        "weight": 10
+      },
+      {
+        "id": "ebpf",
+        "name": "eBPF",
+        "weight": 10
+      },
+      {
+        "id": "external",
+        "name": "BGP và mạng ngoài",
+        "weight": 6
+      }
+    ]
   },
   {
     "cert": "ICA",

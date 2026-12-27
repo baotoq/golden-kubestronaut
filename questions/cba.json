@@ -1,0 +1,755 @@
+{
+  "cert": "CBA",
+  "questions": [
+    {
+      "id": "cba-001",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "A plugin must call an internal API with a secret token. Where should this code run?",
+      "options": [
+        "In the theme provider of the frontend app",
+        "In a frontend plugin that reads the token from config",
+        "In a backend plugin or through the backend proxy",
+        "In the React component that shows the result"
+      ],
+      "answer": 2,
+      "explanation": "Mọi thứ ở frontend đều lộ ra trình duyệt. Secret chỉ được nằm ở backend.",
+      "source": "https://backstage.io/docs/plugins/proxying"
+    },
+    {
+      "id": "cba-002",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "How may two backend plugins communicate with each other?",
+      "options": [
+        "By importing functions from each other's code",
+        "Through shared global variables in the process",
+        "Through the React context of the frontend app",
+        "Only over the network, through their APIs"
+      ],
+      "answer": 3,
+      "explanation": "Mỗi backend plugin được coi như một microservice, không gọi code trực tiếp của nhau.",
+      "source": "https://backstage.io/docs/backend-system/architecture/index"
+    },
+    {
+      "id": "cba-003",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "You want to add a custom action to the Scaffolder without changing its code. What do you write?",
+      "options": [
+        "A frontend plugin that overrides the Scaffolder",
+        "A backend module that uses an extension point",
+        "A fork of the Scaffolder backend package",
+        "A new service that replaces the core HTTP router"
+      ],
+      "answer": 1,
+      "explanation": "Module dùng extension point do plugin đưa ra để thêm tính năng, ví dụ action mới hoặc entity provider.",
+      "source": "https://backstage.io/docs/backend-system/architecture/index"
+    },
+    {
+      "id": "cba-004",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Where must a backend module be installed?",
+      "options": [
+        "In the root package.json of the whole monorepo",
+        "In the frontend app, next to the matching page",
+        "In the same backend instance as the plugin it extends",
+        "In a separate backend with its own database"
+      ],
+      "answer": 2,
+      "explanation": "Module gắn với đúng một plugin và phải chạy cùng backend với plugin đó.",
+      "source": "https://backstage.io/docs/backend-system/building-plugins-and-modules/index"
+    },
+    {
+      "id": "cba-005",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "What is an extension in the new frontend system?",
+      "options": [
+        "A TypeScript type that describes a catalog entity",
+        "A building block of the app that is attached to a parent",
+        "A browser add-on that is needed to open Backstage",
+        "A backend route that returns data for one page"
+      ],
+      "answer": 1,
+      "explanation": "App được dựng từ cây các extension, do app và plugin cung cấp.",
+      "source": "https://backstage.io/docs/frontend-system/architecture/index"
+    },
+    {
+      "id": "cba-006",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "You must change one page of an installed plugin, but not fork it. What does the new frontend system offer?",
+      "options": [
+        "Backend modules",
+        "Config includes",
+        "Extension overrides",
+        "Catalog processors"
+      ],
+      "answer": 2,
+      "explanation": "Extension override có độ ưu tiên cao hơn nên thay được extension sẵn có của plugin.",
+      "source": "https://backstage.io/docs/frontend-system/architecture/index"
+    },
+    {
+      "id": "cba-007",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "What are Utility APIs used for in the frontend?",
+      "options": [
+        "Running background jobs for plugins on a fixed time schedule",
+        "Compiling the plugins into one bundle for production use",
+        "Storing the state of each plugin in the backend database",
+        "Sharing functionality between plugins behind a TypeScript interface"
+      ],
+      "answer": 3,
+      "explanation": "Utility API có interface và ref riêng, plugin khác dùng được và app có thể thay phần triển khai.",
+      "source": "https://backstage.io/docs/frontend-system/architecture/index"
+    },
+    {
+      "id": "cba-008",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Why does Backstage use route references instead of fixed URL paths between plugins?",
+      "options": [
+        "Route references make every page load without JavaScript",
+        "The app decides the real paths, so plugins do not depend on them",
+        "Fixed paths cannot be used with TypeScript in a monorepo",
+        "The browser blocks links between pages of different plugins"
+      ],
+      "answer": 1,
+      "explanation": "Hệ thống routing thêm một lớp gián tiếp, plugin liên kết với nhau mà không cần biết URL thật.",
+      "source": "https://backstage.io/docs/frontend-system/architecture/index"
+    },
+    {
+      "id": "cba-009",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "Which two UI systems currently exist side by side in Backstage?",
+      "options": [
+        "Material UI and Bootstrap",
+        "Backstage UI and Angular Material",
+        "Material UI and Backstage UI",
+        "Ant Design and Chakra UI"
+      ],
+      "answer": 2,
+      "explanation": "Material UI là hệ cũ, Backstage UI (BUI) là hệ mới dựa trên CSS. Hai hệ đang cùng tồn tại.",
+      "source": "https://backstage.io/docs/conf/user-interface/"
+    },
+    {
+      "id": "cba-010",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "You define a custom theme list for the app, and the built-in themes disappear. Why?",
+      "options": [
+        "Custom themes disable the settings page",
+        "The default themes need a backend plugin",
+        "Only one theme can be active in an app",
+        "A custom list replaces the default themes"
+      ],
+      "answer": 3,
+      "explanation": "Danh sách của bạn ghi đè mặc định. Muốn giữ thì thêm lại themes.light và themes.dark.",
+      "source": "https://backstage.io/docs/conf/user-interface/"
+    },
+    {
+      "id": "cba-011",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "How do you change colors for components that are built with Backstage UI?",
+      "options": [
+        "Set the colors in the entity metadata",
+        "Override its CSS variables in a CSS file",
+        "Pass a palette object to createTheme",
+        "Edit the styles inside node_modules"
+      ],
+      "answer": 1,
+      "explanation": "Backstage UI dùng CSS thuần, đổi các biến --bui-*. palette là cách của Material UI.",
+      "source": "https://backstage.io/docs/conf/user-interface/"
+    },
+    {
+      "id": "cba-012",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "In a software template, what do the parameters define?",
+      "options": [
+        "The permissions of the template owner",
+        "The actions that run in the backend",
+        "The outputs that are shown at the end",
+        "The form fields that the user fills in"
+      ],
+      "answer": 3,
+      "explanation": "parameters vẽ form bằng JSON Schema. steps là các action chạy ở backend.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-013",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A template step must use the repository name entered by the user. Which syntax is correct?",
+      "options": [
+        "${repoName}",
+        "$(params.repoName)",
+        "${{ parameters.repoName }}",
+        "{{ .Values.repoName }}"
+      ],
+      "answer": 2,
+      "explanation": "Scaffolder dùng ${{ }}. Kiểu .Values là của Helm, $(params) là của Tekton.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-014",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A new repository is created by a template, but the component does not appear in the catalog. Which step is most likely missing?",
+      "options": [
+        "publish:github",
+        "debug:log",
+        "catalog:register",
+        "fetch:template"
+      ],
+      "answer": 2,
+      "explanation": "publish tạo repo, còn catalog:register mới đăng ký file catalog-info.yaml vào catalog.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-015",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which part of the permission framework decides if a user may delete an entity?",
+      "options": [
+        "The React component that shows the delete button",
+        "The database role that the backend connects with",
+        "The owner field in the entity metadata by itself",
+        "The permission policy written by the integrator"
+      ],
+      "answer": 3,
+      "explanation": "Plugin hỏi, policy quyết định. Plugin chỉ thực thi kết quả.",
+      "source": "https://backstage.io/docs/permissions/overview"
+    },
+    {
+      "id": "cba-016",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "In which language and UI library are Backstage frontend plugins written?",
+      "options": [
+        "TypeScript and React",
+        "TypeScript and Angular",
+        "Go and HTMX",
+        "Java and Vue"
+      ],
+      "answer": 0,
+      "explanation": "Frontend plugin viết bằng TypeScript và React, backend dùng Node.js.",
+      "source": "https://backstage.io/docs/getting-started/configure-app-with-plugins"
+    },
+    {
+      "id": "cba-017",
+      "domain": "development",
+      "level": "medium",
+      "question": "Which command creates a new plugin inside a Backstage repository?",
+      "options": [
+        "yarn new",
+        "yarn plugin add",
+        "yarn create-app",
+        "npm init plugin"
+      ],
+      "answer": 0,
+      "explanation": "yarn new hỏi loại package rồi tạo khung. create-app dùng để tạo cả ứng dụng.",
+      "source": "https://backstage.io/docs/frontend-system/building-plugins/index"
+    },
+    {
+      "id": "cba-018",
+      "domain": "development",
+      "level": "medium",
+      "question": "Which command creates a new Backstage app?",
+      "options": [
+        "docker run backstage/create-app",
+        "npx @backstage/create-app@latest",
+        "npx backstage-cli new app",
+        "yarn add @backstage/app"
+      ],
+      "answer": 1,
+      "explanation": "create-app sinh ra monorepo gồm packages/app và packages/backend.",
+      "source": "https://backstage.io/docs/getting-started/"
+    },
+    {
+      "id": "cba-019",
+      "domain": "development",
+      "level": "medium",
+      "question": "A frontend plugin from npm must be installed. In which package do you add the dependency?",
+      "options": [
+        "plugins/common",
+        "packages/app",
+        "The root package.json",
+        "packages/backend"
+      ],
+      "answer": 1,
+      "explanation": "Plugin giao diện vào packages/app, plugin backend vào packages/backend. Không thêm vào root.",
+      "source": "https://backstage.io/docs/getting-started/configure-app-with-plugins"
+    },
+    {
+      "id": "cba-020",
+      "domain": "development",
+      "level": "hard",
+      "question": "The host build for a Docker image needs three steps before docker build. What is the correct order?",
+      "options": [
+        "yarn install, yarn build:backend, yarn tsc",
+        "yarn tsc, yarn install, yarn build:backend",
+        "yarn build:backend, yarn tsc, yarn install",
+        "yarn install, yarn tsc, yarn build:backend"
+      ],
+      "answer": 3,
+      "explanation": "tsc sinh type definition cho bước build dùng, nên phải chạy trước build:backend.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-021",
+      "domain": "development",
+      "level": "hard",
+      "question": "Why is the host build usually preferred over a multi-stage Docker build?",
+      "options": [
+        "It is faster and caches dependencies better",
+        "It is the only way to include frontend plugins",
+        "It produces images that need no Node.js runtime",
+        "It does not need a Dockerfile for the backend"
+      ],
+      "answer": 0,
+      "explanation": "Build ngoài Docker nhanh hơn và cache tốt hơn. Multi-stage tiện khi CI không có sẵn môi trường Node.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-022",
+      "domain": "development",
+      "level": "hard",
+      "question": "The image is built with another Node version than the one used on the host. What can go wrong?",
+      "options": [
+        "The YAML config is parsed differently",
+        "Native modules can fail at runtime",
+        "The catalog database must be recreated",
+        "TypeScript types are lost in the browser"
+      ],
+      "answer": 1,
+      "explanation": "Module native được biên dịch theo phiên bản Node, lệch phiên bản thì lỗi lúc chạy.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-023",
+      "domain": "development",
+      "level": "medium",
+      "question": "What does yarn tsc do in a Backstage project?",
+      "options": [
+        "It runs the unit tests of all packages",
+        "It starts the app with hot reload",
+        "It bundles the frontend for production",
+        "It checks types and writes type definitions"
+      ],
+      "answer": 3,
+      "explanation": "tsc kiểm tra kiểu và ghi type definition vào dist-types. Chạy app thì dùng yarn start.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-024",
+      "domain": "development",
+      "level": "hard",
+      "question": "How should the @backstage packages be upgraded?",
+      "options": [
+        "By creating a new app and copying the old plugins",
+        "All together with backstage-cli versions:bump",
+        "By deleting yarn.lock and running yarn install",
+        "One at a time with yarn add, starting with the app"
+      ],
+      "answer": 1,
+      "explanation": "Các gói phát hành cùng nhau, nâng cả loạt để giữ tương thích.",
+      "source": "https://backstage.io/docs/getting-started/keeping-backstage-updated"
+    },
+    {
+      "id": "cba-025",
+      "domain": "development",
+      "level": "hard",
+      "question": "After an upgrade, a file created by create-app is outdated. Why was it not updated?",
+      "options": [
+        "The file is locked by the yarn workspace settings",
+        "Template changes are not applied to existing apps",
+        "The CLI updates only files in the plugins folder",
+        "The upgrade needs the --release next option"
+      ],
+      "answer": 1,
+      "explanation": "create-app chỉ tạo lúc đầu. Sau đó phải tự áp thay đổi theo changelog hoặc Upgrade Helper.",
+      "source": "https://backstage.io/docs/getting-started/keeping-backstage-updated"
+    },
+    {
+      "id": "cba-026",
+      "domain": "development",
+      "level": "hard",
+      "question": "What are package roles used for in the Backstage build system?",
+      "options": [
+        "They decide which packages are stored in the database",
+        "They define which user may publish each package",
+        "They set the order in which plugins appear in the menu",
+        "They tell the CLI how to build and test each package"
+      ],
+      "answer": 3,
+      "explanation": "Role như frontend, backend, frontend-plugin giúp CLI chọn đúng cách build, test, lint.",
+      "source": "https://backstage.io/docs/tooling/cli/build-system"
+    },
+    {
+      "id": "cba-027",
+      "domain": "development",
+      "level": "medium",
+      "question": "A developer needs personal config overrides that are not committed. Which file is meant for this?",
+      "options": [
+        "app-config.local.yaml",
+        "app-config.production.yaml",
+        "catalog-info.yaml",
+        "package.json"
+      ],
+      "answer": 0,
+      "explanation": "app-config.local.yaml được gitignore sẵn và ghi đè app-config.yaml khi chạy local.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-028",
+      "domain": "development",
+      "level": "medium",
+      "question": "What does a Backstage repository use to manage several packages in one place?",
+      "options": [
+        "Yarn workspaces",
+        "Git submodules",
+        "Maven modules",
+        "Docker Compose"
+      ],
+      "answer": 0,
+      "explanation": "Backstage là monorepo dùng Yarn workspaces.",
+      "source": "https://backstage.io/docs/getting-started/configure-app-with-plugins"
+    },
+    {
+      "id": "cba-029",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "The backend starts with --config a.yaml --config b.yaml. Both files set the same key. Which value is used?",
+      "options": [
+        "The value from app-config.yaml",
+        "The value from a.yaml",
+        "None, because the start fails",
+        "The value from b.yaml"
+      ],
+      "answer": 3,
+      "explanation": "Cờ --config cuối cùng có ưu tiên cao nhất trong các file.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-030",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "The backend starts with only --config app-config.production.yaml. What about app-config.yaml?",
+      "options": [
+        "It is loaded first as the base",
+        "It is not loaded",
+        "It is loaded last and wins",
+        "It is loaded only for the frontend"
+      ],
+      "answer": 1,
+      "explanation": "Đã dùng cờ --config thì file mặc định không tự nạp, phải ghi rõ cả hai.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-031",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Which source has the highest priority for a config value?",
+      "options": [
+        "The default value in the config schema",
+        "The last --config file in the command",
+        "The app-config.local.yaml file",
+        "An APP_CONFIG_ environment variable"
+      ],
+      "answer": 3,
+      "explanation": "Biến môi trường APP_CONFIG_ thắng mọi file.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-032",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Two config files both define a list under the same key. How are the lists merged?",
+      "options": [
+        "The higher-priority list replaces the other",
+        "The lists are merged item by item by position",
+        "The two lists are joined into one longer list",
+        "The backend refuses to start with an error"
+      ],
+      "answer": 0,
+      "explanation": "Object được trộn sâu, còn array và giá trị đơn bị thay hoàn toàn.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-033",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "A config value is defined in a plugin schema without a visibility annotation. Who can read it?",
+      "options": [
+        "Any user with an API token",
+        "The frontend and the backend",
+        "The backend only",
+        "The frontend only"
+      ],
+      "answer": 2,
+      "explanation": "Mặc định visibility là backend. Muốn frontend đọc được phải khai @visibility frontend.",
+      "source": "https://backstage.io/docs/conf/defining"
+    },
+    {
+      "id": "cba-034",
+      "domain": "infrastructure",
+      "level": "medium",
+      "question": "Which database is recommended for a production deployment?",
+      "options": [
+        "MongoDB",
+        "Redis",
+        "PostgreSQL",
+        "SQLite in memory"
+      ],
+      "answer": 2,
+      "explanation": "Backstage lưu trong PostgreSQL ở production để dữ liệu bền và chạy được nhiều bản.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-035",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "You run three identical Backstage backends behind a load balancer. What must they share?",
+      "options": [
+        "The same local disk",
+        "The same session in memory",
+        "The same database",
+        "The same container name"
+      ],
+      "answer": 2,
+      "explanation": "Các bản phối hợp với nhau qua database chung.",
+      "source": "https://backstage.io/docs/deployment/scaling"
+    },
+    {
+      "id": "cba-036",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "The backend is split into several services with different plugins. Which service interface has to be customized?",
+      "options": [
+        "LoggerService",
+        "LifecycleService",
+        "DiscoveryService",
+        "SchedulerService"
+      ],
+      "answer": 2,
+      "explanation": "Discovery cho biết plugin nào ở địa chỉ nào, nên cần tùy biến khi tách backend.",
+      "source": "https://backstage.io/docs/deployment/scaling"
+    },
+    {
+      "id": "cba-037",
+      "domain": "infrastructure",
+      "level": "medium",
+      "question": "Why should the guest auth provider not be used in production?",
+      "options": [
+        "All users share one identity",
+        "It works only with GitHub",
+        "It requires a paid license",
+        "It stores passwords in Git"
+      ],
+      "answer": 0,
+      "explanation": "Guest không phân biệt người dùng và không an toàn. Hãy cấu hình provider thật.",
+      "source": "https://backstage.io/docs/auth/identity-resolver"
+    },
+    {
+      "id": "cba-038",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Users can log in at the identity provider, but Backstage does not know who they are. What is missing?",
+      "options": [
+        "A proxy endpoint",
+        "A catalog processor",
+        "A Scaffolder action",
+        "A sign-in resolver"
+      ],
+      "answer": 3,
+      "explanation": "Resolver ánh xạ danh tính bên ngoài sang user entity trong Backstage.",
+      "source": "https://backstage.io/docs/auth/identity-resolver"
+    },
+    {
+      "id": "cba-039",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "In the recommended production setup of TechDocs, where are the docs generated?",
+      "options": [
+        "In the CI pipeline of each repository",
+        "In the browser when a page is opened",
+        "In the Backstage database by a trigger",
+        "In the catalog processor of each entity"
+      ],
+      "answer": 0,
+      "explanation": "CI build bằng MkDocs rồi đẩy lên object storage, Backstage chỉ đọc và hiển thị.",
+      "source": "https://backstage.io/docs/features/techdocs/architecture"
+    },
+    {
+      "id": "cba-040",
+      "domain": "catalog",
+      "level": "medium",
+      "question": "Which entity kind describes a database that a service needs at runtime?",
+      "options": [
+        "Resource",
+        "System",
+        "API",
+        "Component"
+      ],
+      "answer": 0,
+      "explanation": "Resource là hạ tầng mà component cần, ví dụ database, bucket, topic.",
+      "source": "https://backstage.io/docs/features/software-catalog/system-model"
+    },
+    {
+      "id": "cba-041",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What does the entity reference component:default/petstore consist of?",
+      "options": [
+        "Kind, namespace and name",
+        "Kind, lifecycle and name",
+        "Type, owner and name",
+        "Domain, system and name"
+      ],
+      "answer": 0,
+      "explanation": "Dạng đầy đủ là kind:namespace/name. Namespace default có thể bỏ khi viết trong YAML.",
+      "source": "https://backstage.io/docs/features/software-catalog/references"
+    },
+    {
+      "id": "cba-042",
+      "domain": "catalog",
+      "level": "medium",
+      "question": "Which annotation tells TechDocs where the documentation source of an entity is?",
+      "options": [
+        "github.com/project-slug",
+        "backstage.io/managed-by-location",
+        "backstage.io/techdocs-ref",
+        "backstage.io/source-location"
+      ],
+      "answer": 2,
+      "explanation": "techdocs-ref, thường là dir:. khi docs nằm cùng repo với catalog-info.yaml.",
+      "source": "https://backstage.io/docs/features/software-catalog/well-known-annotations"
+    },
+    {
+      "id": "cba-043",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "A registered location contains a Group entity, but the catalog rejects it. What is the usual cause?",
+      "options": [
+        "The namespace of the Group is not default",
+        "Groups can be created only with the REST API",
+        "The kind is not allowed by the catalog rules",
+        "The Group has no component as its member"
+      ],
+      "answer": 2,
+      "explanation": "Mặc định chỉ cho Component, API và Location. Kind khác phải thêm trong catalog.rules.",
+      "source": "https://backstage.io/docs/features/software-catalog/configuration"
+    },
+    {
+      "id": "cba-044",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "You set catalog.rules to allow only Group and User. What happens to Component entities?",
+      "options": [
+        "They are accepted, but only from static locations",
+        "They are converted to Resource entities on ingestion",
+        "They are rejected, because the rules replace the defaults",
+        "They are accepted, because the defaults always stay active"
+      ],
+      "answer": 2,
+      "explanation": "Khai catalog.rules là thay mặc định, nên phải liệt kê lại cả các kind mặc định.",
+      "source": "https://backstage.io/docs/features/software-catalog/configuration"
+    },
+    {
+      "id": "cba-045",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Which sequence describes how an entity reaches the catalog API?",
+      "options": [
+        "Ingestion, processing, stitching",
+        "Stitching, processing, ingestion",
+        "Ingestion, stitching, processing",
+        "Processing, ingestion, stitching"
+      ],
+      "answer": 0,
+      "explanation": "Provider đưa vào, processor xử lý, rồi stitching ghép thành entity cuối cùng.",
+      "source": "https://backstage.io/docs/features/software-catalog/life-of-an-entity"
+    },
+    {
+      "id": "cba-046",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "A Component is deleted in the UI, but it comes back a few minutes later. Why?",
+      "options": [
+        "The database restored a backup",
+        "The browser cache still contains it",
+        "Its owner did not approve the deletion",
+        "Its parent location still emits it"
+      ],
+      "answer": 3,
+      "explanation": "Location cha còn thì vòng xử lý tạo lại entity. Phải bỏ đăng ký location hoặc sửa file nguồn.",
+      "source": "https://backstage.io/docs/features/software-catalog/life-of-an-entity"
+    },
+    {
+      "id": "cba-047",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What happens by default to entities that become orphaned?",
+      "options": [
+        "They are removed automatically",
+        "They are kept until an admin deletes them",
+        "They are assigned to the guest user",
+        "They are moved to a separate namespace"
+      ],
+      "answer": 0,
+      "explanation": "Mặc định catalog tự dọn. Muốn giữ thì đặt orphanStrategy: keep.",
+      "source": "https://backstage.io/docs/features/software-catalog/configuration"
+    },
+    {
+      "id": "cba-048",
+      "domain": "catalog",
+      "level": "medium",
+      "question": "Hundreds of repositories contain a catalog-info.yaml. What is the best way to add them all?",
+      "options": [
+        "Add a software template for each repository",
+        "Configure an entity provider for GitHub discovery",
+        "Copy all files into the Backstage repository",
+        "Register each URL by hand on the import page"
+      ],
+      "answer": 1,
+      "explanation": "Provider quét cả tổ chức và tự cập nhật khi repo thêm hoặc mất.",
+      "source": "https://backstage.io/docs/integrations/github/discovery"
+    },
+    {
+      "id": "cba-049",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Two catalog-info.yaml files define a Component with the same name in the same namespace. What happens?",
+      "options": [
+        "One is used and the other is skipped",
+        "Both are shown with a number added",
+        "The two definitions are merged into one",
+        "Both are removed from the catalog"
+      ],
+      "answer": 0,
+      "explanation": "Tên phải duy nhất theo kind và namespace. Entity đến sau xung đột nên bị bỏ qua.",
+      "source": "https://backstage.io/docs/features/software-catalog/configuration"
+    },
+    {
+      "id": "cba-050",
+      "domain": "catalog",
+      "level": "medium",
+      "question": "Which field sets the team that is responsible for a Component?",
+      "options": [
+        "spec.owner",
+        "spec.lifecycle",
+        "metadata.labels.team",
+        "metadata.namespace"
+      ],
+      "answer": 0,
+      "explanation": "spec.owner tạo ra quan hệ ownedBy với Group hoặc User.",
+      "source": "https://backstage.io/docs/features/software-catalog/well-known-relations"
+    }
+  ]
+}

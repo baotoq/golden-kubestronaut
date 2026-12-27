@@ -1,0 +1,755 @@
+{
+  "cert": "CNPA",
+  "questions": [
+    {
+      "id": "cnpa-001",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What is the main goal of an internal developer platform?",
+      "options": [
+        "To move every workload to a single programming language",
+        "To replace all product teams with automation",
+        "To reduce the cognitive load on product teams",
+        "To give each developer full cluster admin rights"
+      ],
+      "answer": 2,
+      "explanation": "Nền tảng che bớt độ phức tạp để đội sản phẩm tập trung làm sản phẩm.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+    },
+    {
+      "id": "cnpa-002",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What does it mean to treat the platform as a product?",
+      "options": [
+        "The platform is sold to other companies to cover its own costs",
+        "The platform is bought from one vendor and is never changed",
+        "Developers pay for each deployment from their own team budget",
+        "Developers are the customers, and their needs drive the roadmap"
+      ],
+      "answer": 3,
+      "explanation": "Có người phụ trách sản phẩm, nghiên cứu người dùng, roadmap và đo mức hài lòng.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-003",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A platform team builds for a year without talking to developers. After the launch, few teams use it. What went wrong first?",
+      "options": [
+        "The platform did not support enough languages",
+        "No user research was done to validate the need",
+        "The platform had no service level agreement",
+        "The team did not make the platform mandatory"
+      ],
+      "answer": 1,
+      "explanation": "Đây là bẫy \"xây xong họ sẽ tới\". Phải tìm hiểu nhu cầu và làm từng bước nhỏ.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-004",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Where should a new platform team start?",
+      "options": [
+        "With a portal that lists tools not yet integrated",
+        "With a mandatory migration of all existing services",
+        "With one golden path for the most common workflow",
+        "With a complete platform that covers all workflows"
+      ],
+      "answer": 2,
+      "explanation": "Bắt đầu nhỏ với luồng hay dùng nhất, lấy phản hồi rồi mở rộng.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-005",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What is a golden path?",
+      "options": [
+        "The shortest network route between two services",
+        "A supported and documented way to do a common task",
+        "The only way that the company allows to deploy code",
+        "The list of all tools that the company has bought"
+      ],
+      "answer": 1,
+      "explanation": "Golden path là lối đi có hỗ trợ sẵn. Nó nên hấp dẫn, không nhất thiết bắt buộc.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+    },
+    {
+      "id": "cnpa-006",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A product team needs a graph database, which the platform does not offer. What does the CNCF white paper recommend?",
+      "options": [
+        "The team must use a database that is on offer",
+        "The team should leave the platform completely",
+        "The team should be able to provide it on its own",
+        "The team must wait until the platform offers it"
+      ],
+      "answer": 2,
+      "explanation": "Nền tảng nên tùy chọn và ghép được, không cản đội sản phẩm tự lo phần còn thiếu.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+    },
+    {
+      "id": "cnpa-007",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "The platform team handles 200 infrastructure tickets by hand every week. Which change helps the most?",
+      "options": [
+        "Hire more people to process the tickets",
+        "Let developers open tickets only on Mondays",
+        "Add a stricter approval step to each ticket",
+        "Offer the common requests as self-service"
+      ],
+      "answer": 3,
+      "explanation": "Làm theo ticket thì đội nền tảng thành nút thắt. Tự phục vụ mới mở rộng được.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-008",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "How does a declarative approach differ from an imperative one?",
+      "options": [
+        "You can use it only for stateless workloads in a cluster",
+        "You describe the desired state, not the steps to reach it",
+        "You change the live system first and document it later",
+        "You describe the steps, and the tool runs them in order"
+      ],
+      "answer": 1,
+      "explanation": "Khai báo trạng thái mong muốn, hệ thống tự tìm cách đạt tới.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/"
+    },
+    {
+      "id": "cnpa-009",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Why is it safe to apply the same declarative manifest several times?",
+      "options": [
+        "Kubernetes ignores every manifest after the first one",
+        "Each apply creates a new copy and removes the old one",
+        "The result is the same if the state already matches",
+        "The API server locks the object after the first apply"
+      ],
+      "answer": 2,
+      "explanation": "Tính idempotent: đã đúng trạng thái thì áp lại không đổi gì.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/"
+    },
+    {
+      "id": "cnpa-010",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Somebody scales a Deployment by hand with kubectl. The manifest in Git still says 3 replicas. What is this situation called?",
+      "options": [
+        "A canary release",
+        "Server-side apply",
+        "An eventual rollback",
+        "Configuration drift"
+      ],
+      "answer": 3,
+      "explanation": "Trạng thái thật lệch với trạng thái khai báo. Công cụ GitOps phát hiện và có thể sửa lại.",
+      "source": "https://opengitops.dev/"
+    },
+    {
+      "id": "cnpa-011",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Which practice belongs to continuous integration?",
+      "options": [
+        "Running all tests by hand before the yearly release",
+        "Merging small changes often, with an automated build and test",
+        "Releasing to all users at the same time once per quarter",
+        "Keeping feature branches open until the product is finished"
+      ],
+      "answer": 1,
+      "explanation": "CI là tích hợp thường xuyên, mỗi lần đều có build và test tự động.",
+      "source": "https://dora.dev/capabilities/continuous-integration/"
+    },
+    {
+      "id": "cnpa-012",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Teams merge long-lived branches once per month and suffer from conflicts. Which practice addresses the cause?",
+      "options": [
+        "Manual testing of each branch before the merge",
+        "A longer code freeze before each merge",
+        "One more integration branch per team",
+        "Trunk-based development with small batches"
+      ],
+      "answer": 3,
+      "explanation": "Nhánh sống ngắn, merge nhỏ và thường xuyên thì xung đột ít và dễ sửa.",
+      "source": "https://dora.dev/capabilities/trunk-based-development/"
+    },
+    {
+      "id": "cnpa-013",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "The same application must run in dev, staging and production. Which approach reduces surprises the most?",
+      "options": [
+        "Edit the files in the running container per environment",
+        "Install the dependencies when the container starts",
+        "Promote one immutable image and change only the config",
+        "Build a new image for each environment from its own branch"
+      ],
+      "answer": 2,
+      "explanation": "Cùng một image đi qua mọi môi trường, chỉ config khác nhau, nên cái đã test là cái được chạy.",
+      "source": "https://12factor.net/config"
+    },
+    {
+      "id": "cnpa-014",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Many teams share one cluster. Which set of Kubernetes features gives basic isolation between them?",
+      "options": [
+        "Labels, annotations, probes and init containers",
+        "ConfigMaps, Secrets, volumes and storage classes",
+        "Namespaces, RBAC, quotas and network policies",
+        "Ingress, Services, endpoints and DNS records"
+      ],
+      "answer": 2,
+      "explanation": "Namespace tách phạm vi, RBAC tách quyền, quota tách tài nguyên, NetworkPolicy tách mạng.",
+      "source": "https://kubernetes.io/docs/concepts/security/multi-tenancy/"
+    },
+    {
+      "id": "cnpa-015",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "One team uses almost all CPU of a shared cluster. Which object limits the total use of its namespace?",
+      "options": [
+        "LimitRange",
+        "PodDisruptionBudget",
+        "PriorityClass",
+        "ResourceQuota"
+      ],
+      "answer": 3,
+      "explanation": "ResourceQuota giới hạn tổng của namespace. LimitRange đặt giới hạn hoặc mặc định cho từng Pod, container.",
+      "source": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+    },
+    {
+      "id": "cnpa-016",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "How does platform engineering relate to DevOps?",
+      "options": [
+        "It supports DevOps by offering shared self-service tools",
+        "It replaces DevOps by separating developers and operations",
+        "It is the same as DevOps, but only for public cloud vendors",
+        "It moves all responsibility for the code to operations"
+      ],
+      "answer": 0,
+      "explanation": "Platform engineering giúp thực hiện DevOps ở quy mô lớn, không phải dựng lại bức tường dev và ops.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/"
+    },
+    {
+      "id": "cnpa-017",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "In the CNCF maturity model, users choose the platform because it is clearly useful to them. Which adoption level is this?",
+      "options": [
+        "Intrinsic pull",
+        "Participatory",
+        "Extrinsic push",
+        "Erratic"
+      ],
+      "answer": 0,
+      "explanation": "Push là bị thúc ép dùng, pull là tự muốn dùng, participatory là người dùng còn cùng đóng góp.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/"
+    },
+    {
+      "id": "cnpa-018",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "How should an organization use the CNCF platform maturity model?",
+      "options": [
+        "Use it only after the platform has reached all of its users",
+        "Assess each aspect on its own and find the next improvement",
+        "Reach the highest level in all aspects as fast as possible",
+        "Calculate one average level and compare it with other firms"
+      ],
+      "answer": 1,
+      "explanation": "Mức cao tốn thêm tiền và người, không phải là đích. Từng khía cạnh được xét riêng.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/"
+    },
+    {
+      "id": "cnpa-019",
+      "domain": "observability-security",
+      "level": "medium",
+      "question": "Which signal shows the path of one request through several services?",
+      "options": [
+        "Event",
+        "Trace",
+        "Log",
+        "Metric"
+      ],
+      "answer": 1,
+      "explanation": "Trace gồm nhiều span nối với nhau, cho thấy request chậm hoặc lỗi ở đâu.",
+      "source": "https://opentelemetry.io/docs/concepts/observability-primer/"
+    },
+    {
+      "id": "cnpa-020",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "An alert says that the error rate went up. Which order of signals is usually the most efficient to find the cause?",
+      "options": [
+        "Events of the cluster only, because they contain all of the app errors",
+        "Logs of all services first, then traces, then metrics for the details",
+        "Traces of all requests first, then events, then a restart of the pods",
+        "Metrics to see the scope, traces to find the service, logs for details"
+      ],
+      "answer": 3,
+      "explanation": "Metric cho biết phạm vi, trace khoanh vùng service, log cho chi tiết.",
+      "source": "https://opentelemetry.io/docs/concepts/observability-primer/"
+    },
+    {
+      "id": "cnpa-021",
+      "domain": "observability-security",
+      "level": "medium",
+      "question": "Why should a platform offer OpenTelemetry instrumentation by default?",
+      "options": [
+        "Teams get vendor-neutral telemetry without extra work",
+        "Applications become faster when they export telemetry",
+        "Teams no longer need any backend to store telemetry",
+        "It automatically repairs failures that it has detected"
+      ],
+      "answer": 0,
+      "explanation": "Chuẩn chung, đổi backend không phải sửa code, đội nào cũng có telemetry ngay từ đầu.",
+      "source": "https://opentelemetry.io/docs/what-is-opentelemetry/"
+    },
+    {
+      "id": "cnpa-022",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "Services must prove their identity to each other, and the traffic must be encrypted. What provides both?",
+      "options": [
+        "A NetworkPolicy",
+        "Mutual TLS",
+        "A Kubernetes Secret",
+        "TLS on the Ingress only"
+      ],
+      "answer": 1,
+      "explanation": "mTLS xác thực cả hai phía và mã hóa. NetworkPolicy chỉ cho phép hoặc chặn kết nối.",
+      "source": "https://istio.io/latest/docs/concepts/security/"
+    },
+    {
+      "id": "cnpa-023",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "A policy must block Pods that use images from an unknown registry before they are stored. Where is this enforced?",
+      "options": [
+        "In etcd, by a storage encryption rule",
+        "At runtime, by the kubelet probe",
+        "In the scheduler, by node affinity",
+        "At admission, by a policy engine"
+      ],
+      "answer": 3,
+      "explanation": "Admission controller chạy trước khi object được lưu. Kyverno và OPA Gatekeeper làm việc ở đây.",
+      "source": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/"
+    },
+    {
+      "id": "cnpa-024",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "You want to introduce a strict Pod Security level without breaking running teams. What do you do first?",
+      "options": [
+        "Delete all Pods that run as root and wait for tickets",
+        "Use the warn and audit modes and review the violations",
+        "Give every team the right to change the namespace labels",
+        "Use the enforce mode in all namespaces at the same time"
+      ],
+      "answer": 1,
+      "explanation": "warn và audit chỉ báo, chưa chặn. Sửa xong vi phạm rồi mới bật enforce.",
+      "source": "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+    },
+    {
+      "id": "cnpa-025",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "A CI job needs to deploy to one namespace. Which access is the best choice?",
+      "options": [
+        "The personal kubeconfig of the lead developer",
+        "A short-lived identity with a Role in that namespace",
+        "A long-lived token that is bound to cluster-admin",
+        "A ClusterRole with write access to all namespaces"
+      ],
+      "answer": 1,
+      "explanation": "Quyền tối thiểu, thông tin đăng nhập sống ngắn, giảm thiệt hại khi bị lộ.",
+      "source": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/"
+    },
+    {
+      "id": "cnpa-026",
+      "domain": "observability-security",
+      "level": "medium",
+      "question": "What does the signature on a container image prove?",
+      "options": [
+        "That it was built from the latest base image version",
+        "That it contains no known vulnerabilities at all",
+        "That it was tested in the production environment",
+        "Who signed it, and that it was not changed afterwards"
+      ],
+      "answer": 3,
+      "explanation": "Chữ ký xác nhận nguồn và tính toàn vẹn, không nói gì về lỗ hổng.",
+      "source": "https://docs.sigstore.dev/cosign/signing/overview/"
+    },
+    {
+      "id": "cnpa-027",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "What does SLSA provenance describe?",
+      "options": [
+        "How, where and from which source an artifact was built",
+        "Which users downloaded an artifact and at what time",
+        "How many replicas of the artifact run in production",
+        "Which vulnerabilities were found in the artifact"
+      ],
+      "answer": 0,
+      "explanation": "Provenance là bằng chứng về quá trình build. SBOM mới là danh sách thành phần.",
+      "source": "https://slsa.dev/spec/v1.1/levels"
+    },
+    {
+      "id": "cnpa-028",
+      "domain": "observability-security",
+      "level": "hard",
+      "question": "A database password was committed to Git and removed in the next commit. What must happen now?",
+      "options": [
+        "Rotate the password, because it is still in the history",
+        "Nothing, because the latest version is clean again",
+        "Encode the password with base64 and commit it again",
+        "Make the repository read-only for all developers"
+      ],
+      "answer": 0,
+      "explanation": "Lịch sử Git vẫn giữ. Đã lộ thì phải đổi, sau đó mới dọn lịch sử và dùng công cụ quản lý secret.",
+      "source": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
+    },
+    {
+      "id": "cnpa-029",
+      "domain": "delivery",
+      "level": "medium",
+      "question": "What is the difference between continuous delivery and continuous deployment?",
+      "options": [
+        "In deployment, each change needs approval by a manager",
+        "In delivery, the tests are optional before the release",
+        "In deployment, the changes are released once per month",
+        "In delivery, the release to production can be a manual decision"
+      ],
+      "answer": 3,
+      "explanation": "Delivery: luôn sẵn sàng phát hành. Deployment: qua hết kiểm tra là tự lên production.",
+      "source": "https://dora.dev/capabilities/continuous-delivery/"
+    },
+    {
+      "id": "cnpa-030",
+      "domain": "delivery",
+      "level": "hard",
+      "question": "In a pull-based GitOps setup, what does the CI pipeline do at the end?",
+      "options": [
+        "It runs kubectl apply on the cluster",
+        "It updates the desired state in Git",
+        "It restarts the agent in the cluster",
+        "It opens a shell in the running pods"
+      ],
+      "answer": 1,
+      "explanation": "CI build image và cập nhật manifest trong Git. Agent trong cluster tự kéo về áp dụng.",
+      "source": "https://opengitops.dev/"
+    },
+    {
+      "id": "cnpa-031",
+      "domain": "delivery",
+      "level": "hard",
+      "question": "What is a security benefit of pull-based deployment?",
+      "options": [
+        "The cluster needs no network access to other systems",
+        "Images no longer need to be scanned for problems",
+        "Git no longer needs any access control or reviews",
+        "CI needs no credentials for the production cluster"
+      ],
+      "answer": 3,
+      "explanation": "Agent nằm trong cluster kéo cấu hình về, nên không phải đưa kubeconfig cho CI.",
+      "source": "https://opengitops.dev/"
+    },
+    {
+      "id": "cnpa-032",
+      "domain": "delivery",
+      "level": "hard",
+      "question": "With GitOps, how should a bad release normally be rolled back?",
+      "options": [
+        "Revert the commit in Git and let the agent reconcile",
+        "Delete the namespace and create it again by hand",
+        "Run kubectl rollout undo and leave Git as it is",
+        "Restore the etcd backup from the previous day"
+      ],
+      "answer": 0,
+      "explanation": "Sửa thẳng trong cluster thì agent có thể đưa lại bản lỗi, vì Git vẫn khai như cũ.",
+      "source": "https://opengitops.dev/"
+    },
+    {
+      "id": "cnpa-033",
+      "domain": "delivery",
+      "level": "medium",
+      "question": "A new version should get 5% of the traffic first and more only if the metrics are good. What is this called?",
+      "options": [
+        "Shadow traffic",
+        "Blue-green deployment",
+        "Canary release",
+        "Recreate deployment"
+      ],
+      "answer": 2,
+      "explanation": "Canary tăng dần traffic. Blue-green chuyển toàn bộ sang bản mới một lần.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/concepts/"
+    },
+    {
+      "id": "cnpa-034",
+      "domain": "delivery",
+      "level": "hard",
+      "question": "Code should be deployed today, but users should see the feature next week. What makes this possible?",
+      "options": [
+        "A rolling update",
+        "A readiness probe",
+        "A feature flag",
+        "An init container"
+      ],
+      "answer": 2,
+      "explanation": "Feature flag tách việc triển khai code khỏi việc bật tính năng.",
+      "source": "https://openfeature.dev/docs/reference/intro/"
+    },
+    {
+      "id": "cnpa-035",
+      "domain": "delivery",
+      "level": "hard",
+      "question": "A release causes a major outage. What should the team do first?",
+      "options": [
+        "Find the root cause before any other change",
+        "Write the postmortem while the outage goes on",
+        "Reduce the impact, for example with a rollback",
+        "Find the person who approved the last change"
+      ],
+      "answer": 2,
+      "explanation": "Giảm thiệt hại trước, tìm nguyên nhân gốc sau.",
+      "source": "https://sre.google/sre-book/managing-incidents/"
+    },
+    {
+      "id": "cnpa-036",
+      "domain": "delivery",
+      "level": "medium",
+      "question": "What is the purpose of a blameless postmortem?",
+      "options": [
+        "To decide which team has to pay for the cost of the incident",
+        "To prove to the customers that the incident was unavoidable",
+        "To learn from the incident and prevent it from happening again",
+        "To document the names of the people who caused the incident"
+      ],
+      "answer": 2,
+      "explanation": "Tập trung vào hệ thống và quy trình, để mọi người dám nói thật.",
+      "source": "https://sre.google/sre-book/postmortem-culture/"
+    },
+    {
+      "id": "cnpa-037",
+      "domain": "api",
+      "level": "medium",
+      "question": "What does a Kubernetes controller do in its reconciliation loop?",
+      "options": [
+        "It compares the actual state with the desired state and acts",
+        "It copies all objects from one cluster to a second cluster",
+        "It runs once when an object is created and then it stops",
+        "It asks a user to confirm each change before it is applied"
+      ],
+      "answer": 0,
+      "explanation": "Vòng lặp chạy liên tục, thấy lệch thì sửa cho khớp spec.",
+      "source": "https://kubernetes.io/docs/concepts/architecture/controller/"
+    },
+    {
+      "id": "cnpa-038",
+      "domain": "api",
+      "level": "hard",
+      "question": "You create a CustomResourceDefinition and then a custom resource, but nothing happens. Why?",
+      "options": [
+        "Custom resources work only in kube-system",
+        "The API server must be restarted first",
+        "The CRD must be created after the resource",
+        "No controller acts on the new resource"
+      ],
+      "answer": 3,
+      "explanation": "CRD chỉ thêm kiểu dữ liệu vào API. Phải có controller thì mới có hành động.",
+      "source": "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"
+    },
+    {
+      "id": "cnpa-039",
+      "domain": "api",
+      "level": "medium",
+      "question": "What is the operator pattern?",
+      "options": [
+        "A custom controller that manages an app through custom resources",
+        "A person who is on call for all of the applications in a cluster",
+        "A Helm chart that is installed again on a regular time schedule",
+        "A sidecar container that restarts the application when it fails"
+      ],
+      "answer": 0,
+      "explanation": "Operator đưa kiến thức vận hành vào code: backup, nâng cấp, failover.",
+      "source": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    },
+    {
+      "id": "cnpa-040",
+      "domain": "api",
+      "level": "hard",
+      "question": "Developers should request a database with a few simple fields, while the platform team controls the cloud details. What fits best?",
+      "options": [
+        "A Crossplane composition behind a custom API",
+        "A wiki page that describes each manual step",
+        "A ConfigMap that contains the cloud password",
+        "A shared admin account for the cloud console"
+      ],
+      "answer": 0,
+      "explanation": "Người dùng chỉ thấy API đơn giản, composition lo tạo các tài nguyên thật phía sau.",
+      "source": "https://docs.crossplane.io/latest/composition/compositions/"
+    },
+    {
+      "id": "cnpa-041",
+      "domain": "api",
+      "level": "hard",
+      "question": "A custom resource stays in the Terminating state after you delete it. What is the most likely cause?",
+      "options": [
+        "Its finalizer was not removed by the controller",
+        "Its namespace has a ResourceQuota that is full",
+        "Its CRD has more than one version in the schema",
+        "Its owner reference points to a running Pod"
+      ],
+      "answer": 0,
+      "explanation": "Finalizer chờ controller dọn xong. Controller chết thì object kẹt lại.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    },
+    {
+      "id": "cnpa-042",
+      "domain": "api",
+      "level": "hard",
+      "question": "Users enter invalid values in your custom resource. What rejects them as early as possible without extra components?",
+      "options": [
+        "An alert on the error logs of the operator",
+        "A nightly job that deletes invalid resources",
+        "Validation in the OpenAPI schema of the CRD",
+        "A check in the reconcile loop of the operator"
+      ],
+      "answer": 2,
+      "explanation": "API server kiểm tra theo schema ngay lúc gửi lên, trước khi lưu.",
+      "source": "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+    },
+    {
+      "id": "cnpa-043",
+      "domain": "idp",
+      "level": "medium",
+      "question": "What is the relationship between a developer portal and an internal platform?",
+      "options": [
+        "The portal runs the containers that the platform builds",
+        "The portal replaces the APIs and the CLI of the platform",
+        "The portal is one interface to the platform capabilities",
+        "The portal and the platform are two names for one thing"
+      ],
+      "answer": 2,
+      "explanation": "Portal như Backstage là mặt tiền. Nền tảng gồm cả API, CLI, template và các dịch vụ phía sau.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+    },
+    {
+      "id": "cnpa-044",
+      "domain": "idp",
+      "level": "medium",
+      "question": "A new developer asks who owns a service and where its docs are. Which platform capability answers this?",
+      "options": [
+        "A policy engine",
+        "A secret store",
+        "A service catalog",
+        "A container registry"
+      ],
+      "answer": 2,
+      "explanation": "Catalog ghi chủ sở hữu, tài liệu, API và quan hệ giữa các service.",
+      "source": "https://backstage.io/docs/features/software-catalog/"
+    },
+    {
+      "id": "cnpa-045",
+      "domain": "idp",
+      "level": "hard",
+      "question": "A self-service request fails, and the user sees only \"error 500\". Which platform quality is missing most?",
+      "options": [
+        "Clear feedback on the outcome of a task",
+        "A stronger isolation between the tenants",
+        "A faster network between the clusters",
+        "A larger number of supported features"
+      ],
+      "answer": 0,
+      "explanation": "Theo DORA 2025, phản hồi rõ ràng gắn chặt nhất với trải nghiệm tốt của người dùng nền tảng.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-046",
+      "domain": "idp",
+      "level": "hard",
+      "question": "According to DORA, what happens when developers use AI tools on top of a low-quality platform?",
+      "options": [
+        "The AI tools stop working, because they depend on the platform",
+        "The platform gets better by itself, because AI fixes its problems",
+        "The delivery gets faster in all steps, whatever the platform is",
+        "The gains are often lost in later steps like testing and review"
+      ],
+      "answer": 3,
+      "explanation": "AI khuếch đại cái sẵn có. Nền tảng tốt mới biến tốc độ viết code thành kết quả chung.",
+      "source": "https://dora.dev/capabilities/platform-engineering/"
+    },
+    {
+      "id": "cnpa-047",
+      "domain": "measurement",
+      "level": "medium",
+      "question": "Which DORA metric measures the time from commit to running in production?",
+      "options": [
+        "Change lead time",
+        "Deployment frequency",
+        "Deployment rework rate",
+        "Change fail rate"
+      ],
+      "answer": 0,
+      "explanation": "Lead time tính từ lúc commit tới lúc chạy ở production.",
+      "source": "https://dora.dev/guides/dora-metrics/"
+    },
+    {
+      "id": "cnpa-048",
+      "domain": "measurement",
+      "level": "hard",
+      "question": "A team had 40 deployments, and 6 of them needed an immediate rollback or hotfix. What is the change fail rate?",
+      "options": [
+        "40%",
+        "15%",
+        "85%",
+        "6%"
+      ],
+      "answer": 1,
+      "explanation": "6 chia 40 bằng 15%.",
+      "source": "https://dora.dev/guides/dora-metrics/"
+    },
+    {
+      "id": "cnpa-049",
+      "domain": "measurement",
+      "level": "hard",
+      "question": "Management sets the goal \"every team deploys 10 times per day\". What is the main risk?",
+      "options": [
+        "Teams optimize the number instead of the outcome",
+        "Teams can no longer measure their lead time",
+        "The change fail rate always drops to zero",
+        "The DORA metrics become valid only per company"
+      ],
+      "answer": 0,
+      "explanation": "Luật Goodhart: chỉ số thành mục tiêu thì người ta lách chỉ số.",
+      "source": "https://dora.dev/guides/dora-metrics/"
+    },
+    {
+      "id": "cnpa-050",
+      "domain": "measurement",
+      "level": "hard",
+      "question": "Which data best shows that a platform is valuable to its users?",
+      "options": [
+        "Voluntary adoption, satisfaction and time to fulfil a request",
+        "Number of tickets that the platform team closes every week",
+        "Number of clusters, nodes and tools that the team operates",
+        "Lines of code and commits written by the platform team"
+      ],
+      "answer": 0,
+      "explanation": "Đo kết quả cho người dùng: dùng nhiều không, hài lòng không, chờ bao lâu.",
+      "source": "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+    }
+  ]
+}
