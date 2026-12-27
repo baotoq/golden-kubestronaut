@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Golden Kubestronaut</title>
+<meta name="claude:search" content="A tap-to-answer practice quiz for the Golden Kubestronaut certifications, starting with OpenTelemetry (OTCA). A person picks a cert, answers English multiple-choice questions one at a time, sees the explanation in Vietnamese, and reviews the ones they got wrong. Gold header with a list of 12 certs. Also: exam prep, flashcards, mock test, trắc nghiệm.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130a);--ink:light-dark(#1c1608,#f6efdc);--soft:light-dark(#665c45,#b9ad90);--line:light-dark(#ddd5c0,#463c24);--gold:light-dark(#f7bd1e,#d9a010);--on:#1c1608;--ok:light-dark(#08703f,#63d79b);--okbg:light-dark(#e2f6ea,#12331f);--no:light-dark(#b3261e,#ff9d92);--nobg:light-dark(#fdeae7,#431a16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+header{background:var(--gold);color:var(--on)}
+.in{max-width:760px;margin:auto;padding:24px 16px}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.05;font-weight:800;margin:0 0 20px;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;margin:28px 0 8px}
+p{margin:0 0 12px}
+button{font:inherit;color:inherit;min-height:48px;border-radius:10px;border:2px solid var(--line);background:none;padding:10px 16px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+button:focus-visible,a:focus-visible,h2:focus-visible{outline:3px solid light-dark(#1c1608,#fff);outline-offset:2px}
+button:disabled{cursor:default}
+.big{background:var(--on);color:#fff;border-color:var(--on);font-weight:600}
+main .big{background:var(--gold);color:var(--on);border-color:var(--gold)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts button{flex:1 1 150px;text-align:center}
+header .acts button:not(.big){border-color:var(--on)}
+header button:disabled{opacity:.45}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.row div:first-child{display:flex;justify-content:space-between;gap:12px}
+.soft{color:var(--soft);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.opt{display:block;width:100%;margin:10px 0}
+.ok{border-color:var(--ok);background:var(--okbg)}.no{border-color:var(--no);background:var(--nobg)}
+.q{font-size:19px;line-height:1.45;font-weight:600;margin:16px 0;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top button{min-height:44px;text-align:center}
+#why{margin:16px 0}
+#why b.g{color:var(--ok)}#why b.b{color:var(--no)}
+a{color:inherit}
+#next{width:100%;text-align:center;margin-bottom:24px}
+.score{font-size:64px;line-height:1;font-weight:800;margin:8px 0 12px}
+#certs{display:flex;flex-wrap:wrap;gap:8px}
+#certs button{min-height:44px;padding:8px 14px}
+#certs [aria-pressed=true]{background:var(--gold);color:var(--on);border-color:var(--gold);font-weight:600}
+</style>
+</head>
+<body>
+<header id="home">
+  <div class="in">
+    <h1>Quiz Golden Kubestronaut</h1>
+    <p id="stat">Đang tải câu hỏi…</p>
+    <div class="acts">
+      <button class="big" id="go" disabled>Bắt đầu</button>
+      <button id="wrong" disabled>Ôn câu sai</button>
+      <button id="all" disabled>Làm tất cả</button>
+    </div>
+  </div>
+</header>
+<main class="in">
+  <section id="info">
+    <h2 id="cname" style="margin-top:0"></h2>
+    <div id="doms"></div>
+    <div id="hist"></div>
+    <h2>Chọn cert</h2>
+    <div id="certs"></div>
+    <p class="soft" id="later" style="margin-top:12px"></p>
+    <p class="soft" id="save" role="status"></p>
+  </section>
+  <section id="quiz" hidden>
+    <div class="top"><span class="soft" id="pos"></span><button id="quit">Thoát</button></div>
+    <div class="q" id="q" tabindex="-1"></div>
+    <div id="opts"></div>
+    <div id="why" aria-live="polite"></div>
+    <button class="big" id="next" hidden></button>
+  </section>
+  <section id="end" hidden>
+    <h2 style="margin-top:0">Kết quả</h2>
+    <div class="score" id="score"></div>
+    <p id="msg"></p>
+    <div class="acts"><button class="big" id="redo">Làm lại câu sai</button><button id="back">Về trang chính</button></div>
+    <div id="miss"></div>
+  </section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='gk-quiz-v1';
+const SIZE=10;
+let certs=[],cert=null,qs=[];
+let recs={};      // question id -> {cert,right,wrong,last,at}; "run-<time>" -> {cert,run,score,total,at}
+let ses=null;     // the quiz in progress: {cert,items:[{id,order,pick}],n}
+let store=null;   // synced storage, when available
+
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');recs=s.recs||{};ses=s.ses||null}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({recs,ses}))}catch{}};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const byId=id=>qs.find(q=>q.id===id);
+const isWrong=q=>recs[q.id]&&!recs[q.id].last;
+const show=v=>{for(const i of['home','info'])$(i).hidden=v!=='home';$('quiz').hidden=v!=='quiz';$('end').hidden=v!=='end';scrollTo(0,0)};
+
+// One write at a time per record, always sending the newest value.
+const busy={},dirty={};
+async function push(id){
+  if(!store)return;
+  if(busy[id]){dirty[id]=1;return}
+  busy[id]=1;
+  try{await store.doc(id).set({...recs[id]});$('save').textContent='Kết quả đã lưu vào tài khoản, mở máy khác vẫn còn.'}
+  catch{$('save').textContent='Chưa đồng bộ được. Kết quả vẫn lưu trên máy này.'}
+  busy[id]=0;
+  if(dirty[id]){dirty[id]=0;push(id)}
+}
+const put=(id,r)=>{recs[id]=r;keep();push(id)};
+
+async function sync(){
+  $('save').textContent='Kết quả lưu trên máy này.';
+  try{
+    const c=window.claude;if(!c?.use)return;
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    const id=await user?.id();
+    if(!db||!id)return;
+    const col=db.collection('data/users/'+id);
+    let first=true;
+    col.onSnapshot(s=>{
+      const remote={};
+      for(const d of s.docs){const r=d.data();remote[d.id]=r;if(!recs[d.id]||r.at>recs[d.id].at)recs[d.id]={...r}}
+      keep();
+      if(first&&!s.metadata.fromCache){
+        first=false;store=col;
+        $('save').textContent='Kết quả được lưu vào tài khoản, mở máy khác vẫn còn.';
+        for(const k in recs)if(!remote[k]||recs[k].at>remote[k].at)push(k);
+      }
+      if(cert&&!$('info').hidden)home();
+    },()=>{store=null;$('save').textContent='Chưa đồng bộ được. Kết quả vẫn lưu trên máy này.'});
+  }catch{}
+}
+
+function home(){
+  const seen=qs.filter(q=>recs[q.id]),bad=qs.filter(isWrong),live=ses&&ses.cert===cert.cert;
+  $('stat').textContent=cert.cert+' ('+cert.name+'): đã làm '+seen.length+'/'+qs.length+' câu, còn '+bad.length+' câu sai cần ôn.';
+  $('go').textContent=live?'Tiếp tục bài dở':seen.length<qs.length?'Làm câu mới':'Luyện '+Math.min(SIZE,qs.length)+' câu';
+  $('go').disabled=$('all').disabled=!qs.length;
+  $('wrong').disabled=!bad.length;
+  $('wrong').textContent='Ôn câu sai ('+bad.length+')';
+  $('all').textContent='Làm tất cả ('+qs.length+')';
+  $('cname').textContent='Tiến độ '+cert.cert;
+  $('doms').replaceChildren(...cert.domains.map(d=>{
+    const m=qs.filter(q=>q.domain===d.id),r=m.filter(q=>recs[q.id]?.last).length;
+    const row=el('div','row'),h=el('div');
+    h.append(el('span','',d.name+' · '+d.weight+'% đề'),el('span','soft',m.length?'đúng '+r+'/'+m.length:'chưa có câu'));
+    row.append(h);
+    if(m.length){const b=el('div','bar'),i=el('i');i.style.width=100*r/m.length+'%';b.append(i);row.append(b)}
+    return row;
+  }));
+  const runs=Object.values(recs).filter(r=>r.run&&r.cert===cert.cert).sort((a,b)=>b.at-a.at).slice(0,5);
+  $('hist').replaceChildren(...(runs.length?[el('h2','','Các lần gần đây'),...runs.map(r=>{
+    const row=el('div','row'),h=el('div');
+    h.append(el('span','',new Date(r.at).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})),el('b','',r.score+'/'+r.total));
+    row.append(h);return row})]:[]));
+  $('certs').replaceChildren(...certs.filter(c=>c.file).map(c=>{
+    const b=el('button','',c.cert+' · '+c.name);b.setAttribute('aria-pressed',c===cert);b.onclick=()=>pick(c);return b}));
+  $('later').textContent='Chưa có câu hỏi: '+certs.filter(c=>!c.file).map(c=>c.cert).join(', ')+'.';
+  show('home');
+}
+
+function start(list){
+  ses={cert:cert.cert,n:0,items:list.map(q=>({id:q.id,order:mix(q.options.map((_,i)=>i)),pick:null}))};
+  keep();ask();
+}
+
+function ask(){
+  const it=ses.items[ses.n],q=byId(it.id);
+  $('pos').textContent='Câu '+(ses.n+1)+'/'+ses.items.length+' · '+(q.level==='hard'?'Hard':'Medium');
+  $('q').textContent=q.question;
+  $('opts').replaceChildren(...it.order.map(i=>{
+    const b=el('button','opt',q.options[i]);b.lang='en';b.dataset.i=i;
+    b.onclick=()=>{
+      if(it.pick!==null)return;
+      it.pick=i;
+      const o=recs[q.id]||{right:0,wrong:0},good=i===q.answer;
+      put(q.id,{cert:cert.cert,right:o.right+good,wrong:o.wrong+!good,last:good,at:Date.now()});
+      grade();$('next').scrollIntoView({block:'nearest'});
+    };
+    return b}));
+  $('why').replaceChildren();$('next').hidden=true;
+  show('quiz');$('q').focus({preventScroll:true});
+  if(it.pick!==null)grade();
+}
+
+const sourceLink=q=>{const a=el('a','soft','Tài liệu');if(/^https:\/\//.test(q.source))a.href=q.source;a.target='_blank';a.rel='noopener';return a};
+
+function grade(){
+  const it=ses.items[ses.n],q=byId(it.id),good=it.pick===q.answer;
+  for(const b of $('opts').children){
+    const i=+b.dataset.i;b.disabled=true;
+    if(i===q.answer){b.classList.add('ok');b.textContent='✓ '+q.options[i]}
+    else if(i===it.pick){b.classList.add('no');b.textContent='✗ '+q.options[i]}
+  }
+  const p=el('p');p.append(el('b',good?'g':'b',good?'Đúng. ':'Chưa đúng. '),q.explanation);
+  $('why').replaceChildren(p,sourceLink(q));
+  $('next').textContent=ses.n+1<ses.items.length?'Câu tiếp':'Xem kết quả';
+  $('next').hidden=false;
+}
+
+function finish(){
+  const items=ses.items,score=items.filter(i=>i.pick===byId(i.id).answer).length;
+  const miss=items.map(i=>byId(i.id)).filter((q,k)=>items[k].pick!==q.answer);
+  const at=Date.now();
+  ses=null;put('run-'+at,{cert:cert.cert,run:true,score,total:items.length,at});
+  $('score').textContent=score+'/'+items.length;
+  $('msg').textContent=miss.length?'Câu sai đã vào mục Ôn câu sai, làm đúng lại thì mới hết.':'Đúng hết.';
+  $('redo').hidden=!miss.length;$('redo').onclick=()=>start(mix(miss));
+  $('miss').replaceChildren(...(miss.length?[el('h2','','Câu cần xem lại'),...miss.map(q=>{
+    const r=el('div','row');
+    const a=el('p','','✓ '+q.options[q.answer]);a.style.color='var(--ok)';
+    r.append(el('p','',q.question),a,el('p','soft',q.explanation),sourceLink(q));return r})]:[]));
+  show('end');
+}
+
+async function pick(c){
+  const r=await fetch('questions/'+c.file);if(!r.ok)throw 0;
+  qs=(await r.json()).questions;cert=c;
+  if(ses&&ses.cert===c.cert&&!ses.items.every(i=>byId(i.id)))ses=null;
+  home();
+}
+
+$('go').onclick=()=>{
+  if(ses&&ses.cert===cert.cert)return ask();
+  const fresh=qs.filter(q=>!recs[q.id]);
+  start((fresh.length?fresh:mix(qs)).slice(0,SIZE));
+};
+$('wrong').onclick=()=>start(mix(qs.filter(isWrong)));
+$('all').onclick=()=>start(mix(qs));
+$('quit').onclick=$('back').onclick=home;
+$('next').onclick=()=>{ses.n++;if(ses.n<ses.items.length){keep();ask()}else finish()};
+
+(async()=>{
+  try{
+    const r=await fetch('questions/index.json');if(!r.ok)throw 0;
+    certs=await r.json();
+    await pick(certs.find(c=>c.file&&c.cert===ses?.cert)||certs.find(c=>c.file));
+    if(ses)ask();
+  }catch{$('stat').textContent='Không tải được câu hỏi. Hãy mở lại trang.';return}
+  sync();
+})();
+}
+</script>
+</body>
+</html>
