@@ -1,0 +1,755 @@
+{
+  "cert": "PCA",
+  "questions": [
+    {
+      "id": "pca-001",
+      "domain": "promql",
+      "level": "medium",
+      "question": "Which query returns the per-second request rate for each job, and stays correct when an instance restarts?",
+      "options": [
+        "sum by (job) (delta(http_requests_total[5m]))",
+        "rate(sum by (job) (http_requests_total)[5m:])",
+        "sum by (job) (rate(http_requests_total[5m]))",
+        "sum by (job) (http_requests_total) / 300"
+      ],
+      "answer": 2,
+      "explanation": "Luôn rate trước, sum sau. Nếu sum trước thì rate không còn thấy từng counter bị reset. delta dành cho gauge.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-002",
+      "domain": "promql",
+      "level": "hard",
+      "question": "A counter has these samples in the range: 100, 110, 5, 15. Ignoring extrapolation, what increase does Prometheus calculate?",
+      "options": [
+        "-85",
+        "15",
+        "115",
+        "25"
+      ],
+      "answer": 3,
+      "explanation": "Từ 110 xuống 5 được hiểu là counter reset, tính tiếp từ 0: 10 + 5 + 10 = 25.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-003",
+      "domain": "promql",
+      "level": "medium",
+      "question": "Requests are counted as whole numbers, but increase(http_requests_total[5m]) returns 12.63. Why?",
+      "options": [
+        "The counter stores fractional requests",
+        "The result is extrapolated to the full time range",
+        "The scrape interval is too long",
+        "The query averages several instances"
+      ],
+      "answer": 1,
+      "explanation": "Mẫu đầu và cuối hiếm khi trùng hai đầu khoảng thời gian, nên Prometheus ngoại suy cho đủ 5 phút.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-004",
+      "domain": "promql",
+      "level": "hard",
+      "question": "Classic histogram buckets have these counts: le=0.1 is 50, le=0.2 is 80, le=0.5 is 100, le=+Inf is 100. What does histogram_quantile(0.9, ...) return?",
+      "options": [
+        "0.29",
+        "0.5",
+        "0.35",
+        "0.45"
+      ],
+      "answer": 2,
+      "explanation": "Hạng 90 nằm trong khoảng 0.2 đến 0.5 (từ 80 đến 100). Nội suy tuyến tính: 0.2 + 0.3 × (90-80)/20 = 0.35.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-005",
+      "domain": "promql",
+      "level": "hard",
+      "question": "You need the 95th percentile latency per job from a classic histogram across all instances. Which query is correct?",
+      "options": [
+        "avg by (job) (histogram_quantile(0.95, rate(req_duration_seconds_bucket[5m])))",
+        "histogram_quantile(0.95, sum by (job, le) (rate(req_duration_seconds_bucket[5m])))",
+        "histogram_quantile(0.95, sum by (job) (rate(req_duration_seconds_bucket[5m])))",
+        "sum by (job, le) (histogram_quantile(0.95, rate(req_duration_seconds_bucket[5m])))"
+      ],
+      "answer": 1,
+      "explanation": "Phải giữ label le khi gộp, vì histogram_quantile cần các bucket. Lấy trung bình các quantile là sai về thống kê.",
+      "source": "https://prometheus.io/docs/practices/histograms/"
+    },
+    {
+      "id": "pca-006",
+      "domain": "promql",
+      "level": "medium",
+      "question": "What does the query up == 0 return when all targets are healthy?",
+      "options": [
+        "1 for every target",
+        "The value false",
+        "An empty result",
+        "0 for every target"
+      ],
+      "answer": 2,
+      "explanation": "So sánh giữa vector và số có tác dụng lọc: phần tử không thỏa bị bỏ. Thêm bool thì mới trả về 0 hoặc 1.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+    },
+    {
+      "id": "pca-007",
+      "domain": "promql",
+      "level": "hard",
+      "question": "errors has labels (method, code). requests has only the label (method). Which query gives the error ratio per method and code?",
+      "options": [
+        "errors / ignoring(code) group_right requests",
+        "errors / requests",
+        "errors / on(code) group_left requests",
+        "errors / ignoring(code) group_left requests"
+      ],
+      "answer": 3,
+      "explanation": "Bên trái có nhiều chuỗi hơn cho mỗi method, nên dùng group_left, và bỏ qua label code khi ghép.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+    },
+    {
+      "id": "pca-008",
+      "domain": "promql",
+      "level": "medium",
+      "question": "Which query estimates whether a disk will be full within 4 hours, based on the last hour?",
+      "options": [
+        "deriv(node_filesystem_avail_bytes[4h]) < 3600",
+        "predict_linear(node_filesystem_avail_bytes[1h], 4 * 3600) < 0",
+        "rate(node_filesystem_avail_bytes[1h]) * 4 < 0",
+        "predict_linear(node_filesystem_avail_bytes[4h], 3600) < 0"
+      ],
+      "answer": 1,
+      "explanation": "predict_linear nhận khoảng dữ liệu quá khứ và số giây nhìn tới tương lai. Dung lượng trống là gauge nên không dùng rate.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-009",
+      "domain": "promql",
+      "level": "hard",
+      "question": "Which query compares the current request rate with the rate one week ago?",
+      "options": [
+        "rate(http_requests_total[5m]) / rate(http_requests_total[5m]) offset 1w",
+        "rate(http_requests_total[5m]) / rate(http_requests_total[1w])",
+        "rate(http_requests_total[5m]) / rate(http_requests_total[5m] offset 1w)",
+        "rate(http_requests_total[5m]) / offset 1w (rate(http_requests_total[5m]))"
+      ],
+      "answer": 2,
+      "explanation": "offset phải đứng ngay sau selector, bên trong hàm rate. Đặt sau dấu ngoặc của hàm là sai cú pháp.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+    },
+    {
+      "id": "pca-010",
+      "domain": "promql",
+      "level": "medium",
+      "question": "Which selector matches the environments staging and testing, but not staging-eu?",
+      "options": [
+        "{environment=~\"staging.*|testing\"}",
+        "{environment!~\"staging|testing\"}",
+        "{environment=\"staging|testing\"}",
+        "{environment=~\"staging|testing\"}"
+      ],
+      "answer": 3,
+      "explanation": "Regex trong Prometheus khớp trọn chuỗi (anchored) nên staging-eu không khớp. Dấu = chỉ so sánh chuỗi y nguyên.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+    },
+    {
+      "id": "pca-011",
+      "domain": "promql",
+      "level": "hard",
+      "question": "Which query returns the highest 5-minute request rate seen during the last hour?",
+      "options": [
+        "max_over_time(rate(http_requests_total[5m]))[1h]",
+        "max_over_time(rate(http_requests_total[5m])[1h:1m])",
+        "max(rate(http_requests_total[1h]))",
+        "rate(max_over_time(http_requests_total[1h])[5m:])"
+      ],
+      "answer": 1,
+      "explanation": "Subquery [1h:1m] tính lại rate mỗi phút trong 1 giờ, rồi max_over_time lấy giá trị cao nhất. max chỉ gộp các chuỗi tại một thời điểm.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+    },
+    {
+      "id": "pca-012",
+      "domain": "promql",
+      "level": "medium",
+      "question": "An alert must fire when the metric backup_last_success_timestamp_seconds does not exist at all. Which expression works?",
+      "options": [
+        "backup_last_success_timestamp_seconds != 1",
+        "backup_last_success_timestamp_seconds == 0",
+        "count(backup_last_success_timestamp_seconds) == 0",
+        "absent(backup_last_success_timestamp_seconds)"
+      ],
+      "answer": 3,
+      "explanation": "absent trả về 1 khi không có chuỗi nào. count trên kết quả rỗng cũng là rỗng, không phải 0, nên không bao giờ báo.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+    },
+    {
+      "id": "pca-013",
+      "domain": "promql",
+      "level": "medium",
+      "question": "What is the difference between sum by (job) (x) and sum without (instance) (x)?",
+      "options": [
+        "by works on counters; without works on gauges",
+        "Both return exactly the same labels in all cases",
+        "by keeps only job; without keeps all labels except instance",
+        "by removes job; without keeps only instance"
+      ],
+      "answer": 2,
+      "explanation": "by liệt kê label giữ lại, without liệt kê label bỏ đi. without giúp không vô tình mất các label khác.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+    },
+    {
+      "id": "pca-014",
+      "domain": "promql",
+      "level": "hard",
+      "question": "Which query returns series of http_errors_total only for instances that are not listed in maintenance_mode, where both share the instance label?",
+      "options": [
+        "http_errors_total and on(instance) maintenance_mode",
+        "http_errors_total - on(instance) maintenance_mode",
+        "http_errors_total unless on(instance) maintenance_mode",
+        "http_errors_total or on(instance) maintenance_mode"
+      ],
+      "answer": 2,
+      "explanation": "unless giữ phần tử bên trái không có cặp ở bên phải. and thì ngược lại, chỉ giữ phần có cặp.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/operators/"
+    },
+    {
+      "id": "pca-015",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "A target's scrape fails because the connection is refused. What does Prometheus record?",
+      "options": [
+        "up with the value NaN for that target",
+        "The last known value of every metric",
+        "No sample for up, until it recovers",
+        "up with the value 0 for that target"
+      ],
+      "answer": 3,
+      "explanation": "Mỗi lần scrape đều ghi up: 1 là thành công, 0 là thất bại. Các metric khác của target được đánh dấu stale.",
+      "source": "https://prometheus.io/docs/concepts/jobs_instances/"
+    },
+    {
+      "id": "pca-016",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "You must stop storing one expensive metric from a target, but keep the other metrics. Where do you drop it?",
+      "options": [
+        "metric_relabel_configs",
+        "relabel_configs",
+        "external_labels",
+        "rule_files"
+      ],
+      "answer": 0,
+      "explanation": "metric_relabel_configs chạy sau khi scrape, trước khi lưu, nên bỏ được từng metric. relabel_configs chạy trước khi scrape và tác động lên target.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+    },
+    {
+      "id": "pca-017",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "You use Kubernetes service discovery and want to scrape only pods with a certain annotation. What should you use?",
+      "options": [
+        "relabel_configs with action keep on a __meta_ label",
+        "honor_labels: true with the annotation as a label",
+        "metric_relabel_configs with action keep on a pod label",
+        "relabel_configs with action labeldrop on the annotation"
+      ],
+      "answer": 0,
+      "explanation": "Label __meta_ chỉ có trong giai đoạn relabel target. keep giữ target khớp regex, bỏ phần còn lại. Sau đó các label __ bị xóa.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+    },
+    {
+      "id": "pca-018",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Neither time nor size retention is configured. How long does Prometheus keep local data?",
+      "options": [
+        "Until the disk is full",
+        "15 days",
+        "2 hours",
+        "30 days"
+      ],
+      "answer": 1,
+      "explanation": "Mặc định là 15d. Đổi bằng --storage.tsdb.retention.time hoặc giới hạn dung lượng bằng retention.size.",
+      "source": "https://prometheus.io/docs/prometheus/latest/storage/"
+    },
+    {
+      "id": "pca-019",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Prometheus crashes 90 minutes after its last block was written. What happens to the samples collected since then?",
+      "options": [
+        "They are recovered from Alertmanager",
+        "They are recovered from the write-ahead log",
+        "They are downloaded again from the targets",
+        "They are lost, because blocks cover two hours"
+      ],
+      "answer": 1,
+      "explanation": "Dữ liệu mới nằm trong RAM nhưng cũng được ghi vào WAL. Khi khởi động lại, Prometheus đọc lại WAL.",
+      "source": "https://prometheus.io/docs/prometheus/latest/storage/"
+    },
+    {
+      "id": "pca-020",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "A target exposes its own label job=\"batch\", and the scrape config sets job_name: node. With default settings, which labels are stored?",
+      "options": [
+        "Only job=\"node\"",
+        "job=\"batch\" and exported_job=\"node\"",
+        "Only job=\"batch\"",
+        "job=\"node\" and exported_job=\"batch\""
+      ],
+      "answer": 3,
+      "explanation": "honor_labels mặc định false: label của target bị đổi tên thành exported_job. Đặt true cho federation và Pushgateway.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+    },
+    {
+      "id": "pca-021",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A global Prometheus must collect only job-level aggregates from several datacenter servers. Which approach fits?",
+      "options": [
+        "Scrape /federate with match[] for the recording rules",
+        "Mount the data directory of each server over NFS",
+        "Scrape /metrics of each datacenter server",
+        "Send all alerts to one Alertmanager cluster"
+      ],
+      "answer": 0,
+      "explanation": "Endpoint /federate trả về các chuỗi được chọn bằng match[]. /metrics chỉ là số liệu của chính server đó. NFS không được hỗ trợ.",
+      "source": "https://prometheus.io/docs/prometheus/latest/federation/"
+    },
+    {
+      "id": "pca-022",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Which workload is a poor fit for Prometheus?",
+      "options": [
+        "CPU monitoring of many virtual machines",
+        "Per-request billing that needs 100% accuracy",
+        "Queue length monitoring for a worker pool",
+        "Error rates of dynamic microservices"
+      ],
+      "answer": 1,
+      "explanation": "Prometheus ưu tiên độ tin cậy hơn độ chính xác tuyệt đối. Tính tiền cần dữ liệu đầy đủ từng request.",
+      "source": "https://prometheus.io/docs/introduction/overview/"
+    },
+    {
+      "id": "pca-023",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "How do you usually make Prometheus itself highly available?",
+      "options": [
+        "Run a leader and followers with built-in replication",
+        "Run two servers that share one data directory",
+        "Run one server behind an L4 load balancer",
+        "Run two identical servers that scrape the same targets"
+      ],
+      "answer": 3,
+      "explanation": "Storage cục bộ không có cluster hay nhân bản. Cách chuẩn là chạy hai server giống nhau; Alertmanager sẽ khử alert trùng.",
+      "source": "https://prometheus.io/docs/introduction/faq/"
+    },
+    {
+      "id": "pca-024",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "A target is scraped every 15 seconds and then disappears from service discovery. What does an instant query for its metrics return two minutes later?",
+      "options": [
+        "The value 0 until the target returns",
+        "Nothing, because the series are marked stale",
+        "An error saying the target is unknown",
+        "The last value, for up to five minutes"
+      ],
+      "answer": 1,
+      "explanation": "Khi target biến mất, chuỗi bị đánh dấu stale nên không trả về nữa. Khoảng nhìn lại 5 phút chỉ áp dụng khi không có dấu stale.",
+      "source": "https://prometheus.io/docs/prometheus/latest/querying/basics/"
+    },
+    {
+      "id": "pca-025",
+      "domain": "observability",
+      "level": "medium",
+      "question": "Which four signals does Google's SRE book recommend for a user-facing system?",
+      "options": [
+        "Logs, metrics, traces, profiles",
+        "Latency, traffic, errors, saturation",
+        "CPU, memory, disk, network",
+        "Availability, durability, cost, throughput"
+      ],
+      "answer": 1,
+      "explanation": "Đó là bốn golden signals. CPU và RAM chỉ là ví dụ đo saturation.",
+      "source": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    },
+    {
+      "id": "pca-026",
+      "domain": "observability",
+      "level": "medium",
+      "question": "A team promises customers 99.5% availability with refunds, and aims for 99.9% internally. Which terms describe 99.5% and 99.9%?",
+      "options": [
+        "SLO and SLA",
+        "SLO and SLI",
+        "SLI and SLA",
+        "SLA and SLO"
+      ],
+      "answer": 3,
+      "explanation": "SLA là cam kết với khách, có hậu quả khi vi phạm. SLO là mục tiêu nội bộ, thường chặt hơn. SLI là số đo thực tế.",
+      "source": "https://sre.google/sre-book/service-level-objectives/"
+    },
+    {
+      "id": "pca-027",
+      "domain": "observability",
+      "level": "hard",
+      "question": "A service has an SLO of 99.9% successful requests and receives 10 million requests in 30 days. How many requests may fail?",
+      "options": [
+        "10,000",
+        "1,000",
+        "9,990",
+        "100,000"
+      ],
+      "answer": 0,
+      "explanation": "Error budget = 100% - 99.9% = 0.1%. 0.1% của 10 triệu là 10.000.",
+      "source": "https://sre.google/sre-book/service-level-objectives/"
+    },
+    {
+      "id": "pca-028",
+      "domain": "observability",
+      "level": "hard",
+      "question": "With a 30-day SLO of 99.9%, the current error rate is 1%. What is the burn rate, and how long until the error budget is gone?",
+      "options": [
+        "10, about 3 days",
+        "1, about 30 days",
+        "10, about 10 days",
+        "100, about 7 hours"
+      ],
+      "answer": 0,
+      "explanation": "Burn rate = 1% / 0.1% = 10. Hết ngân sách trong 30 / 10 = 3 ngày.",
+      "source": "https://sre.google/workbook/alerting-on-slos/"
+    },
+    {
+      "id": "pca-029",
+      "domain": "observability",
+      "level": "medium",
+      "question": "A single checkout request is slow, and you need to know which of 12 services caused the delay. Which signal helps most?",
+      "options": [
+        "Alert annotations",
+        "Aggregated metrics",
+        "Application logs of the frontend",
+        "Distributed traces"
+      ],
+      "answer": 3,
+      "explanation": "Trace cho thấy thời gian từng service của đúng request đó. Metric chỉ cho số tổng hợp.",
+      "source": "https://opentelemetry.io/docs/concepts/observability-primer/"
+    },
+    {
+      "id": "pca-030",
+      "domain": "observability",
+      "level": "medium",
+      "question": "Which check is an example of black-box monitoring?",
+      "options": [
+        "Reading the JVM heap size from the process",
+        "Probing the public login URL from outside",
+        "Counting cache misses inside the code",
+        "Exporting the queue length of a thread pool"
+      ],
+      "answer": 1,
+      "explanation": "Black-box kiểm tra từ bên ngoài như người dùng thấy. White-box dùng số liệu bên trong hệ thống.",
+      "source": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    },
+    {
+      "id": "pca-031",
+      "domain": "observability",
+      "level": "hard",
+      "question": "The average latency is 80 ms, but some users report requests of several seconds. Which measurement shows this problem best?",
+      "options": [
+        "The minimum latency per instance",
+        "The average over a longer window",
+        "The total number of requests",
+        "A high percentile such as p99"
+      ],
+      "answer": 3,
+      "explanation": "Trung bình che mất phần đuôi. Percentile cao như p99 cho thấy trải nghiệm của nhóm chậm nhất.",
+      "source": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    },
+    {
+      "id": "pca-032",
+      "domain": "observability",
+      "level": "medium",
+      "question": "Which statement describes the main advantage of the pull model used by Prometheus?",
+      "options": [
+        "The server can tell directly when a target is down",
+        "Short-lived jobs are always captured",
+        "Targets behind any firewall can be monitored",
+        "Targets decide how often data is sent"
+      ],
+      "answer": 0,
+      "explanation": "Vì Prometheus chủ động gọi target nên biết ngay target chết (up = 0). Job ngắn và firewall lại là điểm yếu của pull.",
+      "source": "https://prometheus.io/docs/introduction/faq/"
+    },
+    {
+      "id": "pca-033",
+      "domain": "observability",
+      "level": "hard",
+      "question": "You already store request count, errors, and duration as metrics. Why would you still keep logs?",
+      "options": [
+        "Logs replace the need for alerting rules",
+        "Logs are cheaper to aggregate over months",
+        "Logs keep the details of individual events",
+        "Logs are needed to calculate percentiles"
+      ],
+      "answer": 2,
+      "explanation": "Metric rẻ và gọn nhưng mất chi tiết từng sự kiện. Log cho biết chính xác chuyện gì xảy ra ở một request.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/"
+    },
+    {
+      "id": "pca-034",
+      "domain": "alerting",
+      "level": "medium",
+      "question": "An alerting rule has for: 10m. The expression has been true for 4 minutes. What is the state of the alert?",
+      "options": [
+        "Firing, and a notification is sent",
+        "Silenced, until 10 minutes have passed",
+        "Pending, and no notification is sent",
+        "Inactive, until 10 minutes have passed"
+      ],
+      "answer": 2,
+      "explanation": "Trong thời gian for, alert ở trạng thái pending. Đủ 10 phút liên tục mới chuyển sang firing và gửi tới Alertmanager.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+    },
+    {
+      "id": "pca-035",
+      "domain": "alerting",
+      "level": "hard",
+      "question": "An alert keeps resolving and firing again because single scrapes are lost. Which rule setting addresses this directly?",
+      "options": [
+        "group_wait",
+        "repeat_interval",
+        "keep_firing_for",
+        "evaluation_interval"
+      ],
+      "answer": 2,
+      "explanation": "keep_firing_for giữ alert ở trạng thái firing thêm một thời gian sau khi điều kiện hết đúng. group_wait và repeat_interval thuộc Alertmanager.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+    },
+    {
+      "id": "pca-036",
+      "domain": "alerting",
+      "level": "medium",
+      "question": "When a whole cluster is unreachable, you want to mute its individual service alerts automatically. Which Alertmanager feature fits?",
+      "options": [
+        "Silence",
+        "Routing with continue: true",
+        "Inhibition",
+        "Grouping"
+      ],
+      "answer": 2,
+      "explanation": "Inhibition chặn alert này khi alert khác đang firing. Silence là tắt tiếng thủ công theo thời gian. Grouping chỉ gộp thông báo.",
+      "source": "https://prometheus.io/docs/alerting/latest/alertmanager/"
+    },
+    {
+      "id": "pca-037",
+      "domain": "alerting",
+      "level": "hard",
+      "question": "group_wait is 30s, group_interval is 5m, and repeat_interval is 4h. A new alert joins a group that was already notified 1 minute ago. When is it sent?",
+      "options": [
+        "At the next group_interval, in about 4 minutes",
+        "Immediately, because the alert is new",
+        "After 30 seconds, because of group_wait",
+        "After 4 hours, with the next repeat"
+      ],
+      "answer": 0,
+      "explanation": "group_wait chỉ dùng cho thông báo đầu của nhóm mới. Alert mới vào nhóm cũ chờ group_interval. repeat_interval dành cho nhóm không có gì thay đổi.",
+      "source": "https://prometheus.io/docs/alerting/latest/configuration/"
+    },
+    {
+      "id": "pca-038",
+      "domain": "alerting",
+      "level": "hard",
+      "question": "You run three clustered Alertmanagers. How should Prometheus be configured to send alerts?",
+      "options": [
+        "List only the leader of the cluster",
+        "Point to a load balancer in front of the three",
+        "Send to one, and let gossip copy the alerts",
+        "List all three Alertmanagers in the configuration"
+      ],
+      "answer": 3,
+      "explanation": "Prometheus phải gửi tới tất cả. Không dùng load balancer, vì gossip chỉ chia sẻ silence và nhật ký thông báo, không chia sẻ alert.",
+      "source": "https://prometheus.io/docs/alerting/latest/alertmanager/"
+    },
+    {
+      "id": "pca-039",
+      "domain": "alerting",
+      "level": "medium",
+      "question": "An alert matches the first child route, which has no continue setting. A second child route also matches. Who is notified?",
+      "options": [
+        "Only the receiver of the first child route",
+        "Both child receivers",
+        "Only the receiver of the root route",
+        "All receivers in the configuration"
+      ],
+      "answer": 0,
+      "explanation": "continue mặc định false nên dừng ở route con đầu tiên khớp. Đặt continue: true để xét tiếp.",
+      "source": "https://prometheus.io/docs/alerting/latest/configuration/"
+    },
+    {
+      "id": "pca-040",
+      "domain": "alerting",
+      "level": "medium",
+      "question": "Which alert is the best candidate for paging someone at night?",
+      "options": [
+        "The user-visible error rate is above the SLO threshold",
+        "A lower-level service is slower, but users see no change",
+        "A disk will be full in about three weeks",
+        "One of ten replicas has high CPU usage"
+      ],
+      "answer": 0,
+      "explanation": "Nên báo theo triệu chứng ảnh hưởng người dùng, không theo từng nguyên nhân. Việc chưa gấp thì tạo ticket.",
+      "source": "https://prometheus.io/docs/practices/alerting/"
+    },
+    {
+      "id": "pca-041",
+      "domain": "alerting",
+      "level": "hard",
+      "question": "A dashboard panel with a heavy query is slow and is refreshed by many users. What is the best fix in Prometheus?",
+      "options": [
+        "A recording rule that precomputes the query",
+        "A second Alertmanager for the dashboard",
+        "A longer scrape interval for all targets",
+        "An alerting rule with the same expression"
+      ],
+      "answer": 0,
+      "explanation": "Recording rule tính sẵn và lưu thành chuỗi mới, dashboard chỉ việc đọc kết quả.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/"
+    },
+    {
+      "id": "pca-042",
+      "domain": "alerting",
+      "level": "hard",
+      "question": "In an alert annotation, how do you insert the current value and the instance of the alert?",
+      "options": [
+        "{{ .Value }} and {{ $externalLabels.instance }}",
+        "${value} and ${labels.instance}",
+        "{{ $value }} and {{ $labels.instance }}",
+        "{{ $value }} and {{ $instance }}"
+      ],
+      "answer": 2,
+      "explanation": "$value là giá trị biểu thức, $labels chứa label của alert. $externalLabels là label chung của cả Prometheus server.",
+      "source": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+    },
+    {
+      "id": "pca-043",
+      "domain": "instrumentation",
+      "level": "medium",
+      "question": "You need to track the number of requests currently in progress. Which metric type is right?",
+      "options": [
+        "Summary",
+        "Histogram",
+        "Gauge",
+        "Counter"
+      ],
+      "answer": 2,
+      "explanation": "Giá trị có thể giảm nên là gauge. Counter chỉ tăng hoặc về 0 khi khởi động lại.",
+      "source": "https://prometheus.io/docs/concepts/metric_types/"
+    },
+    {
+      "id": "pca-044",
+      "domain": "instrumentation",
+      "level": "hard",
+      "question": "A service runs on 20 instances, and you need the overall p99 latency. Why is a histogram better than a summary here?",
+      "options": [
+        "Histograms compute exact quantiles in the client",
+        "Summaries need one series per request",
+        "Histogram buckets can be aggregated across instances",
+        "Summaries cannot measure durations"
+      ],
+      "answer": 2,
+      "explanation": "Quantile của summary được tính sẵn trong từng instance, không gộp lại được. Bucket của histogram cộng được rồi mới tính quantile.",
+      "source": "https://prometheus.io/docs/practices/histograms/"
+    },
+    {
+      "id": "pca-045",
+      "domain": "instrumentation",
+      "level": "medium",
+      "question": "Which name follows the Prometheus conventions for a counter of time spent, measured in seconds?",
+      "options": [
+        "process_cpu_seconds_total",
+        "process_cpu_milliseconds_total",
+        "processCpuSeconds",
+        "process_cpu_total_seconds"
+      ],
+      "answer": 0,
+      "explanation": "Dùng đơn vị gốc (seconds), snake_case, đơn vị đứng trước _total ở cuối tên counter.",
+      "source": "https://prometheus.io/docs/practices/naming/"
+    },
+    {
+      "id": "pca-046",
+      "domain": "instrumentation",
+      "level": "medium",
+      "question": "A developer wants to add a user_id label to http_requests_total for a site with two million users. What is the main problem?",
+      "options": [
+        "Counters do not support more than one label",
+        "Labels may contain only predefined values",
+        "The label makes rate() return wrong results",
+        "Each user creates new time series, using much memory"
+      ],
+      "answer": 3,
+      "explanation": "Mỗi tổ hợp label là một chuỗi mới. Giá trị không giới hạn như user ID làm nổ cardinality.",
+      "source": "https://prometheus.io/docs/practices/naming/"
+    },
+    {
+      "id": "pca-047",
+      "domain": "instrumentation",
+      "level": "hard",
+      "question": "A nightly batch job deletes old users for the whole service and runs for 20 seconds. How should its result be monitored?",
+      "options": [
+        "Push the last success timestamp to the Pushgateway",
+        "Scrape the job directly every 5 minutes",
+        "Run the job with a longer sleep at the end",
+        "Send its metrics to Alertmanager"
+      ],
+      "answer": 0,
+      "explanation": "Job quá ngắn để scrape, và không gắn với máy cụ thể, nên đây đúng là trường hợp dùng Pushgateway.",
+      "source": "https://prometheus.io/docs/practices/pushing/"
+    },
+    {
+      "id": "pca-048",
+      "domain": "instrumentation",
+      "level": "hard",
+      "question": "All web servers push their metrics to one Pushgateway. A server is removed, but its metrics still appear a week later. Why?",
+      "options": [
+        "The metrics were pushed without a timestamp",
+        "The Pushgateway keeps pushed series until they are deleted",
+        "The lookback period is set to one week",
+        "Prometheus keeps scraping the removed server"
+      ],
+      "answer": 1,
+      "explanation": "Pushgateway không tự xóa chuỗi cũ. Đây là lý do không nên dùng nó thay cho pull với service chạy lâu dài.",
+      "source": "https://prometheus.io/docs/practices/pushing/"
+    },
+    {
+      "id": "pca-049",
+      "domain": "instrumentation",
+      "level": "hard",
+      "question": "You want to alert on the time since the last successful run. What should the application export?",
+      "options": [
+        "The Unix timestamp of the last success",
+        "The number of seconds since the last success",
+        "A counter that increases every second",
+        "A summary of the run durations"
+      ],
+      "answer": 0,
+      "explanation": "Xuất timestamp rồi tính time() - metric. Nếu tự xuất số giây, giá trị sẽ đứng yên khi chương trình bị treo.",
+      "source": "https://prometheus.io/docs/practices/instrumentation/"
+    },
+    {
+      "id": "pca-050",
+      "domain": "instrumentation",
+      "level": "hard",
+      "question": "With the blackbox exporter, the scrape target must be the exporter, while the probed URL is passed as a parameter. How is this configured?",
+      "options": [
+        "relabel_configs: copy __address__ to __param_target, then replace __address__",
+        "static_configs: list the exporter once for each URL with different ports",
+        "metric_relabel_configs: copy instance to __param_target, then drop instance",
+        "honor_labels: true, with the URL exposed as a label by the exporter"
+      ],
+      "answer": 0,
+      "explanation": "Relabel chép URL từ __address__ sang __param_target và instance, rồi đổi __address__ thành địa chỉ exporter.",
+      "source": "https://prometheus.io/docs/guides/multi-target-exporter/"
+    }
+  ]
+}

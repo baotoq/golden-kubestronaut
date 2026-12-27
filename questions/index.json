@@ -28,7 +28,35 @@
   },
   {
     "cert": "PCA",
-    "name": "Prometheus"
+    "name": "Prometheus",
+    "file": "pca.json",
+    "domains": [
+      {
+        "id": "promql",
+        "name": "PromQL",
+        "weight": 28
+      },
+      {
+        "id": "fundamentals",
+        "name": "Prometheus cơ bản",
+        "weight": 20
+      },
+      {
+        "id": "observability",
+        "name": "Observability",
+        "weight": 18
+      },
+      {
+        "id": "alerting",
+        "name": "Alerting và dashboard",
+        "weight": 18
+      },
+      {
+        "id": "instrumentation",
+        "name": "Instrumentation và exporter",
+        "weight": 16
+      }
+    ]
   },
   {
     "cert": "CGOA",
