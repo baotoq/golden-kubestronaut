@@ -36,15 +36,16 @@
 ## Mỗi cert học theo 3 bước
 
 1. **Đọc:** đi hết các mục trong [topics.md](topics.md), ưu tiên phần có % cao.
-2. **Làm:** dựng lab trên kind hoặc minikube.
+2. **Làm:** làm lab. Bốn cert thực hành đã có sẵn trong [labs/](labs/).
 3. **Thử:** làm đề thử. Trên 85% thì thi; dưới 75% thì dời 1–2 ngày.
 
 ## Luyện câu hỏi
 
 - [questions/](questions/): bộ câu hỏi tự soạn, mỗi cert một file.
-- [lessons/](lessons/): bài học ngắn, học trước khi làm câu hỏi. Có đủ cho 8 cert trắc nghiệm.
+- [lessons/](lessons/): bài học ngắn, học trước khi làm câu hỏi hoặc lab. Có đủ cho 12 cert.
 - [exams/](exams/): đề thi thử có bấm giờ, câu riêng không trùng phần luyện. Có đủ cho 8 cert trắc nghiệm.
-- [index.html](index.html): trang học và quiz bấm chọn, đọc từ các thư mục trên. Chạy thử: `python3 -m http.server`.
+- [labs/](labs/): phòng lab gõ lệnh thật cho 4 cert thực hành (ICA, CKNE, LFCS, CNPE), 80 lab có chấm tự động. Chỉ cần Docker, hoặc mở bằng GitHub Codespaces.
+- [index.html](index.html): trang học, quiz bấm chọn và đề lab, đọc từ các thư mục trên. Chạy thử: `python3 -m http.server`.
 
 ## Làm ngay hôm nay
 

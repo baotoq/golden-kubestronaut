@@ -315,18 +315,129 @@
   },
   {
     "cert": "ICA",
-    "name": "Istio"
+    "name": "Istio",
+    "domains": [
+      {
+        "id": "traffic",
+        "name": "Quản lý traffic",
+        "weight": 35
+      },
+      {
+        "id": "security",
+        "name": "Bảo mật workload",
+        "weight": 25
+      },
+      {
+        "id": "install",
+        "name": "Cài đặt, nâng cấp",
+        "weight": 20
+      },
+      {
+        "id": "troubleshooting",
+        "name": "Sửa lỗi",
+        "weight": 20
+      }
+    ],
+    "lessons": "lessons/ica.json",
+    "labs": "labs/ica.json"
   },
   {
     "cert": "CKNE",
-    "name": "Kubernetes Network"
+    "name": "Kubernetes Network",
+    "domains": [
+      {
+        "id": "service",
+        "name": "Service và DNS",
+        "weight": 25
+      },
+      {
+        "id": "security",
+        "name": "Bảo mật mạng, policy",
+        "weight": 25
+      },
+      {
+        "id": "traffic",
+        "name": "Traffic nâng cao",
+        "weight": 20
+      },
+      {
+        "id": "core",
+        "name": "Hạ tầng mạng và CNI",
+        "weight": 15
+      },
+      {
+        "id": "observability",
+        "name": "Observability",
+        "weight": 15
+      }
+    ],
+    "lessons": "lessons/ckne.json",
+    "labs": "labs/ckne.json"
   },
   {
     "cert": "LFCS",
-    "name": "Linux"
+    "name": "Linux",
+    "domains": [
+      {
+        "id": "operations",
+        "name": "Vận hành",
+        "weight": 25
+      },
+      {
+        "id": "networking",
+        "name": "Mạng",
+        "weight": 25
+      },
+      {
+        "id": "storage",
+        "name": "Lưu trữ",
+        "weight": 20
+      },
+      {
+        "id": "essential",
+        "name": "Lệnh cơ bản",
+        "weight": 20
+      },
+      {
+        "id": "users",
+        "name": "User và group",
+        "weight": 10
+      }
+    ],
+    "lessons": "lessons/lfcs.json",
+    "labs": "labs/lfcs.json"
   },
   {
     "cert": "CNPE",
-    "name": "Platform Engineer"
+    "name": "Platform Engineer",
+    "domains": [
+      {
+        "id": "gitops",
+        "name": "GitOps và CD",
+        "weight": 25
+      },
+      {
+        "id": "platform",
+        "name": "Platform API, self-service",
+        "weight": 25
+      },
+      {
+        "id": "observability",
+        "name": "Observability, vận hành",
+        "weight": 20
+      },
+      {
+        "id": "architecture",
+        "name": "Kiến trúc",
+        "weight": 15
+      },
+      {
+        "id": "security",
+        "name": "Bảo mật, policy",
+        "weight": 15
+      }
+    ],
+    "lessons": "lessons/cnpe.json",
+    "labs": "labs/cnpe.json"
   }
 ]

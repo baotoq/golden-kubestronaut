@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz Golden Kubestronaut</title>
-<meta name="claude:search" content="Short Vietnamese lessons and a tap-to-answer practice quiz for the Golden Kubestronaut certifications. A person picks a cert, reads its short lessons, then answers the questions of that lesson or of one exam domain. They answer English multiple-choice questions one at a time, sees the explanation in Vietnamese, and reviews the ones they got wrong. Plain black and white cards in the shadcn/ui style, with tabs for each cert. A timed mock exam with the length and pass mark of the real one shows the result by domain. Also: exam prep, flashcards, mock test, trắc nghiệm.">
+<meta name="claude:search" content="Short Vietnamese lessons and a tap-to-answer practice quiz for the Golden Kubestronaut certifications. A person picks a cert, reads its short lessons, then answers the questions of that lesson or of one exam domain. They answer English multiple-choice questions one at a time, sees the explanation in Vietnamese, and reviews the ones they got wrong. Plain black and white cards in the shadcn/ui style, with tabs for each cert. A timed mock exam with the length and pass mark of the real one shows the result by domain. For the hands-on certs (ICA, CKNE, LFCS, CNPE) each lesson leads to practice labs with an English task, a hint, a solution and the command that starts it. Also: hands-on lab, exam prep, flashcards, mock test, trắc nghiệm.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
 /* Tokens and component styles follow shadcn/ui (neutral theme): https://ui.shadcn.com/docs/theming */
@@ -80,6 +80,12 @@ button.row{cursor:pointer}button.row:hover .name{text-decoration:underline;text-
 .lesson h1{font-size:22px;outline:none}.lesson h2{margin-top:8px}
 .lesson p,.lesson dd{line-height:1.6}
 code{border-radius:4px;background:var(--muted);padding:1px 5px;font:.875em/1.5 ui-monospace,Menlo,monospace}
+.task{white-space:pre-wrap;line-height:1.6}
+summary{font-weight:600;cursor:pointer;min-height:24px}
+details.card{gap:0}details[open]>summary{margin-bottom:16px}
+.fold{border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.fold[open]>summary{margin-bottom:12px}.fold>*+*{margin-top:12px}.fold>summary+*{margin-top:0}
+.cmd{display:flex;align-items:center;gap:8px}.cmd pre{flex:1}.cmd .btn{flex:none}
 pre{margin:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted);padding:12px 14px;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 dl{margin:0;border:1px solid var(--border);border-radius:var(--radius)}
 dl div{padding:10px 14px}dl div+div{border-top:1px solid var(--border)}
@@ -101,7 +107,7 @@ dt{font-weight:600}dd{margin:2px 0 0}
   <section id="home">
     <div class="head"><h1>Luyện thi Golden Kubestronaut</h1><p class="muted" id="stat">Đang tải câu hỏi…</p></div>
     <div class="tabs" id="certs" role="tablist" aria-label="Chọn cert"></div>
-    <div class="tabs seg" id="modes" role="tablist" aria-label="Học, luyện quiz hay thi thử" hidden><button role="tab" id="mlearn">Học</button><button role="tab" id="mquiz">Luyện quiz</button><button role="tab" id="mexam">Thi thử</button></div>
+    <div class="tabs seg" id="modes" role="tablist" aria-label="Học, luyện quiz, lab hay thi thử" hidden><button role="tab" id="mlearn">Học</button><button role="tab" id="mquiz">Luyện quiz</button><button role="tab" id="mlab">Lab</button><button role="tab" id="mexam">Thi thử</button></div>
     <div id="study" hidden style="display:contents">
       <div class="card">
         <div class="head"><h2 id="lname"></h2><p class="muted" id="ldesc"></p></div>
@@ -124,6 +130,18 @@ dt{font-weight:600}dd{margin:2px 0 0}
       <div class="card" id="hcard"><h2>Các lần gần đây</h2><div class="list" id="hist"></div></div>
       <div class="card" id="lcard"><h2>Chưa có câu hỏi</h2><div class="wrap" id="later"></div></div>
     </div>
+    <div id="bench" hidden style="display:contents">
+      <div class="card">
+        <div class="head"><h2 id="bname"></h2><p class="muted" id="bdesc"></p></div>
+        <div class="bar"><i id="bbar"></i></div>
+        <button class="btn" id="bgo"></button>
+      </div>
+      <details class="card">
+        <summary>Mở phòng lab để gõ lệnh thật</summary>
+        <div class="lesson" id="setup"></div>
+      </details>
+      <div id="blist" style="display:contents"></div>
+    </div>
     <div id="mock" hidden style="display:contents">
       <div class="card">
         <div class="head"><h2 id="xname"></h2><p class="muted" id="xdesc"></p></div>
@@ -140,6 +158,12 @@ dt{font-weight:600}dd{margin:2px 0 0}
     <div class="bar"><i id="lpbar"></i></div>
     <div class="card lesson" id="lbody"></div>
     <div class="acts"><button class="btn wide" id="lquiz"></button><button class="btn outline" id="lprev">Bài trước</button><button class="btn outline" id="lnext"></button></div>
+  </section>
+  <section id="lab" hidden>
+    <div class="line"><span class="muted num" id="bpos"></span><button class="btn ghost" id="bquit">Thoát</button></div>
+    <div class="bar"><i id="bpbar"></i></div>
+    <div class="card lesson" id="bbody"></div>
+    <div class="acts"><button class="btn wide" id="bdone"></button><button class="btn outline" id="bprev">Lab trước</button><button class="btn outline" id="bnext">Lab tiếp</button></div>
   </section>
   <section id="quiz" hidden>
     <div class="line"><span class="muted num" id="pos"></span><button class="btn ghost" id="quit">Thoát</button></div>
@@ -183,9 +207,9 @@ dt{font-weight:600}dd{margin:2px 0 0}
 const $=i=>document.getElementById(i);
 const KEY='gk-quiz-v1';
 const SIZE=10;
-let certs=[],cert=null,qs=[],exq=[],lessons=[]; // exq: questions kept for the mock exam
-let mode='learn'; // home view: 'learn', 'quiz' or 'exam'
-let recs={};      // question id -> {cert,right,wrong,last,at}; "run-<time>" -> {cert,run,score,total,at}, plus {exam,used,pass} for a mock exam; lesson id -> {cert,learned,at}
+let certs=[],cert=null,qs=[],exq=[],lessons=[],labs=[]; // exq: questions kept for the mock exam
+let mode='learn'; // home view: 'learn', 'quiz', 'lab' or 'exam'
+let recs={};      // question id -> {cert,right,wrong,last,at}; "run-<time>" -> {cert,run,score,total,at}, plus {exam,used,pass} for a mock exam; lesson id -> {cert,learned,at}; lab id -> {cert,lab,done,at}
 let ses=null;     // the quiz in progress: {cert,items:[{id,order,pick}],n,lesson}
 let exam=null;    // the mock exam in progress: {cert,fresh,start,end,n,items:[{id,order,pick,flag}]}
 let store=null;   // synced storage, when available
@@ -196,7 +220,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const byId=id=>qs.find(q=>q.id===id)||exq.find(q=>q.id===id);
 const isWrong=q=>recs[q.id]&&!recs[q.id].last;
-const show=v=>{for(const i of['home','learn','quiz','exam','end'])$(i).hidden=i!==v;scrollTo(0,0)};
+const show=v=>{for(const i of['home','learn','lab','quiz','exam','end'])$(i).hidden=i!==v;scrollTo(0,0)};
 const pct=(a,b)=>(b?100*a/b:0)+'%';
 
 // One write at a time per record, always sending the newest value.
@@ -239,11 +263,13 @@ const when=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',
 
 function home(){
   const seen=qs.filter(q=>recs[q.id]),bad=[...qs,...exq].filter(isWrong),right=qs.filter(q=>recs[q.id]?.last).length,live=ses&&ses.cert===cert.cert;
-  $('stat').textContent='Học từng bài ngắn, rồi làm quiz của bài đó.';
-  const mock=!!cert.exam&&mode==='exam',study=lessons.length>0&&(mode==='learn'||mode==='exam'&&!mock);
-  $('modes').hidden=!lessons.length;$('mlearn').setAttribute('aria-selected',study);$('mquiz').setAttribute('aria-selected',!study&&!mock);$('mexam').hidden=!cert.exam;$('mexam').setAttribute('aria-selected',mock);
+  const hands=labs.length>0;
+  $('stat').textContent=hands?'Học từng bài ngắn, rồi gõ lệnh thật trong lab.':'Học từng bài ngắn, rồi làm quiz của bài đó.';
+  const mock=!!cert.exam&&mode==='exam',bench=hands&&mode!=='learn',study=lessons.length>0&&!bench&&(mode==='learn'||mode==='lab'||mode==='exam'&&!mock);
+  $('modes').hidden=!lessons.length;$('mlearn').setAttribute('aria-selected',study);$('mquiz').hidden=hands;$('mquiz').setAttribute('aria-selected',!study&&!mock);$('mlab').hidden=!hands;$('mlab').setAttribute('aria-selected',bench);$('mexam').hidden=!cert.exam;$('mexam').setAttribute('aria-selected',mock);
   if(study)outline();
   if(mock)mockHome();
+  if(bench)benchHome();
   $('cname').textContent=cert.cert;$('cdesc').textContent=cert.name+' · '+qs.length+' câu hỏi';
   $('s1').textContent=seen.length+'/'+qs.length;$('s2').textContent=right;$('s3').textContent=bad.length;
   $('sbar').style.width=pct(right,qs.length);
@@ -263,11 +289,11 @@ function home(){
     const row=el('div','row'),h=el('div','line');
     h.append(el('span','muted num',when(r.at)),el('span','badge num',r.score+'/'+r.total));
     row.append(h);return row}));
-  $('certs').replaceChildren(...certs.filter(c=>c.file).map(c=>{
+  $('certs').replaceChildren(...certs.filter(c=>c.file||c.labs).map(c=>{
     const b=el('button','',c.cert);b.setAttribute('role','tab');b.setAttribute('aria-selected',c===cert);b.title=c.name;b.onclick=()=>pick(c).catch(fail);return b}));
-  const none=certs.filter(c=>!c.file);$('lcard').hidden=!none.length;
+  const none=certs.filter(c=>!c.file&&!c.labs);$('lcard').hidden=!none.length;
   $('later').replaceChildren(...none.map(c=>el('span','badge',c.cert)));
-  $('study').hidden=!study;$('mock').hidden=!mock;$('info').hidden=study||mock;
+  $('study').hidden=!study;$('mock').hidden=!mock;$('bench').hidden=!bench;$('info').hidden=study||mock||bench;
   show('home');
 }
 const fail=()=>{$('stat').textContent='Không tải được câu hỏi. Hãy mở lại trang.'};
@@ -279,8 +305,8 @@ function outline(){
   $('lname').textContent=cert.cert+' · '+cert.name;
   $('ldesc').textContent='Đã học '+done+'/'+lessons.length+' bài, mỗi bài vài phút.';
   $('lbar').style.width=pct(done,lessons.length);
-  $('lgo').textContent=next?(done?'Học tiếp: ':'Bắt đầu: ')+next.title:'Học xong rồi, sang luyện quiz';
-  $('lgo').onclick=()=>next?read(next):setMode('quiz');
+  $('lgo').textContent=next?(done?'Học tiếp: ':'Bắt đầu: ')+next.title:labs.length?'Học xong rồi, sang làm lab':'Học xong rồi, sang luyện quiz';
+  $('lgo').onclick=()=>next?read(next):setMode(labs.length?'lab':'quiz');
   const groups=[...new Set(lessons.map(l=>l.domain))].map(id=>cert.domains.find(d=>d.id===id));
   $('lessons').replaceChildren(...groups.map(d=>{
     const card=el('div','card'),h=el('div','line'),list=el('div','list');
@@ -310,20 +336,78 @@ const BLOCK={
 };
 
 function read(l){
-  const n=lessons.indexOf(l),next=lessons[n+1],list=l.questions.map(byId).filter(Boolean);
+  const n=lessons.indexOf(l),next=lessons[n+1],list=(l.questions||[]).map(byId).filter(Boolean),todo=(l.labs||[]).map(id=>labs.find(b=>b.id===id)).filter(Boolean);
   const done=()=>{if(!learned(l))put(l.id,{cert:cert.cert,learned:true,at:Date.now()})};
   $('lpos').textContent='Bài '+(n+1)+'/'+lessons.length+' · '+cert.domains.find(d=>d.id===l.domain).name;
   $('lpbar').style.width=pct(n+1,lessons.length);
   const h=el('h1','',l.title);h.tabIndex=-1;
   const src=el('p','muted','Tài liệu gốc: ');
   l.sources.forEach((u,i)=>{const a=el('a','',String(i+1));a.href=/^https:\/\//.test(u)?u:'#';a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Tài liệu '+(i+1));src.append(i?' · ':'',a)});
-  $('lbody').replaceChildren(h,el('p','muted',l.goal),...l.blocks.map(b=>{const k=Object.keys(b)[0];return BLOCK[k](b[k])}),src);
-  $('lquiz').textContent='Làm '+list.length+' câu của bài này';
-  $('lquiz').onclick=()=>{done();start(mix(list),l.id)};
+  $('lbody').replaceChildren(h,el('p','muted',l.goal),...l.blocks.map(b=>{const k=Object.keys(b)[0];return BLOCK[k](b[k])}),...(todo.length?[el('h2','','Lab của bài này'),labRows(todo,done)]:[]),src);
+  const lab=todo.find(b=>!solved(b))||todo[0];
+  $('lquiz').textContent=lab?'Làm lab: '+lab.title:'Làm '+list.length+' câu của bài này';
+  $('lquiz').onclick=()=>{done();lab?work(lab):start(mix(list),l.id)};
   $('lprev').disabled=!n;$('lprev').onclick=()=>read(lessons[n-1]);
   $('lnext').textContent=next?'Bài tiếp':'Xong';
   $('lnext').onclick=()=>{done();next?read(next):home()};
   show('learn');h.focus({preventScroll:true});
+}
+
+// Labs: the page shows the task, the hint and the solution. The commands run in the lab room of the repo.
+const REPO='https://github.com/baotoq/golden-kubestronaut';
+const solved=b=>!!recs[b.id]?.done;
+const labNo=b=>+b.id.split('-').pop();
+
+function labRows(list,before){
+  const box=el('div','list');
+  box.append(...list.map(b=>{
+    const row=el('button','row lrow'),t=el('span','head'),dot=el('span','dot'+(solved(b)?' on':''),solved(b)?'✓':labNo(b));
+    if(solved(b))dot.setAttribute('aria-label','Đã làm được');
+    t.append(el('span','name',b.title),el('span','muted num',b.minutes+' phút'+(b.host?' · máy '+b.host:'')));
+    row.append(dot,t);row.onclick=()=>{before?.();work(b)};return row}));
+  return box;
+}
+function command(text){
+  const d=el('div','cmd'),b=el('button','btn outline','Chép');
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Đã chép'}catch{b.textContent='Chọn tay'}setTimeout(()=>b.textContent='Chép',1500)};
+  d.append(el('pre','',text),b);return d;
+}
+function link(url,text){const a=el('a','',text);a.href=url;a.target='_blank';a.rel='noopener';return a}
+
+function benchHome(){
+  const done=labs.filter(solved).length,next=labs.find(b=>!solved(b)),id=cert.cert.toLowerCase();
+  $('bname').textContent=cert.cert+' · Lab thực hành';
+  $('bdesc').textContent='Đã làm được '+done+'/'+labs.length+' lab. Đề tiếng Anh, kiểu bài thi thật.';
+  $('bbar').style.width=pct(done,labs.length);
+  $('bgo').textContent=next?(done?'Làm tiếp: ':'Bắt đầu: ')+next.title:'Làm lại từ lab 1';
+  $('bgo').onclick=()=>work(next||labs[0]);
+  const phone=rich(el('p'),'**Trên iPhone hoặc máy không cài gì:** '),mac=rich(el('p'),'**Trên máy Mac:** mở Docker Desktop hoặc OrbStack, tải repo về:');
+  phone.append(link('https://codespaces.new/baotoq/golden-kubestronaut?quickstart=1','mở GitHub Codespaces'),', đợi máy sẵn sàng. Repo đã có sẵn trong đó.');
+  const more=el('p','muted','Chi tiết: ');more.append(link(REPO+'/tree/master/labs','hướng dẫn phòng lab'));
+  $('setup').replaceChildren(mac,command('git clone '+REPO+' && cd golden-kubestronaut'),phone,rich(el('p'),'**Rồi ở máy nào cũng vậy:**'),command('./lab up '+id),command('./lab shell '+id),rich(el('p','muted'),'Lệnh đầu dựng phòng, lệnh sau vào phòng. Bên trong, gõ `lab start 1` để mở lab, `lab check` để chấm.'),more);
+  const groups=[...new Set(labs.map(b=>b.domain))].map(d=>cert.domains.find(x=>x.id===d));
+  $('blist').replaceChildren(...groups.map(d=>{
+    const card=el('div','card'),h=el('div','line');
+    h.append(el('h2','',d.name),el('span','muted num',d.weight+'% đề'));
+    card.append(h,labRows(labs.filter(b=>b.domain===d.id)));return card}));
+}
+
+function work(b){
+  const n=labs.indexOf(b),h=el('h1','',b.title),tags=el('div','wrap');h.tabIndex=-1;
+  $('bpos').textContent='Lab '+(n+1)+'/'+labs.length;$('bpbar').style.width=pct(n+1,labs.length);
+  tags.append(el('span','badge',b.minutes+' phút'),el('span','badge fill',cert.domains.find(d=>d.id===b.domain).name));
+  if(b.host)tags.append(el('span','badge fill','Máy '+b.host));
+  const task=el('div','task',b.task);task.lang='en';
+  const fold=(name,...x)=>{const d=el('details','fold');d.append(el('summary','',name),...x);return d};
+  const doc=el('p','muted');doc.append(link(b.doc,'Xem tài liệu'));
+  $('bbody').replaceChildren(tags,h,task,el('h2','','Mở lab này trong phòng lab'),command('lab start '+labNo(b)),
+    fold('Gợi ý',...b.hint.split('\n').map(x=>rich(el('p'),x))),
+    fold('Lời giải',el('pre','',b.solution),el('h2','','Vì sao'),...b.why.split('\n').map(x=>rich(el('p'),x)),doc));
+  const mark=()=>{$('bdone').textContent=solved(b)?'✓ Đã làm được. Chạm để bỏ':'Đánh dấu đã làm được';$('bdone').className='btn wide'+(solved(b)?' outline':'')};
+  mark();$('bdone').onclick=()=>{put(b.id,{cert:cert.cert,lab:true,done:!solved(b),at:Date.now()});mark()};
+  $('bprev').disabled=!n;$('bprev').onclick=()=>work(labs[n-1]);
+  $('bnext').disabled=!labs[n+1];$('bnext').onclick=()=>work(labs[n+1]);
+  show('lab');h.focus({preventScroll:true});
 }
 
 function start(list,lesson){
@@ -503,12 +587,12 @@ setInterval(tick,1000);
 $('xall').onclick=()=>sheet();$('xback').onclick=()=>examAsk();$('xsend').onclick=()=>hand(false);
 
 async function pick(c){
-  const r=await fetch('questions/'+c.file);if(!r.ok)throw 0;
-  const data=(await r.json()).questions;
-  let ls=[],xs=[];
+  let data=[],ls=[],xs=[],bs=[];
+  if(c.file){const r=await fetch('questions/'+c.file);if(!r.ok)throw 0;data=(await r.json()).questions}
+  if(c.labs){const x=await fetch(c.labs);if(!x.ok)throw 0;bs=(await x.json()).labs}
   if(c.lessons)try{const x=await fetch(c.lessons);if(x.ok)ls=(await x.json()).lessons}catch{}
   if(c.exam){const x=await fetch(c.exam.file);if(!x.ok)throw 0;xs=(await x.json()).questions}
-  qs=data;lessons=ls;exq=xs;cert=c;
+  qs=data;lessons=ls;exq=xs;labs=bs;cert=c;
   if(ses&&ses.cert===c.cert&&!ses.items.every(i=>byId(i.id)))ses=null;
   if(exam&&exam.cert===c.cert&&!exam.items.every(i=>byId(i.id)))exam=null;
   home();
@@ -521,8 +605,8 @@ $('go').onclick=()=>{
 };
 $('wrong').onclick=()=>start(mix([...qs,...exq].filter(isWrong)));
 $('all').onclick=()=>start(mix(qs));
-$('mlearn').onclick=()=>setMode('learn');$('mquiz').onclick=()=>setMode('quiz');$('mexam').onclick=()=>setMode('exam');
-$('lquit').onclick=$('quit').onclick=$('xquit').onclick=$('back').onclick=home;
+$('mlearn').onclick=()=>setMode('learn');$('mquiz').onclick=()=>setMode('quiz');$('mexam').onclick=()=>setMode('exam');$('mlab').onclick=()=>setMode('lab');
+$('lquit').onclick=$('bquit').onclick=$('quit').onclick=$('xquit').onclick=$('back').onclick=home;
 $('next').onclick=()=>{ses.n++;if(ses.n<ses.items.length){keep();ask()}else finish()};
 
 (async()=>{

@@ -109,7 +109,7 @@ Tỷ lệ % lấy từ trang chính thức của Linux Foundation ngày 27/12/20
 - [ ] Cài đặt, nâng cấp: 20%
 - [ ] Troubleshooting: 20%
 
-**Lab:** Bấm giờ: Gateway, VirtualService, DestinationRule, mTLS, AuthorizationPolicy, istioctl analyze.
+**Lab:** Bấm giờ: Gateway, VirtualService, DestinationRule, mTLS, AuthorizationPolicy, istioctl analyze. Có sẵn 18 lab trong [labs/ica](labs/ica/).
 
 ## CKNE
 
@@ -121,7 +121,7 @@ Tỷ lệ % lấy từ trang chính thức của Linux Foundation ngày 27/12/20
 - [ ] Hạ tầng mạng và CNI: 15%
 - [ ] Observability: 15%
 
-**Lab:** Bấm giờ: sửa CoreDNS, Gateway API kèm TLS, NetworkPolicy, egress gateway, bắt gói bằng tcpdump.
+**Lab:** Bấm giờ: sửa CoreDNS, Gateway API kèm TLS, NetworkPolicy, egress gateway, bắt gói bằng tcpdump. Có sẵn 19 lab trong [labs/ckne](labs/ckne/).
 
 ## LFCS
 
@@ -133,7 +133,7 @@ Tỷ lệ % lấy từ trang chính thức của Linux Foundation ngày 27/12/20
 - [ ] Lệnh cơ bản: 20%
 - [ ] User và group: 10%
 
-**Lab:** Trên VM: LVM, fstab, systemd, firewall, SSH, user, cron, git cơ bản.
+**Lab:** Trên VM: LVM, fstab, systemd, firewall, SSH, user, cron, git cơ bản. Có sẵn 24 lab trong [labs/lfcs](labs/lfcs/).
 
 ## CNPE
 
@@ -145,4 +145,4 @@ Tỷ lệ % lấy từ trang chính thức của Linux Foundation ngày 27/12/20
 - [ ] Kiến trúc: 15%
 - [ ] Bảo mật, policy: 15%
 
-**Lab:** Dựng một platform nhỏ: CRD, Argo CD, Prometheus và Kyverno; làm lại từ đầu có bấm giờ.
+**Lab:** Dựng một platform nhỏ: CRD, Argo CD, Prometheus và Kyverno; làm lại từ đầu có bấm giờ. Có sẵn 19 lab trong [labs/cnpe](labs/cnpe/).

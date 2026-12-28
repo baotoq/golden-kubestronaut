@@ -1,0 +1,614 @@
+{
+ "cert": "CKNE",
+ "lessons": [
+  {
+   "id": "ckne-l01",
+   "domain": "core",
+   "title": "CNI và đường đi của gói tin",
+   "goal": "Hiểu ai cấp mạng cho pod và ai chuyển gói.",
+   "blocks": [
+    {
+     "p": "Kubernetes không tự làm mạng. Nó gọi một **CNI plugin** mỗi khi tạo pod."
+    },
+    {
+     "flow": [
+      "kubelet tạo pod",
+      "gọi CNI",
+      "tạo card mạng, cấp IP",
+      "pod chạy"
+     ]
+    },
+    {
+     "p": "Node chưa có CNI thì ở trạng thái `NotReady`, và CoreDNS đứng ở `Pending`. Đó là dấu hiệu đầu tiên cần nhìn."
+    },
+    {
+     "terms": [
+      [
+       "Overlay",
+       "Bọc gói pod trong gói của node (VXLAN, Geneve). Chạy ở đâu cũng được, mất một ít MTU."
+      ],
+      [
+       "Native routing",
+       "Gửi thẳng IP pod, mạng dưới phải biết đường. Nhanh hơn."
+      ],
+      [
+       "kube-proxy",
+       "Biến Service thành luật iptables hoặc nftables. Cilium có thể thay nó bằng eBPF."
+      ]
+     ]
+    },
+    {
+     "code": "ls /etc/cni/net.d /opt/cni/bin\nkubectl get nodes -o wide\ncilium status --wait"
+    },
+    {
+     "p": "Cài Cilium thay kube-proxy thì phải cho nó biết địa chỉ API server (`k8sServiceHost`), vì lúc đó chưa có ai lo Service `kubernetes`."
+    },
+    {
+     "note": "IP của pod (`podSubnet`) và IP của Service (`serviceSubnet`) không được trùng nhau, cũng không trùng mạng của node."
+    }
+   ],
+   "labs": [
+    "ckne-lab-01"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+    "https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/"
+   ]
+  },
+  {
+   "id": "ckne-l02",
+   "domain": "core",
+   "title": "IP, bắt gói và card mạng thứ hai",
+   "goal": "Tìm được chủ của một IP và nhìn thấy gói đi đâu.",
+   "blocks": [
+    {
+     "p": "Mỗi node giữ một khúc IP cho pod của mình. Với Cilium, xem ở object `CiliumNode`; với plugin khác, xem `spec.podCIDR` của Node."
+    },
+    {
+     "code": "kubectl get pods -A -o wide | grep 10.244.1.7\nkubectl get ciliumnodes -o yaml | grep -A3 podCIDRs"
+    },
+    {
+     "h": "Bắt gói bằng tcpdump"
+    },
+    {
+     "code": "tcpdump -ni any host 10.244.1.7 and tcp port 80\ntcpdump -ni eth0 -c 20 -w /tmp/out.pcap udp port 53"
+    },
+    {
+     "terms": [
+      [
+       "SYN rồi im lặng",
+       "Gói bị bỏ dọc đường: policy, firewall hoặc sai route."
+      ],
+      [
+       "SYN rồi RST",
+       "Tới nơi nhưng không ai nghe ở cổng đó."
+      ],
+      [
+       "SYN, SYN-ACK, rồi treo khi gửi nhiều",
+       "Hay do MTU."
+      ]
+     ]
+    },
+    {
+     "h": "Hai card mạng với Multus"
+    },
+    {
+     "p": "Multus đứng trước CNI chính và gắn thêm card. Khai card bằng `NetworkAttachmentDefinition`, xin card bằng annotation `k8s.v1.cni.cncf.io/networks` trên pod."
+    },
+    {
+     "p": "Card chính (`eth0`) vẫn lo Service và DNS. Card thêm (`net1`) đi thẳng ra mạng khác, **không qua Service và NetworkPolicy thường**."
+    },
+    {
+     "note": "tcpdump thiếu `-n` sẽ tra tên cho từng IP, vừa chậm vừa sinh thêm gói DNS làm rối kết quả."
+    }
+   ],
+   "labs": [
+    "ckne-lab-02",
+    "ckne-lab-03"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/cluster-administration/networking/",
+    "https://github.com/k8snetworkplumbingwg/multus-cni/blob/master/docs/quickstart.md"
+   ]
+  },
+  {
+   "id": "ckne-l03",
+   "domain": "service",
+   "title": "Service: từ tên tới pod",
+   "goal": "Biết chỗ nào hỏng khi gọi Service không được.",
+   "blocks": [
+    {
+     "flow": [
+      "Tên DNS",
+      "ClusterIP",
+      "EndpointSlice",
+      "Pod"
+     ]
+    },
+    {
+     "p": "Service không trả lời thì kiểm tra đúng thứ tự đó, từ phải sang trái cũng được."
+    },
+    {
+     "terms": [
+      [
+       "Không có endpoint",
+       "Selector không khớp nhãn pod, hoặc pod chưa Ready."
+      ],
+      [
+       "Có endpoint mà từ chối",
+       "`targetPort` sai."
+      ],
+      [
+       "Gọi IP được, gọi tên không",
+       "Lỗi DNS."
+      ]
+     ]
+    },
+    {
+     "code": "kubectl get endpointslices -l kubernetes.io/service-name=web\nkubectl get pods -l app=web -o wide"
+    },
+    {
+     "h": "Các loại cần nhớ"
+    },
+    {
+     "terms": [
+      [
+       "ClusterIP",
+       "Chỉ trong cụm."
+      ],
+      [
+       "NodePort, LoadBalancer",
+       "Từ ngoài vào."
+      ],
+      [
+       "Headless (`clusterIP: None`)",
+       "DNS trả về thẳng IP của từng pod. Dùng với StatefulSet."
+      ],
+      [
+       "ExternalName",
+       "Chỉ là bí danh DNS."
+      ]
+     ]
+    },
+    {
+     "p": "`externalTrafficPolicy: Local` giữ được **IP thật của client**, và chỉ đưa vào pod trên chính node đó. Node không có pod thì bỏ gói."
+    },
+    {
+     "p": "`internalTrafficPolicy: Local` thì cho traffic trong cụm. `publishNotReadyAddresses` đưa cả pod chưa Ready vào DNS."
+    },
+    {
+     "note": "`port` là cổng của Service, `targetPort` là cổng của container. `targetPort` có thể là tên cổng, và tên đó phải có trong pod."
+    }
+   ],
+   "labs": [
+    "ckne-lab-04",
+    "ckne-lab-06"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+   ]
+  },
+  {
+   "id": "ckne-l04",
+   "domain": "service",
+   "title": "CoreDNS",
+   "goal": "Chỉnh được DNS và tìm được lỗi DNS.",
+   "blocks": [
+    {
+     "p": "Tên đầy đủ của một Service là `web.shop.svc.cluster.local`. Pod dùng tên ngắn được nhờ dòng `search` trong `/etc/resolv.conf`."
+    },
+    {
+     "p": "`ndots:5` nghĩa là tên có dưới 5 dấu chấm thì thử ghép với `search` trước. Gọi `api.example.com` sẽ tốn thêm vài lần hỏi thừa. Thêm dấu chấm cuối `api.example.com.` hoặc giảm `ndots` trong `dnsConfig` để tránh."
+    },
+    {
+     "h": "Corefile"
+    },
+    {
+     "p": "Nằm trong ConfigMap `coredns` ở `kube-system`. Mỗi khối là một vùng tên."
+    },
+    {
+     "code": "corp.internal:53 {\n    errors\n    cache 30\n    forward . 10.0.0.53\n}\n.:53 {\n    errors\n    health\n    ready\n    kubernetes cluster.local in-addr.arpa ip6.arpa\n    hosts {\n        10.9.9.9 old-db.example.com\n        fallthrough\n    }\n    forward . /etc/resolv.conf\n    cache 30\n    loop\n    reload\n}"
+    },
+    {
+     "terms": [
+      [
+       "forward",
+       "Hỏi máy DNS khác."
+      ],
+      [
+       "hosts",
+       "Tự trả lời vài tên cố định."
+      ],
+      [
+       "rewrite",
+       "Đổi tên này thành tên kia trước khi tra."
+      ],
+      [
+       "log",
+       "Ghi lại mọi câu hỏi, bật khi đi tìm lỗi."
+      ]
+     ]
+    },
+    {
+     "code": "kubectl run t --rm -it --image=busybox:1.37 -- nslookup web.shop\nkubectl -n kube-system logs -l k8s-app=kube-dns"
+    },
+    {
+     "note": "Trong `hosts` quên `fallthrough` thì mọi tên không có trong danh sách bị trả NXDOMAIN."
+    },
+    {
+     "note": "NetworkPolicy chặn egress mà quên mở cổng 53 cả UDP lẫn TCP là lỗi DNS hay gặp nhất."
+    }
+   ],
+   "labs": [
+    "ckne-lab-05"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/",
+    "https://coredns.io/plugins/"
+   ]
+  },
+  {
+   "id": "ckne-l05",
+   "domain": "service",
+   "title": "Gateway API",
+   "goal": "Đưa HTTP vào cụm và chia theo path, header, tỷ lệ.",
+   "blocks": [
+    {
+     "p": "Gateway API thay cho Ingress. Nó chia việc theo người làm:"
+    },
+    {
+     "terms": [
+      [
+       "GatewayClass",
+       "Người cung cấp hạ tầng."
+      ],
+      [
+       "Gateway",
+       "Đội nền tảng mở cổng, gắn chứng chỉ."
+      ],
+      [
+       "HTTPRoute, GRPCRoute, TLSRoute",
+       "Đội app tự khai đường đi."
+      ]
+     ]
+    },
+    {
+     "code": "spec:\n  parentRefs: [{name: edge, namespace: infra}]\n  hostnames: [shop.example.com]\n  rules:\n  - matches:\n    - path: {type: PathPrefix, value: /api}\n      headers: [{name: x-beta, value: \"1\"}]\n    backendRefs: [{name: api-v2, port: 80}]\n  - matches: [{path: {type: PathPrefix, value: /api}}]\n    backendRefs: [{name: api-v1, port: 80}]"
+    },
+    {
+     "p": "Trong **một** mục của `matches`, mọi điều kiện phải đúng cùng lúc. Nhiều mục thì chỉ cần một mục đúng."
+    },
+    {
+     "p": "Có lỗi thì đọc `status` của Route: `Accepted` là Gateway nhận, `ResolvedRefs` là tìm thấy backend."
+    },
+    {
+     "p": "**ReferenceGrant** cho phép trỏ sang namespace khác. Nó nằm ở namespace **được trỏ tới**."
+    },
+    {
+     "note": "Route tạo xong mà không có traffic: xem `allowedRoutes` của Gateway. Mặc định chỉ nhận Route cùng namespace."
+    }
+   ],
+   "labs": [
+    "ckne-lab-07"
+   ],
+   "sources": [
+    "https://gateway-api.sigs.k8s.io/guides/http-routing/",
+    "https://gateway-api.sigs.k8s.io/api-types/referencegrant/"
+   ]
+  },
+  {
+   "id": "ckne-l06",
+   "domain": "traffic",
+   "title": "Nối cụm với mạng ngoài: BGP và egress",
+   "goal": "Cho mạng ngoài biết đường vào, và kiểm soát IP đi ra.",
+   "blocks": [
+    {
+     "h": "Vào: BGP"
+    },
+    {
+     "p": "Cụm chạy trên máy riêng không có cloud lo LoadBalancer. Node nói chuyện BGP với router: \"muốn tới IP này thì gửi cho tôi\"."
+    },
+    {
+     "flow": [
+      "CiliumLoadBalancerIPPool cấp IP",
+      "Service nhận IP",
+      "CiliumBGPAdvertisement báo ra",
+      "router học đường"
+     ]
+    },
+    {
+     "terms": [
+      [
+       "CiliumBGPClusterConfig",
+       "Node nào chạy BGP, số AS của mình, router là ai."
+      ],
+      [
+       "CiliumBGPPeerConfig",
+       "Cách nói chuyện với router: thời gian, mật khẩu, loại địa chỉ."
+      ],
+      [
+       "CiliumBGPAdvertisement",
+       "Báo ra những gì: IP pod hay IP Service, chọn bằng nhãn."
+      ]
+     ]
+    },
+    {
+     "code": "cilium bgp peers\ncilium bgp routes advertised ipv4 unicast"
+    },
+    {
+     "h": "Ra: egress gateway"
+    },
+    {
+     "p": "Mặc định gói ra ngoài mang IP của node đang chạy pod, mỗi lúc một khác. `CiliumEgressGatewayPolicy` cho gói đi qua **một node cố định** với một IP cố định, để bên ngoài mở firewall."
+    },
+    {
+     "p": "Chọn pod bằng `selectors`, nơi đến bằng `destinationCIDRs`, node ra bằng `egressGateway.nodeSelector`."
+    },
+    {
+     "note": "Phiên BGP `established` mà router không có đường: thường do nhãn của Advertisement không khớp với PeerConfig, hoặc không chọn trúng Service."
+    },
+    {
+     "note": "Đừng để `destinationCIDRs: 0.0.0.0/0` mà quên trừ mạng nội bộ bằng `excludedCIDRs`."
+    }
+   ],
+   "labs": [
+    "ckne-lab-09",
+    "ckne-lab-10"
+   ],
+   "sources": [
+    "https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/",
+    "https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/"
+   ]
+  },
+  {
+   "id": "ckne-l07",
+   "domain": "traffic",
+   "title": "Nhiều cụm và traffic cho LLM",
+   "goal": "Dùng chung Service giữa hai cụm, và chọn đúng pod chạy model.",
+   "blocks": [
+    {
+     "h": "Cluster Mesh"
+    },
+    {
+     "p": "Hai cụm Cilium nối với nhau thì pod gọi nhau trực tiếp và dùng chung được Service. Điều kiện: tên cụm và `cluster.id` khác nhau, dải IP pod không trùng, chung CA."
+    },
+    {
+     "code": "cilium clustermesh enable --service-type NodePort\ncilium clustermesh connect --destination-context kind-west\ncilium clustermesh status --wait"
+    },
+    {
+     "p": "Service cùng tên, cùng namespace ở hai cụm, gắn `service.cilium.io/global: \"true\"` thì gộp làm một. Thêm `service.cilium.io/affinity: local` để ưu tiên pod trong cụm mình."
+    },
+    {
+     "h": "Traffic tới model AI"
+    },
+    {
+     "p": "Chia đều kiểu thường không hợp với LLM: request dài ngắn rất khác nhau, và pod nào còn nhớ đoạn đầu của câu hỏi thì trả lời nhanh hơn."
+    },
+    {
+     "terms": [
+      [
+       "InferencePool",
+       "Nhóm pod cùng chạy một model."
+      ],
+      [
+       "Endpoint Picker",
+       "Chương trình chọn pod, dựa vào hàng đợi, bộ nhớ đệm (KV cache), LoRA."
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "Client",
+      "Gateway",
+      "hỏi Endpoint Picker",
+      "pod phù hợp nhất"
+     ]
+    },
+    {
+     "p": "HTTPRoute trỏ `backendRefs` tới InferencePool thay vì Service. Nhớ đặt `timeouts` dài, vì model trả lời lâu."
+    },
+    {
+     "note": "InferencePool và HTTPRoute khác `group`. Quên ghi `group: inference.networking.k8s.io` trong backendRefs thì `ResolvedRefs` báo sai."
+    }
+   ],
+   "labs": [
+    "ckne-lab-08",
+    "ckne-lab-11"
+   ],
+   "sources": [
+    "https://docs.cilium.io/en/stable/network/clustermesh/services/",
+    "https://gateway-api-inference-extension.sigs.k8s.io/"
+   ]
+  },
+  {
+   "id": "ckne-l08",
+   "domain": "security",
+   "title": "NetworkPolicy và policy của Cilium",
+   "goal": "Chặn hết rồi mở đúng chỗ, tới mức HTTP và tên miền.",
+   "blocks": [
+    {
+     "p": "Pod chưa bị policy nào chọn thì nhận và gửi thoải mái. Có một policy chọn nó là chuyển sang **chỉ cho những gì được ghi**, theo từng chiều."
+    },
+    {
+     "code": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: default-deny, namespace: shop}\nspec:\n  podSelector: {}\n  policyTypes: [Ingress, Egress]"
+    },
+    {
+     "p": "Nhiều policy thì cộng lại, không có luật \"cấm\". Hai đầu đều phải cho: egress ở bên gửi **và** ingress ở bên nhận."
+    },
+    {
+     "code": "from:\n- namespaceSelector: {matchLabels: {team: a}}\n  podSelector: {matchLabels: {app: web}}"
+    },
+    {
+     "p": "Viết như trên (một dấu `-`) là \"pod web TRONG namespace team a\". Tách thành hai dấu `-` là \"mọi pod của team a HOẶC pod web ở đây\"."
+    },
+    {
+     "h": "CiliumNetworkPolicy"
+    },
+    {
+     "terms": [
+      [
+       "toPorts.rules.http",
+       "Cho theo method và path. Bị chặn thì nhận 403."
+      ],
+      [
+       "toFQDNs",
+       "Cho ra theo tên miền. Phải kèm luật DNS có `rules.dns` để Cilium học được IP."
+      ],
+      [
+       "toEntities",
+       "Nhóm có sẵn: `world`, `cluster`, `kube-apiserver`, `host`."
+      ],
+      [
+       "ingressDeny, egressDeny",
+       "Luật cấm thật sự, thắng luật cho."
+      ]
+     ]
+    },
+    {
+     "note": "Chặn L3, L4 thì client bị treo tới khi hết giờ. Chặn L7 thì nhận 403 ngay. Nhìn vậy là biết lớp nào chặn."
+    }
+   ],
+   "labs": [
+    "ckne-lab-12",
+    "ckne-lab-13"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+    "https://docs.cilium.io/en/stable/security/policy/language/"
+   ]
+  },
+  {
+   "id": "ckne-l09",
+   "domain": "security",
+   "title": "Mã hóa và danh tính",
+   "goal": "Chọn đúng lớp mã hóa: giữa node, giữa pod, ở cổng vào.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "Giữa các node",
+       "WireGuard hoặc IPsec của CNI. Mã hóa mọi gói đi qua mạng, app không biết gì."
+      ],
+      [
+       "Giữa các pod",
+       "mTLS của service mesh. Biết thêm **ai đang gọi**, và xét được quyền."
+      ],
+      [
+       "Ở cổng vào",
+       "TLS với chứng chỉ của tên miền."
+      ]
+     ]
+    },
+    {
+     "h": "WireGuard trong Cilium"
+    },
+    {
+     "code": "cilium config view | grep -i wireguard\nkubectl -n kube-system exec ds/cilium -- cilium-dbg encrypt status"
+    },
+    {
+     "p": "Bật `encryption.enabled=true` và `encryption.type=wireguard`, rồi restart agent. Kiểm tra bằng tcpdump trên card `cilium_wg0`."
+    },
+    {
+     "p": "Hai pod cùng node thì không mã hóa, vì gói không ra khỏi máy."
+    },
+    {
+     "h": "Chứng chỉ tự động với cert-manager"
+    },
+    {
+     "flow": [
+      "Gateway có annotation",
+      "cert-manager tạo Certificate",
+      "Issuer ký",
+      "Secret",
+      "Gateway dùng"
+     ]
+    },
+    {
+     "p": "Annotation là `cert-manager.io/cluster-issuer`. Listener phải có `hostname` và `certificateRefs`. Kẹt thì xem lần lượt Certificate, CertificateRequest, Order."
+    },
+    {
+     "h": "Danh tính của pod"
+    },
+    {
+     "p": "Danh tính dựa trên ServiceAccount, không dựa trên IP. mTLS `STRICT` để chắc ai gọi, rồi AuthorizationPolicy để nói ai được gọi gì."
+    },
+    {
+     "note": "Mã hóa không phải là phân quyền. Bật WireGuard hay mTLS xong, mọi pod vẫn gọi được nhau cho tới khi có policy."
+    }
+   ],
+   "labs": [
+    "ckne-lab-14",
+    "ckne-lab-15",
+    "ckne-lab-16"
+   ],
+   "sources": [
+    "https://docs.cilium.io/en/stable/security/network/encryption-wireguard/",
+    "https://cert-manager.io/docs/usage/gateway/"
+   ]
+  },
+  {
+   "id": "ckne-l10",
+   "domain": "observability",
+   "title": "Metrics, Hubble và trace",
+   "goal": "Chọn đúng công cụ cho đúng câu hỏi.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "\"Có vấn đề không, từ lúc nào?\"",
+       "Metrics: Prometheus."
+      ],
+      [
+       "\"Gói này bị ai chặn?\"",
+       "Flow: Hubble."
+      ],
+      [
+       "\"Chậm ở service nào?\"",
+       "Trace: Jaeger."
+      ]
+     ]
+    },
+    {
+     "h": "Metrics"
+    },
+    {
+     "p": "Metric của Istio là `istio_requests_total` và `istio_request_duration_milliseconds`. Của Cilium: `cilium_drop_count_total`, `hubble_drop_total`. Của CoreDNS: `coredns_dns_responses_total`."
+    },
+    {
+     "code": "sum by (destination_service_name) (rate(istio_requests_total{response_code=~\"5..\"}[1m]))\n/ sum by (destination_service_name) (rate(istio_requests_total[1m]))"
+    },
+    {
+     "h": "Hubble"
+    },
+    {
+     "code": "cilium hubble port-forward &\nhubble observe -n shop --verdict DROPPED\nhubble observe --to-pod shop/api --protocol http --last 50"
+    },
+    {
+     "p": "Cột cuối nói lý do: `Policy denied` là do policy. Muốn thấy HTTP thì phải có policy L7 cho traffic đi qua proxy."
+    },
+    {
+     "h": "Trace"
+    },
+    {
+     "p": "Một trace gồm nhiều **span**. Trừ thời gian của các span con ra, span nào còn dài là chỗ chậm."
+    },
+    {
+     "p": "Bật ở Istio bằng `Telemetry` với `randomSamplingPercentage`. App phải chuyển tiếp header `traceparent`."
+    },
+    {
+     "note": "Lấy mẫu mặc định rất thấp (1%). Vào lab gọi năm lần mà không thấy trace nào thì tăng tỷ lệ lên 100."
+    }
+   ],
+   "labs": [
+    "ckne-lab-17",
+    "ckne-lab-18",
+    "ckne-lab-19"
+   ],
+   "sources": [
+    "https://docs.cilium.io/en/stable/observability/hubble/",
+    "https://istio.io/latest/docs/tasks/observability/distributed-tracing/"
+   ]
+  }
+ ]
+}

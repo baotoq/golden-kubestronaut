@@ -1,0 +1,640 @@
+{
+ "cert": "LFCS",
+ "lessons": [
+  {
+   "id": "lfcs-l01",
+   "domain": "operations",
+   "title": "systemd, kernel và hẹn giờ",
+   "goal": "Tự viết service, sửa service hỏng, hẹn việc chạy.",
+   "blocks": [
+    {
+     "p": "LFCS chấm **kết quả còn lại sau khi reboot**. Làm gì cũng tự hỏi: khởi động lại máy thì còn không?"
+    },
+    {
+     "h": "Tham số kernel"
+    },
+    {
+     "p": "`sysctl -w` có tác dụng ngay nhưng mất khi reboot. File trong `/etc/sysctl.d/` thì ngược lại, phải nạp bằng `sysctl --system`. Làm cả hai."
+    },
+    {
+     "h": "Một service"
+    },
+    {
+     "code": "[Unit]\nDescription=My app\nAfter=network.target\n\n[Service]\nUser=app\nExecStart=/usr/local/bin/app\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target"
+    },
+    {
+     "flow": [
+      "Viết file",
+      "systemctl daemon-reload",
+      "systemctl enable --now app",
+      "systemctl status app"
+     ]
+    },
+    {
+     "p": "Hỏng thì đọc `journalctl -u app -n 30 --no-pager`. Mã `203/EXEC` là không chạy được file, `217/USER` là user không tồn tại, `200/CHDIR` là thiếu thư mục làm việc."
+    },
+    {
+     "p": "Sửa service có sẵn của hệ thống bằng `systemctl edit app`, nó tạo file bổ sung riêng, nâng cấp không bị đè."
+    },
+    {
+     "h": "Hẹn giờ"
+    },
+    {
+     "terms": [
+      [
+       "cron",
+       "`phút giờ ngày tháng thứ lệnh`. Mỗi người một bảng: `crontab -e -u alice`."
+      ],
+      [
+       "systemd timer",
+       "File `.timer` cùng tên với `.service`. Có log, có làm bù (`Persistent=true`)."
+      ],
+      [
+       "at",
+       "Chạy một lần: `echo lệnh | at now + 2 hours`."
+      ]
+     ]
+    },
+    {
+     "p": "Thử lịch trước: `systemd-analyze calendar \"Mon *-*-* 02:30\"`."
+    },
+    {
+     "note": "Bật timer thì `systemctl enable --now backup.timer`, không phải `backup.service`."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-01",
+    "lfcs-lab-02",
+    "lfcs-lab-03"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man5/systemd.service.5.html",
+    "https://man7.org/linux/man-pages/man5/systemd.timer.5.html"
+   ]
+  },
+  {
+   "id": "lfcs-l02",
+   "domain": "operations",
+   "title": "Gói phần mềm và cứu máy",
+   "goal": "Quản lý gói ở cả hai họ Linux, và sửa máy không boot.",
+   "blocks": [
+    {
+     "p": "Đề có thể cho máy Ubuntu hoặc máy họ Red Hat. Nhớ theo cặp:"
+    },
+    {
+     "terms": [
+      [
+       "Cài, gỡ",
+       "`apt install`, `apt remove` · `dnf install`, `dnf remove`"
+      ],
+      [
+       "File này của gói nào",
+       "`dpkg -S /usr/bin/ss` · `rpm -qf /usr/bin/ss`"
+      ],
+      [
+       "Gói có những file gì",
+       "`dpkg -L tên` · `rpm -ql tên`"
+      ],
+      [
+       "File nào bị sửa",
+       "`dpkg -V tên` · `rpm -V tên`"
+      ],
+      [
+       "Lệnh này nằm ở gói nào (chưa cài)",
+       "`apt-file search` · `dnf provides`"
+      ],
+      [
+       "Giữ nguyên phiên bản",
+       "`apt-mark hold` · `dnf versionlock`"
+      ]
+     ]
+    },
+    {
+     "h": "Filesystem hỏng"
+    },
+    {
+     "code": "umount /dev/vdb\ne2fsck -f /dev/vdb\nxfs_repair /dev/vdc"
+    },
+    {
+     "p": "Superblock chính hỏng thì dùng bản sao: `mke2fs -n /dev/vdb` in ra vị trí các bản sao (chữ `-n` là chỉ in, không ghi), rồi `e2fsck -b 32768 /dev/vdb`."
+    },
+    {
+     "h": "fstab sai làm máy không lên"
+    },
+    {
+     "p": "Máy vào emergency mode. Đăng nhập root, `mount -o remount,rw /`, sửa `/etc/fstab`, reboot."
+    },
+    {
+     "p": "Tránh từ đầu: sửa xong luôn chạy `findmnt --verify` và `mount -a`. Ổ không quan trọng thì thêm `nofail`."
+    },
+    {
+     "note": "Quên chữ `-n` trong `mke2fs -n` là xóa sạch ổ đĩa."
+    },
+    {
+     "note": "Chạy `fsck` trên ổ đang mount có thể làm hỏng dữ liệu."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-04",
+    "lfcs-lab-05"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man8/e2fsck.8.html",
+    "https://man7.org/linux/man-pages/man5/fstab.5.html"
+   ]
+  },
+  {
+   "id": "lfcs-l03",
+   "domain": "operations",
+   "title": "Máy ảo, container, SELinux",
+   "goal": "Ba thứ hay bị bỏ quên khi ôn.",
+   "blocks": [
+    {
+     "h": "Máy ảo với virsh"
+    },
+    {
+     "code": "virsh list --all\nvirsh define vm.xml\nvirsh start web01\nvirsh autostart web01\nvirsh setmem web01 512M --config"
+    },
+    {
+     "p": "`destroy` chỉ là rút điện. `undefine` mới là xóa cấu hình. Thêm `--config` để thay đổi còn sau khi tắt mở."
+    },
+    {
+     "h": "Container với Podman"
+    },
+    {
+     "p": "Lệnh giống Docker, nhưng không có daemon. Muốn tự chạy khi boot thì viết file `.container` trong `/etc/containers/systemd/` (Quadlet), rồi `daemon-reload` và `start`."
+    },
+    {
+     "h": "SELinux"
+    },
+    {
+     "p": "Mỗi file, tiến trình, cổng có một **nhãn**. Quyền file đúng mà vẫn bị từ chối thì nghĩ tới SELinux."
+    },
+    {
+     "terms": [
+      [
+       "Xem",
+       "`getenforce`, `ls -Z`, `ps -Z`"
+      ],
+      [
+       "Xem ai bị chặn",
+       "`ausearch -m AVC -ts recent`"
+      ],
+      [
+       "Nhãn cho thư mục",
+       "`semanage fcontext -a -t httpd_sys_content_t '/web(/.*)?'` rồi `restorecon -Rv /web`"
+      ],
+      [
+       "Cho phép cổng",
+       "`semanage port -a -t http_port_t -p tcp 8765`"
+      ],
+      [
+       "Công tắc có sẵn",
+       "`getsebool -a`, `setsebool -P tên on`"
+      ]
+     ]
+    },
+    {
+     "note": "`chcon` và `setsebool` thiếu `-P` đều không bền. `setenforce 0` không phải lời giải."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-06",
+    "lfcs-lab-07",
+    "lfcs-lab-08"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man8/semanage-fcontext.8.html",
+    "https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html"
+   ]
+  },
+  {
+   "id": "lfcs-l04",
+   "domain": "networking",
+   "title": "Địa chỉ, đường đi, SSH, giờ",
+   "goal": "Cấu hình mạng còn nguyên sau reboot.",
+   "blocks": [
+    {
+     "p": "Xem trước, sửa sau:"
+    },
+    {
+     "code": "ip -br addr\nip route\nip route get 10.77.0.1\nss -tlnp\nresolvectl status"
+    },
+    {
+     "terms": [
+      [
+       "Ubuntu",
+       "Viết file trong `/etc/netplan/`, rồi `netplan try` hoặc `netplan apply`."
+      ],
+      [
+       "Họ Red Hat",
+       "`nmcli con mod eth1 ipv4.method manual ipv4.addresses 10.0.0.5/24 +ipv4.routes \"10.77.0.0/24 10.0.0.1\"`, rồi `nmcli con up eth1`."
+      ]
+     ]
+    },
+    {
+     "p": "Tên máy: `hostnamectl set-hostname srv1`. Tên cố định: `/etc/hosts`."
+    },
+    {
+     "h": "SSH"
+    },
+    {
+     "p": "Đặt cấu hình server trong `/etc/ssh/sshd_config.d/`. Kiểm tra bằng `sshd -t`, xem giá trị thật bằng `sshd -T`, rồi reload."
+    },
+    {
+     "p": "Khối `Match User ...` áp riêng cho một người, và phải nằm **cuối file**, vì mọi dòng sau nó đều thuộc về nó."
+    },
+    {
+     "p": "Phía client: `~/.ssh/config` với `Host`, `HostName`, `User`, `IdentityFile`."
+    },
+    {
+     "h": "Đồng bộ giờ"
+    },
+    {
+     "p": "`chronyc sources` có dấu `^*` là đang đồng bộ. Múi giờ: `timedatectl set-timezone Asia/Ho_Chi_Minh`."
+    },
+    {
+     "note": "Đổi SSH hay firewall từ xa: giữ phiên cũ mở, thử đăng nhập ở phiên mới rồi mới thoát."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-09",
+    "lfcs-lab-10",
+    "lfcs-lab-14"
+   ],
+   "sources": [
+    "https://netplan.readthedocs.io/en/stable/netplan-yaml/",
+    "https://man7.org/linux/man-pages/man5/sshd_config.5.html"
+   ]
+  },
+  {
+   "id": "lfcs-l05",
+   "domain": "networking",
+   "title": "Firewall, NAT, bond, bridge, proxy",
+   "goal": "Biến một máy Linux thành router và load balancer.",
+   "blocks": [
+    {
+     "h": "nftables"
+    },
+    {
+     "flow": [
+      "prerouting (đổi đích)",
+      "input hoặc forward (lọc)",
+      "postrouting (đổi nguồn)"
+     ]
+    },
+    {
+     "terms": [
+      [
+       "Chặn, cho",
+       "Chain `input` với `policy drop`, rồi mở từng cổng."
+      ],
+      [
+       "Chuyển cổng",
+       "`redirect` hoặc `dnat` ở prerouting."
+      ],
+      [
+       "Cho mạng trong ra ngoài",
+       "`masquerade` ở postrouting, cộng thêm `net.ipv4.ip_forward=1`."
+      ]
+     ]
+    },
+    {
+     "p": "Luật đầu tiên luôn là `ct state established,related accept`. Thiếu nó thì gói trả lời bị chặn."
+    },
+    {
+     "p": "Lưu vào `/etc/nftables.conf` và `systemctl enable nftables`. Họ Red Hat hay dùng `firewall-cmd --permanent ...` rồi `firewall-cmd --reload`. Ubuntu có `ufw`."
+    },
+    {
+     "h": "Bond và bridge"
+    },
+    {
+     "terms": [
+      [
+       "bond",
+       "Gộp nhiều card thành một. `active-backup` để dự phòng, `802.3ad` để cộng tốc độ (switch phải hỗ trợ)."
+      ],
+      [
+       "bridge",
+       "Một cái switch ảo, nối card thật với máy ảo hay container."
+      ]
+     ]
+    },
+    {
+     "p": "IP đặt ở lớp trên cùng, các card bên dưới không có IP. Xem bằng `cat /proc/net/bonding/bond0` và `bridge link`."
+    },
+    {
+     "h": "Reverse proxy"
+    },
+    {
+     "p": "nginx: `proxy_pass` tới app, `upstream` để chia cho nhiều app. HAProxy: `backend` với `server ... check`."
+    },
+    {
+     "p": "Sửa xong kiểm tra cú pháp trước: `nginx -t`, `haproxy -c -f /etc/haproxy/haproxy.cfg`."
+    },
+    {
+     "note": "`policy drop` mà quên mở cổng 22 thì tự khóa mình ra ngoài."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-11",
+    "lfcs-lab-12",
+    "lfcs-lab-13"
+   ],
+   "sources": [
+    "https://wiki.nftables.org/wiki-nftables/index.php/Main_Page",
+    "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
+   ]
+  },
+  {
+   "id": "lfcs-l06",
+   "domain": "storage",
+   "title": "LVM, filesystem, swap",
+   "goal": "Chia đĩa và nới rộng khi đang chạy.",
+   "blocks": [
+    {
+     "flow": [
+      "Đĩa",
+      "PV",
+      "VG",
+      "LV",
+      "Filesystem",
+      "Mount"
+     ]
+    },
+    {
+     "terms": [
+      [
+       "PV",
+       "Đĩa hoặc phân vùng giao cho LVM. `pvcreate`"
+      ],
+      [
+       "VG",
+       "Gộp nhiều PV thành một kho chung. `vgcreate`, `vgextend`"
+      ],
+      [
+       "LV",
+       "Khúc cắt ra để dùng. `lvcreate`, `lvextend`"
+      ]
+     ]
+    },
+    {
+     "code": "vgcreate data /dev/vdb /dev/vdc\nlvcreate -L 1G -n app data\nmkfs.xfs /dev/data/app\nlvextend -r -L +500M /dev/data/app\nlvcreate -s -L 200M -n snap /dev/data/app"
+    },
+    {
+     "p": "`-r` nới luôn filesystem. `-L +500M` là **thêm** 500M, `-L 500M` là **thành** 500M. `-l 100%FREE` là lấy hết chỗ còn lại."
+    },
+    {
+     "p": "Quên `-r` thì tự nới: `resize2fs /dev/data/app` cho ext4, `xfs_growfs /srv/app` cho xfs."
+    },
+    {
+     "h": "fstab"
+    },
+    {
+     "code": "UUID=... /srv/app xfs defaults,noatime 0 0\nUUID=... none swap sw,pri=10 0 0"
+    },
+    {
+     "p": "Lấy UUID bằng `blkid`. Swap từ file: `dd`, `chmod 600`, `mkswap`, `swapon`."
+    },
+    {
+     "note": "xfs không thu nhỏ được. ext4 muốn thu nhỏ phải umount, `e2fsck -f`, `resize2fs` trước rồi mới `lvreduce`."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-15",
+    "lfcs-lab-16"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man8/lvm.8.html",
+    "https://man7.org/linux/man-pages/man8/lvextend.8.html"
+   ]
+  },
+  {
+   "id": "lfcs-l07",
+   "domain": "storage",
+   "title": "Ổ đĩa qua mạng và đĩa đầy",
+   "goal": "Mount từ máy khác, và tìm thứ đang chiếm chỗ.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "NFS",
+       "Chia sẻ **thư mục**. Nhiều máy dùng chung được."
+      ],
+      [
+       "iSCSI, NBD",
+       "Chia sẻ **ổ đĩa thô**. Máy khách tự tạo filesystem, chỉ một máy ghi."
+      ]
+     ]
+    },
+    {
+     "code": "showmount -e 192.168.50.20\nmount -t nfs 192.168.50.20:/exports/docs /docs"
+    },
+    {
+     "p": "Trong fstab thêm `_netdev` để đợi có mạng. Phía server: `/etc/exports`, rồi `exportfs -ra`."
+    },
+    {
+     "p": "**autofs** chỉ mount khi có người mở thư mục: `/etc/auto.master.d/*.autofs` nói thư mục nào, file map nói mount từ đâu. Dấu `*` và `&` lo cho thư mục home của mọi người."
+    },
+    {
+     "h": "Đĩa đầy"
+    },
+    {
+     "code": "df -h; df -i\ndu -xh --max-depth=1 / | sort -h\nfind / -xdev -type f -size +100M\nlsof +L1"
+    },
+    {
+     "flow": [
+      "df nói đầy",
+      "du tìm thư mục lớn",
+      "không thấy? xem lsof +L1",
+      "restart tiến trình đang giữ"
+     ]
+    },
+    {
+     "p": "Còn chỗ mà vẫn báo đầy thì xem `df -i`: hết inode vì quá nhiều file nhỏ."
+    },
+    {
+     "p": "Đĩa bận: `iostat -xz 2` xem đĩa nào, `pidstat -d 2` hoặc `iotop` xem tiến trình nào."
+    },
+    {
+     "note": "Xóa file log mà tiến trình còn mở thì không được trả chỗ. Muốn làm trống file đang mở: `truncate -s 0 file`."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-17",
+    "lfcs-lab-18"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man5/nfs.5.html",
+    "https://man7.org/linux/man-pages/man8/lsof.8.html"
+   ]
+  },
+  {
+   "id": "lfcs-l08",
+   "domain": "essential",
+   "title": "Git, chứng chỉ, máy chậm",
+   "goal": "Ba nhóm việc nhỏ dễ lấy điểm.",
+   "blocks": [
+    {
+     "h": "Git"
+    },
+    {
+     "terms": [
+      [
+       "`git revert <commit>`",
+       "Tạo commit ngược lại. An toàn với nhánh chung."
+      ],
+      [
+       "`git reset --hard`",
+       "Bỏ hẳn, viết lại lịch sử. Chỉ dùng trên nhánh riêng."
+      ],
+      [
+       "`git rm --cached file`",
+       "Thôi theo dõi nhưng vẫn giữ file."
+      ],
+      [
+       "`git stash`",
+       "Cất tạm việc đang làm."
+      ]
+     ]
+    },
+    {
+     "p": "Xung đột: mở file, sửa chỗ có `<<<<<<<`, `git add`, `git commit`."
+    },
+    {
+     "h": "openssl"
+    },
+    {
+     "code": "openssl x509 -in web.crt -noout -subject -issuer -dates -ext subjectAltName\nopenssl req -newkey rsa:2048 -nodes -keyout web.key -out web.csr -subj /CN=web.lab.local\nopenssl verify -CAfile ca.crt web.crt\nopenssl s_client -connect web:443 -servername web.lab.local"
+    },
+    {
+     "flow": [
+      "Tạo khóa",
+      "CSR (đơn xin)",
+      "CA ký",
+      "chứng chỉ"
+     ]
+    },
+    {
+     "h": "Máy chậm"
+    },
+    {
+     "terms": [
+      [
+       "`uptime`",
+       "Load cao hơn số CPU là quá tải."
+      ],
+      [
+       "`top`, `ps --sort=-pcpu`",
+       "Ai dùng CPU, bộ nhớ."
+      ],
+      [
+       "`vmstat 1`",
+       "Cột `wa` cao là đợi đĩa. Cột `si`, `so` khác 0 là đang thiếu bộ nhớ."
+      ],
+      [
+       "`journalctl -k | grep -i oom`",
+       "Có bị giết vì hết bộ nhớ không."
+      ]
+     ]
+    },
+    {
+     "p": "Giới hạn một service: `systemctl set-property app CPUQuota=20% MemoryMax=200M`."
+    },
+    {
+     "note": "Lệnh nào quên thì `man -k từ-khóa` để tìm. Trong phòng thi được dùng man page."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-19",
+    "lfcs-lab-20",
+    "lfcs-lab-21"
+   ],
+   "sources": [
+    "https://git-scm.com/docs/git-revert",
+    "https://docs.openssl.org/master/man1/openssl-x509/"
+   ]
+  },
+  {
+   "id": "lfcs-l09",
+   "domain": "users",
+   "title": "User, quyền và LDAP",
+   "goal": "Tạo người dùng đúng yêu cầu, chia sẻ thư mục, dùng tài khoản chung.",
+   "blocks": [
+    {
+     "code": "groupadd -g 3000 dev\nuseradd -m -u 3001 -g dev -G adm -s /bin/bash minh\nusermod -aG docker minh\nchage -M 60 -W 10 minh\npasswd -l minh"
+    },
+    {
+     "terms": [
+      [
+       "/etc/skel",
+       "Được chép vào home khi tạo user mới."
+      ],
+      [
+       "/etc/profile.d/*.sh",
+       "Biến môi trường cho mọi người khi đăng nhập."
+      ],
+      [
+       "/etc/security/limits.d/",
+       "Giới hạn số file, số tiến trình."
+      ],
+      [
+       "/etc/sudoers.d/",
+       "Quyền sudo. Kiểm tra bằng `visudo -cf file`."
+      ]
+     ]
+    },
+    {
+     "h": "Quyền đặc biệt"
+    },
+    {
+     "terms": [
+      [
+       "setgid (2) trên thư mục",
+       "File mới thuộc nhóm của thư mục."
+      ],
+      [
+       "sticky (1)",
+       "Chỉ chủ mới xóa được file của mình, như `/tmp`."
+      ],
+      [
+       "setuid (4)",
+       "Chạy với quyền của chủ file."
+      ]
+     ]
+    },
+    {
+     "p": "ACL khi ba nhóm quyền thường không đủ: `setfacl -m u:nam:r file`, xem bằng `getfacl`. Thêm `-d` trên thư mục để file sau này cũng được."
+    },
+    {
+     "h": "Tài khoản từ LDAP"
+    },
+    {
+     "flow": [
+      "/etc/nsswitch.conf hỏi SSSD",
+      "SSSD hỏi LDAP",
+      "PAM kiểm tra mật khẩu"
+     ]
+    },
+    {
+     "p": "Cấu hình ở `/etc/sssd/sssd.conf`, quyền phải là 600. Kiểm tra bằng `getent passwd huong`. Muốn tự tạo thư mục home: `pam-auth-update --enable mkhomedir`, hoặc `authselect` ở họ Red Hat."
+    },
+    {
+     "note": "`usermod -G` thiếu chữ `a` là xóa user khỏi mọi nhóm phụ khác."
+    },
+    {
+     "note": "Sửa SSSD mà vẫn thấy kết quả cũ thì xóa bộ nhớ đệm: `sss_cache -E`."
+    }
+   ],
+   "labs": [
+    "lfcs-lab-22",
+    "lfcs-lab-23",
+    "lfcs-lab-24"
+   ],
+   "sources": [
+    "https://man7.org/linux/man-pages/man8/useradd.8.html",
+    "https://man7.org/linux/man-pages/man5/acl.5.html"
+   ]
+  }
+ ]
+}

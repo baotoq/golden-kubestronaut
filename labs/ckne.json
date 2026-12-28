@@ -1,0 +1,214 @@
+{
+ "cert": "CKNE",
+ "labs": [
+  {
+   "id": "ckne-lab-01",
+   "domain": "core",
+   "minutes": 10,
+   "title": "Cài CNI cho cụm mới, thay kube-proxy",
+   "doc": "https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/",
+   "task": "kubectl now points to the new cluster cni. It has no CNI plugin and no kube-proxy, so its nodes are NotReady.\nThe Helm repository cilium is configured. The API server is at cni-control-plane, port 6443.\n\nInstall Cilium 1.20.6 with Helm (release cilium, namespace kube-system):\n1. Cilium replaces kube-proxy.\n2. Pods get addresses from 10.50.0.0/16, and every node gets a /25 block.\n3. One replica of the operator.\n\nAt the end both nodes are Ready, and the Service web in the namespace demo answers from the pod client.",
+   "hint": "Xem tên giá trị: `helm show values cilium/cilium --version 1.20.6 | less`, tìm `kubeProxyReplacement`, `k8sServiceHost`, `clusterPoolIPv4`.",
+   "why": "Không có kube-proxy thì ClusterIP của API server chưa chạy, nên phải chỉ thẳng `k8sServiceHost` và `k8sServicePort`. Thiếu hai giá trị này Cilium không khởi động được.\nCilium mặc định tự chia CIDR cho node (IPAM cluster-pool), không dùng podCIDR của Kubernetes. Kích thước khối đặt bằng `clusterPoolIPv4MaskSize`.",
+   "solution": "helm install cilium cilium/cilium --version 1.20.6 -n kube-system \\\n  --set kubeProxyReplacement=true \\\n  --set k8sServiceHost=cni-control-plane --set k8sServicePort=6443 \\\n  --set ipam.operator.clusterPoolIPv4PodCIDRList='{10.50.0.0/16}' \\\n  --set ipam.operator.clusterPoolIPv4MaskSize=25 \\\n  --set operator.replicas=1\nkubectl -n kube-system rollout status daemonset cilium --timeout=5m\nkubectl wait --for=condition=Ready node --all --timeout=2m\nkubectl -n demo rollout status deployment web client --timeout=3m"
+  },
+  {
+   "id": "ckne-lab-02",
+   "domain": "core",
+   "minutes": 10,
+   "title": "Đọc IPAM, tìm chủ của IP, bắt gói",
+   "doc": "https://docs.cilium.io/en/stable/network/concepts/ipam/cluster-pool/",
+   "task": "1. Write the pod CIDR that Cilium gave to each node into /work/cidrs.txt, one line per node: <node> <cidr>\n2. The file /work/ip.txt has a pod IP. Write <namespace>/<pod> of its owner into /work/owner.txt\n3. The pod client in the namespace net calls the Service api every second, but some calls go to a wrong port. Capture traffic in the network namespace of the pod client and write the wrong TCP destination port into /work/port.txt",
+   "hint": "CIDR nằm trong object `ciliumnode`, không phải trong `node.spec.podCIDR`.\nPod client có sẵn tcpdump. Lọc gói mở kết nối: `tcpdump -nn -i eth0 'tcp[tcpflags] & tcp-syn != 0'`",
+   "why": "Cilium tự quản IP (cluster-pool) nên `spec.podCIDR` của node có thể khác với dải pod dùng thật. Luôn xem CiliumNode.\nGói SYN lặp lại mà không có SYN-ACK nghĩa là không ai trả lời. Pod không có tcpdump thì gắn thêm: `kubectl debug -it <pod> --image=nicolaka/netshoot --target=<container>`.",
+   "solution": "kubectl get ciliumnode -o jsonpath='{range .items[*]}{.metadata.name} {.spec.ipam.podCIDRs[0]}{\"\\n\"}{end}' > /work/cidrs.txt\nkubectl get pods -A -o wide | grep -w \"$(cat /work/ip.txt)\" | awk '{print $1\"/\"$2}' > /work/owner.txt\nkubectl -n net exec deploy/client -- timeout 6 tcpdump -nn -i eth0 'tcp[tcpflags] & tcp-syn != 0' || true\necho 8181 > /work/port.txt"
+  },
+  {
+   "id": "ckne-lab-03",
+   "domain": "core",
+   "minutes": 10,
+   "title": "Pod có hai card mạng với Multus",
+   "doc": "https://github.com/k8snetworkplumbingwg/multus-cni/blob/master/docs/quickstart.md",
+   "task": "Multus is installed. The CNI plugins bridge, macvlan and static are on every node.\nIn the namespace dual:\n\n1. Create the NetworkAttachmentDefinition storage: CNI type macvlan, master eth0, mode bridge, addresses with the static IPAM plugin (the address comes from the pod).\n2. Create the pods left (192.168.77.10/24) and right (192.168.77.11/24), image nicolaka/netshoot:v0.17, command sleep infinity. Each has a second interface named net-storage on the network storage.\n3. The first interface must stay the normal cluster network.\n4. left can ping right over net-storage.",
+   "hint": "Annotation `k8s.v1.cni.cncf.io/networks` nhận JSON: `[{\"name\":\"storage\",\"interface\":\"net-storage\",\"ips\":[\"192.168.77.10/24\"]}]`.\nMuốn IPAM static nhận IP từ pod thì cấu hình cần `\"capabilities\": {\"ips\": true}`.",
+   "why": "Multus gọi CNI chính trước để tạo eth0, rồi gọi thêm từng mạng trong annotation. Service, DNS và probe vẫn chạy qua eth0.\n`capabilities.ips` cho phép truyền IP từ annotation vào plugin. Thiếu nó plugin static báo lỗi và pod kẹt ở ContainerCreating.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: k8s.cni.cncf.io/v1\nkind: NetworkAttachmentDefinition\nmetadata:\n  name: storage\n  namespace: dual\nspec:\n  config: |\n    {\n      \"cniVersion\": \"0.3.1\",\n      \"name\": \"storage\",\n      \"type\": \"macvlan\",\n      \"master\": \"eth0\",\n      \"mode\": \"bridge\",\n      \"capabilities\": {\"ips\": true},\n      \"ipam\": {\"type\": \"static\"}\n    }\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: left\n  namespace: dual\n  annotations:\n    k8s.v1.cni.cncf.io/networks: '[{\"name\":\"storage\",\"interface\":\"net-storage\",\"ips\":[\"192.168.77.10/24\"]}]'\nspec:\n  containers:\n  - name: shell\n    image: nicolaka/netshoot:v0.17\n    command: [\"sleep\", \"infinity\"]\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: right\n  namespace: dual\n  annotations:\n    k8s.v1.cni.cncf.io/networks: '[{\"name\":\"storage\",\"interface\":\"net-storage\",\"ips\":[\"192.168.77.11/24\"]}]'\nspec:\n  containers:\n  - name: shell\n    image: nicolaka/netshoot:v0.17\n    command: [\"sleep\", \"infinity\"]\nEOF\nkubectl -n dual wait --for=condition=Ready pod/left pod/right --timeout=90s\nkubectl -n dual exec left -- ping -c 2 -I net-storage 192.168.77.11"
+  },
+  {
+   "id": "ckne-lab-04",
+   "domain": "service",
+   "minutes": 9,
+   "title": "Service L4: giữ IP nguồn, readiness, headless",
+   "doc": "https://kubernetes.io/docs/tutorials/services/source-ip/",
+   "task": "The namespace store has the Deployment api (httpbin, container port 8080). LoadBalancer addresses are available in this cluster.\n\n1. Create the Service api-public, type LoadBalancer, port 80. The app must see the real client IP.\n2. The app needs a readiness probe: GET /status/200 on port 8080, every 2 seconds. Pods that are not ready must not get traffic.\n3. Create the headless Service api-peers, port 8080, that returns the IPs of all pods, also of pods that are not ready.\n4. Requests from one client IP to api-public must stay on the same pod for 10 minutes.",
+   "hint": "Các trường của Service: `externalTrafficPolicy`, `sessionAffinity`, `sessionAffinityConfig`, `publishNotReadyAddresses`, `clusterIP: None`.",
+   "why": "`externalTrafficPolicy: Local` giữ IP nguồn vì node không chuyển gói sang node khác nên không phải đổi IP. Đổi lại, node không có pod thì không nhận traffic.\nReadiness probe quyết định pod có nằm trong danh sách nhận traffic hay không. `publishNotReadyAddresses` hay dùng cho StatefulSet cần tìm nhau lúc khởi động.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Service\nmetadata:\n  name: api-public\n  namespace: store\nspec:\n  type: LoadBalancer\n  externalTrafficPolicy: Local\n  sessionAffinity: ClientIP\n  sessionAffinityConfig:\n    clientIP: {timeoutSeconds: 600}\n  selector: {app: api}\n  ports:\n  - {name: http, port: 80, targetPort: 8080}\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: api-peers\n  namespace: store\nspec:\n  clusterIP: None\n  publishNotReadyAddresses: true\n  selector: {app: api}\n  ports:\n  - {name: http, port: 8080}\nEOF\nkubectl -n store patch deployment api --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/template/spec/containers/0/readinessProbe\",\n  \"value\":{\"httpGet\":{\"path\":\"/status/200\",\"port\":8080},\"periodSeconds\":2}}]'\nkubectl -n store rollout status deployment api"
+  },
+  {
+   "id": "ckne-lab-05",
+   "domain": "service",
+   "minutes": 9,
+   "title": "Tùy chỉnh CoreDNS",
+   "doc": "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/",
+   "task": "Change CoreDNS (ConfigMap coredns in kube-system) so that every pod can resolve these names. Existing names must still work.\n\n1. api.old.example.com resolves to the address of the Service api in the namespace store, without a fixed IP.\n2. printer.office.example resolves to 192.0.2.50. No other DNS server knows this name.\n3. All names under corp.example are forwarded to the DNS server at the Service corp-dns in the namespace corp (port 53).\n4. CoreDNS logs every query.",
+   "hint": "Plugin cần dùng: `rewrite name`, `hosts` (nhớ `fallthrough`), `log`, và một server block riêng `corp.example:53`.\n`forward` cần IP. Lấy ClusterIP của corp-dns.",
+   "why": "`hosts` mà thiếu `fallthrough` sẽ trả NXDOMAIN cho mọi tên khác. Đây là lỗi làm hỏng DNS cả cụm hay gặp nhất.\nMiền riêng đặt ở server block riêng thì không đụng tới DNS của cụm. Plugin `reload` tự nạp lại sau khoảng 30 giây, hoặc restart deployment cho nhanh.",
+   "solution": "CORP=$(kubectl -n corp get service corp-dns -o jsonpath='{.spec.clusterIP}')\nkubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > /tmp/Corefile\n# thêm 3 plugin vào đầu block .:53, và một block mới ở cuối\nsed -i '/^\\.:53 {/a\\    log\\n    rewrite name api.old.example.com api.store.svc.cluster.local\\n    hosts {\\n        192.0.2.50 printer.office.example\\n        fallthrough\\n    }' /tmp/Corefile\ncat >> /tmp/Corefile <<EOF\ncorp.example:53 {\n    log\n    forward . $CORP"
+  },
+  {
+   "id": "ckne-lab-06",
+   "domain": "service",
+   "minutes": 10,
+   "title": "Sửa ba Service bị hỏng",
+   "doc": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+   "task": "In the namespace broken, the pod client cannot reach three Services. Each has one cause of its own.\n\n- http://alpha\n- http://beta\n- http://gamma\n\nFix them. You may change Services, Deployments and policies, but do not create new Services and do not delete policies.\nWrite the number of ready endpoints that beta had before the fix into /work/beta.txt",
+   "hint": "Đi theo thứ tự: DNS, Service có endpoint không (`kubectl get endpointslices`), cổng có đúng không, pod có ready không, có NetworkPolicy chặn không.",
+   "why": "alpha: `targetPort` sai, có endpoint nhưng bị từ chối kết nối. beta: readiness probe gọi sai cổng nên không pod nào ready, 0 endpoint. gamma: NetworkPolicy chỉ cho nhãn khác vào, nên gói bị rơi và bị timeout.\n\"Connection refused\" là tới nơi mà không ai nghe. Timeout thường là bị chặn.",
+   "solution": "kubectl -n broken get endpointslices\necho 0 > /work/beta.txt\nkubectl -n broken patch service alpha -p '{\"spec\":{\"ports\":[{\"name\":\"http\",\"port\":80,\"targetPort\":8080}]}}'\nkubectl -n broken patch deployment beta --type=json \\\n  -p '[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/readinessProbe/httpGet/port\",\"value\":8080}]'\nkubectl -n broken rollout status deployment beta\nkubectl -n broken patch networkpolicy gamma --type=json \\\n  -p '[{\"op\":\"replace\",\"path\":\"/spec/ingress/0/from/0/podSelector/matchLabels/role\",\"value\":\"frontend\"}]'"
+  },
+  {
+   "id": "ckne-lab-07",
+   "domain": "service",
+   "minutes": 9,
+   "title": "Gateway API: route theo path, header, tỷ lệ",
+   "doc": "https://gateway-api.sigs.k8s.io/guides/http-routing/",
+   "task": "Create the Gateway edge in the namespace infra with the class cilium: HTTP, port 80, host *.shop.example. Only namespaces with the label edge=allowed may attach routes.\n\nCreate the HTTPRoute web in the namespace store for www.shop.example:\n1. /api and everything below goes to the Service api, and the prefix /api is removed.\n2. Requests with the header x-beta: on go to web-v2.\n3. All other requests: 75% to web-v1 and 25% to web-v2.\n\nThe Services listen on port 80. Label the namespace store as needed.",
+   "hint": "`allowedRoutes.namespaces.from: Selector`. HTTPRoute ở namespace khác thì `parentRefs` phải có `namespace`.\nBỏ tiền tố: filter `URLRewrite` với `replacePrefixMatch: /`.",
+   "why": "Bên hạ tầng giữ Gateway, bên app giữ HTTPRoute. `allowedRoutes` là chỗ bên hạ tầng quyết định ai được gắn vào.\nRoute không gắn được thì xem `status.parents[].conditions`: Accepted và ResolvedRefs nói rõ lý do.",
+   "solution": "kubectl label namespace store edge=allowed\nkubectl apply -f - <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: edge\n  namespace: infra\nspec:\n  gatewayClassName: cilium\n  listeners:\n  - name: http\n    port: 80\n    protocol: HTTP\n    hostname: \"*.shop.example\"\n    allowedRoutes:\n      namespaces:\n        from: Selector\n        selector:\n          matchLabels: {edge: allowed}\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: web\n  namespace: store\nspec:\n  parentRefs:\n  - {name: edge, namespace: infra}\n  hostnames: [\"www.shop.example\"]\n  rules:\n  - matches:\n    - path: {type: PathPrefix, value: /api}\n    filters:\n    - type: URLRewrite\n      urlRewrite:\n        path: {type: ReplacePrefixMatch, replacePrefixMatch: /}\n    backendRefs:\n    - {name: api, port: 80}\n  - matches:\n    - headers:\n      - {name: x-beta, value: \"on\"}\n    backendRefs:\n    - {name: web-v2, port: 80}\n  - backendRefs:\n    - {name: web-v1, port: 80, weight: 75}\n    - {name: web-v2, port: 80, weight: 25}\nEOF\nkubectl -n infra wait --for=condition=Programmed gateway/edge --timeout=90s"
+  },
+  {
+   "id": "ckne-lab-08",
+   "domain": "traffic",
+   "minutes": 10,
+   "title": "Route traffic LLM bằng InferencePool",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api-inference-extension/",
+   "task": "The namespace llm runs a model server (pods app=vllm, port 8000, 3 replicas) and an endpoint picker (Service picker, port 9002). The picker sends each request to the best replica, by queue length and cache.\nThe Gateway ai (class istio, port 80) exists in the same namespace. The Service small (port 80) runs a cheap model.\n\n1. Create the InferencePool vllm for the model server pods, with the endpoint picker.\n2. Create the HTTPRoute ai: /v1 goes to the InferencePool, but requests with the header x-tier: cheap go to the Service small.\n3. LLM answers are slow. Give the /v1 rule of the pool a request timeout of 300 seconds.\n\nTest: curl http://<gateway address>/v1/completions -d '{\"model\":\"base\",\"prompt\":\"hi\",\"max_tokens\":5}'",
+   "hint": "Xem cấu trúc: `kubectl explain inferencepool.spec --api-version=inference.networking.k8s.io/v1`.\nTrong HTTPRoute, backendRef của pool cần `group: inference.networking.k8s.io` và `kind: InferencePool`. Timeout: `timeouts.request`.",
+   "why": "Chia đều (round robin) không hợp với LLM vì mỗi request nặng nhẹ khác nhau. InferencePool hỏi endpoint picker xem pod nào ít hàng chờ và có sẵn cache rồi mới gửi.\nInferencePool đứng ở vị trí của Service trong HTTPRoute. Header cụ thể thắng luật chung vì có nhiều điều kiện khớp hơn.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: inference.networking.k8s.io/v1\nkind: InferencePool\nmetadata:\n  name: vllm\n  namespace: llm\nspec:\n  selector:\n    matchLabels: {app: vllm}\n  targetPorts:\n  - number: 8000\n  endpointPickerRef:\n    name: picker\n    port: {number: 9002}\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: ai\n  namespace: llm\nspec:\n  parentRefs:\n  - name: ai\n  rules:\n  - matches:\n    - path: {type: PathPrefix, value: /v1}\n      headers:\n      - {name: x-tier, value: cheap}\n    backendRefs:\n    - {name: small, port: 80}\n  - matches:\n    - path: {type: PathPrefix, value: /v1}\n    timeouts: {request: 300s}\n    backendRefs:\n    - group: inference.networking.k8s.io\n      kind: InferencePool\n      name: vllm\nEOF"
+  },
+  {
+   "id": "ckne-lab-09",
+   "domain": "traffic",
+   "minutes": 11,
+   "title": "Đưa Service ra mạng ngoài bằng BGP",
+   "doc": "https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-configuration/",
+   "task": "A router outside the cluster (container gk-router) speaks BGP with AS 65000. Its IP is in /work/router-ip. It accepts sessions from AS 65001.\nThe Service shop in the namespace store (type LoadBalancer, label expose=bgp) has no address yet.\n\n1. Give LoadBalancer Services addresses from 198.51.100.0/24.\n2. Let the two worker nodes (label role=edge) peer with the router, local AS 65001.\n3. Advertise only the LoadBalancer addresses of Services with the label expose=bgp.\n\nTest: docker exec gk-router vtysh -c 'show bgp summary' and docker exec gk-router wget -qO- http://<address>",
+   "hint": "Bốn object: `CiliumLoadBalancerIPPool`, `CiliumBGPClusterConfig`, `CiliumBGPPeerConfig`, `CiliumBGPAdvertisement`.\nPeerConfig tìm Advertisement bằng nhãn. Xem phiên: `cilium bgp peers`.",
+   "why": "IP pool cấp địa chỉ, còn BGP báo cho router biết địa chỉ đó nằm sau node nào. Thiếu một trong hai thì bên ngoài không vào được.\nClusterConfig chọn node và peer, PeerConfig giữ cấu hình phiên, Advertisement nói quảng bá cái gì. Nối với nhau bằng tên và nhãn.",
+   "solution": "kubectl apply -f - <<EOF\napiVersion: cilium.io/v2\nkind: CiliumLoadBalancerIPPool\nmetadata:\n  name: public\nspec:\n  blocks:\n  - cidr: 198.51.100.0/24\n---\napiVersion: cilium.io/v2\nkind: CiliumBGPClusterConfig\nmetadata:\n  name: edge\nspec:\n  nodeSelector:\n    matchLabels: {role: edge}\n  bgpInstances:\n  - name: main\n    localASN: 65001\n    peers:\n    - name: router\n      peerASN: 65000\n      peerAddress: $(cat /work/router-ip)\n      peerConfigRef: {name: router}\n---\napiVersion: cilium.io/v2\nkind: CiliumBGPPeerConfig\nmetadata:\n  name: router\nspec:\n  families:\n  - afi: ipv4\n    safi: unicast\n    advertisements:\n      matchLabels: {advertise: public}\n---\napiVersion: cilium.io/v2\nkind: CiliumBGPAdvertisement\nmetadata:\n  name: public\n  labels: {advertise: public}\nspec:\n  advertisements:\n  - advertisementType: Service\n    service: {addresses: [LoadBalancerIP]}\n    selector:\n      matchLabels: {expose: bgp}\nEOF"
+  },
+  {
+   "id": "ckne-lab-10",
+   "domain": "traffic",
+   "minutes": 8,
+   "title": "Egress gateway: ra ngoài bằng một IP cố định",
+   "doc": "https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/",
+   "task": "A partner server runs outside the cluster (container gk-outside, IP in /work/outside-ip). The partner accepts only one source IP: the IP of the node ckne-worker2.\n\n1. Traffic from the pods app=billing in the namespace finance to the partner must leave the cluster through ckne-worker2. Use the label egress=yes for this node and name the policy billing.\n2. All other pods and all other destinations stay as they are.\n\nThe server logs the source address: docker logs gk-outside",
+   "hint": "Object: `CiliumEgressGatewayPolicy`, không có namespace. Chọn namespace bằng nhãn `io.kubernetes.pod.namespace` trong podSelector.",
+   "why": "Bình thường gói ra ngoài mang IP của node đang chạy pod, nên pod dời node là IP đổi và firewall của đối tác chặn.\nPolicy này là loại toàn cụm. Quên nhãn namespace thì mọi pod `app=billing` ở namespace khác cũng bị áp.",
+   "solution": "kubectl label node ckne-worker2 egress=yes\nkubectl apply -f - <<EOF\napiVersion: cilium.io/v2\nkind: CiliumEgressGatewayPolicy\nmetadata:\n  name: billing\nspec:\n  selectors:\n  - podSelector:\n      matchLabels:\n        app: billing\n        io.kubernetes.pod.namespace: finance\n  destinationCIDRs:\n  - $(cat /work/outside-ip)/32\n  egressGateway:\n    nodeSelector:\n      matchLabels: {egress: \"yes\"}\nEOF"
+  },
+  {
+   "id": "ckne-lab-11",
+   "domain": "traffic",
+   "minutes": 14,
+   "title": "Nối hai cụm: Service dùng chung",
+   "doc": "https://docs.cilium.io/en/stable/network/clustermesh/setup/",
+   "task": "There are two clusters with Cilium: kubectl contexts kind-ckne (cluster id 1) and kind-west (cluster id 2). They share one Cilium CA. The namespace mesh with the Service catalog runs in both. In kind-ckne its Deployment is broken and has 0 replicas.\n\n1. Connect the clusters with Cilium Cluster Mesh. Use NodePort for the control plane Service.\n2. Make the Service catalog global, so that the pod client in kind-ckne gets answers from kind-west.\n3. When a local copy of catalog runs, clients must prefer the local one. Then scale catalog in kind-ckne to 1.\n\nThe cilium command takes --context.",
+   "hint": "`cilium clustermesh enable`, rồi `status --wait`, rồi `connect --destination-context`.\nAnnotation của Service: `service.cilium.io/global` và `service.cilium.io/affinity`. Đặt ở cả hai cụm.",
+   "why": "Hai cụm phải khác tên, khác id, dải pod không trùng, và cùng tin một CA. Thiếu một điều là không nối được.\nService được gộp khi trùng tên và namespace ở hai cụm. `affinity: local` ưu tiên bản trong cụm, hết bản khỏe mới sang cụm kia.",
+   "solution": "cilium clustermesh enable --context kind-ckne --service-type NodePort\ncilium clustermesh enable --context kind-west --service-type NodePort\ncilium clustermesh status --context kind-ckne --wait\ncilium clustermesh status --context kind-west --wait\ncilium clustermesh connect --context kind-ckne --destination-context kind-west\ncilium clustermesh status --context kind-ckne --wait\nfor c in kind-ckne kind-west; do\n  kubectl --context $c -n mesh annotate service catalog service.cilium.io/global=true service.cilium.io/affinity=local --overwrite\ndone\nkubectl -n mesh exec deploy/client -- curl -s --retry 10 --retry-all-errors -m 5 http://catalog\nkubectl -n mesh scale deployment catalog --replicas=1\nkubectl -n mesh rollout status deployment catalog"
+  },
+  {
+   "id": "ckne-lab-12",
+   "domain": "security",
+   "minutes": 9,
+   "title": "NetworkPolicy: chặn mặc định, mở đúng chỗ",
+   "doc": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+   "task": "The namespace vault has the Services api and db. Use only Kubernetes NetworkPolicy objects in vault.\n\n1. default-deny: block all incoming and outgoing traffic of all pods.\n2. allow-dns: all pods may use DNS in kube-system (UDP and TCP 53).\n3. api: api accepts traffic only from pods app=web in namespaces with the label team=shop, on port 8080. api may connect only to db on port 8080.\n4. db: db accepts traffic only from api, on port 8080.",
+   "hint": "`namespaceSelector` và `podSelector` nằm trong cùng một phần tử của `from` là \"và\". Tách thành hai phần tử là \"hoặc\".\nPort trong policy là cổng của pod (8080), không phải cổng của Service (80).",
+   "why": "Chặn egress mà quên mở DNS thì mọi thứ đều hỏng vì không phân giải được tên. Luôn đi kèm nhau.\nKết nối api tới db cần mở hai đầu: egress của api và ingress của db. Các policy cộng dồn, không có thứ tự.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: default-deny, namespace: vault}\nspec:\n  podSelector: {}\n  policyTypes: [Ingress, Egress]\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: allow-dns, namespace: vault}\nspec:\n  podSelector: {}\n  policyTypes: [Egress]\n  egress:\n  - to:\n    - namespaceSelector:\n        matchLabels: {kubernetes.io/metadata.name: kube-system}\n    ports:\n    - {protocol: UDP, port: 53}\n    - {protocol: TCP, port: 53}\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: api, namespace: vault}\nspec:\n  podSelector:\n    matchLabels: {app: api}\n  policyTypes: [Ingress, Egress]\n  ingress:\n  - from:\n    - namespaceSelector:\n        matchLabels: {team: shop}\n      podSelector:\n        matchLabels: {app: web}\n    ports: [{port: 8080}]\n  egress:\n  - to:\n    - podSelector:\n        matchLabels: {app: db}\n    ports: [{port: 8080}]\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: db, namespace: vault}\nspec:\n  podSelector:\n    matchLabels: {app: db}\n  policyTypes: [Ingress]\n  ingress:\n  - from:\n    - podSelector:\n        matchLabels: {app: api}\n    ports: [{port: 8080}]\nEOF"
+  },
+  {
+   "id": "ckne-lab-13",
+   "domain": "security",
+   "minutes": 9,
+   "title": "CiliumNetworkPolicy: theo HTTP và theo tên miền",
+   "doc": "https://docs.cilium.io/en/stable/security/policy/language/",
+   "task": "Work in the namespace vault with CiliumNetworkPolicy objects.\n\n1. Policy api-http: the pods app=api accept only GET /get and GET /status/... from the pods app=web, on port 8080. Everything else gets HTTP 403 or is dropped.\n2. Policy web-egress: the pods app=web may connect only to\n   - DNS in kube-system\n   - the pods app=api on port 8080\n   - the host updates.partner.example on port 80 (by name, not by IP)",
+   "hint": "L7: `toPorts.rules.http` với method và path (regex). Tên miền: `toFQDNs.matchName`.\ntoFQDNs chỉ chạy khi luật DNS có `rules.dns`, để Cilium nhìn thấy câu trả lời DNS.",
+   "why": "Luật L7 đi qua Envoy của Cilium nên bị cấm sẽ trả 403. Bị cấm ở L3/L4 thì gói rơi, client bị timeout.\nCilium học IP của tên miền từ câu trả lời DNS. Thiếu `rules: dns` nó không thấy gì, nên toFQDNs không bao giờ khớp.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: cilium.io/v2\nkind: CiliumNetworkPolicy\nmetadata: {name: api-http, namespace: vault}\nspec:\n  endpointSelector:\n    matchLabels: {app: api}\n  ingress:\n  - fromEndpoints:\n    - matchLabels: {app: web}\n    toPorts:\n    - ports:\n      - {port: \"8080\", protocol: TCP}\n      rules:\n        http:\n        - {method: GET, path: \"/get\"}\n        - {method: GET, path: \"/status/.*\"}\n---\napiVersion: cilium.io/v2\nkind: CiliumNetworkPolicy\nmetadata: {name: web-egress, namespace: vault}\nspec:\n  endpointSelector:\n    matchLabels: {app: web}\n  egress:\n  - toEndpoints:\n    - matchLabels:\n        io.kubernetes.pod.namespace: kube-system\n        k8s-app: kube-dns\n    toPorts:\n    - ports:\n      - {port: \"53\", protocol: ANY}\n      rules:\n        dns:\n        - matchPattern: \"*\"\n  - toEndpoints:\n    - matchLabels: {app: api}\n    toPorts:\n    - ports:\n      - {port: \"8080\", protocol: TCP}\n  - toFQDNs:\n    - matchName: updates.partner.example\n    toPorts:\n    - ports:\n      - {port: \"80\", protocol: TCP}\nEOF"
+  },
+  {
+   "id": "ckne-lab-14",
+   "domain": "security",
+   "minutes": 8,
+   "title": "Mã hóa traffic giữa các node bằng WireGuard",
+   "doc": "https://docs.cilium.io/en/stable/security/network/encryption-wireguard/",
+   "task": "Cilium is installed with Helm (release cilium, namespace kube-system, version 1.20.6). Traffic between nodes is not encrypted.\n\n1. Turn on transparent encryption with WireGuard, for pod traffic and for node traffic. Keep all other settings.\n2. Write the number of WireGuard peers that one agent sees into /work/peers.txt",
+   "hint": "Giá trị Helm: `encryption.enabled`, `encryption.type`, `encryption.nodeEncryption`. Giữ cấu hình cũ bằng `--reuse-values`.\nKiểm tra: `cilium-dbg encrypt status` trong pod cilium.",
+   "why": "Mỗi node là một peer, nên cụm 3 node thì mỗi agent thấy 2 peer. Cilium tự tạo và trao đổi khóa.\nPod trên cùng một node không được mã hóa vì gói không rời máy. WireGuard cần kernel có hỗ trợ.",
+   "solution": "helm upgrade cilium cilium/cilium --version 1.20.6 -n kube-system --reuse-values \\\n  --set encryption.enabled=true --set encryption.type=wireguard --set encryption.nodeEncryption=true\nkubectl -n kube-system rollout restart daemonset cilium\nkubectl -n kube-system rollout status daemonset cilium --timeout=5m\nsleep 10\nkubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg encrypt status\nkubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg encrypt status | awk '/Number of peers/ {print $NF}' > /work/peers.txt"
+  },
+  {
+   "id": "ckne-lab-15",
+   "domain": "security",
+   "minutes": 10,
+   "title": "TLS cho Gateway API với cert-manager",
+   "doc": "https://cert-manager.io/docs/usage/gateway/",
+   "task": "cert-manager is installed with Gateway API support. The ClusterIssuer lab-ca signs with a private CA (its certificate is in /work/ca.crt). The namespace store has the Service shop, port 80.\n\n1. Create the Gateway secure in store, class cilium:\n   - HTTPS on port 443 for shop.example.org. cert-manager must create the certificate by itself, in the Secret shop-tls.\n   - HTTP on port 80 for the same host.\n2. HTTPRoute shop: HTTPS requests go to the Service shop.\n3. HTTPRoute redirect: HTTP requests get a 301 redirect to HTTPS.\n\nTest: curl --cacert /work/ca.crt --resolve shop.example.org:443:<address> https://shop.example.org",
+   "hint": "Annotation trên Gateway: `cert-manager.io/cluster-issuer`. Hai route phân biệt listener bằng `parentRefs.sectionName`.\nRedirect: filter `RequestRedirect` với `scheme: https`, `statusCode: 301`.",
+   "why": "cert-manager đọc annotation rồi tạo Certificate cho từng listener TLS, dựa vào hostname và `certificateRefs`. Listener thiếu hostname thì nó bỏ qua.\nQuên `sectionName` thì cả hai route gắn vào cả hai cổng, và HTTPS cũng bị redirect thành vòng lặp.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: secure\n  namespace: store\n  annotations:\n    cert-manager.io/cluster-issuer: lab-ca\nspec:\n  gatewayClassName: cilium\n  listeners:\n  - name: https\n    port: 443\n    protocol: HTTPS\n    hostname: shop.example.org\n    tls:\n      mode: Terminate\n      certificateRefs:\n      - name: shop-tls\n  - name: http\n    port: 80\n    protocol: HTTP\n    hostname: shop.example.org\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: shop\n  namespace: store\nspec:\n  parentRefs:\n  - {name: secure, sectionName: https}\n  hostnames: [\"shop.example.org\"]\n  rules:\n  - backendRefs:\n    - {name: shop, port: 80}\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: redirect\n  namespace: store\nspec:\n  parentRefs:\n  - {name: secure, sectionName: http}\n  hostnames: [\"shop.example.org\"]\n  rules:\n  - filters:\n    - type: RequestRedirect\n      requestRedirect: {scheme: https, statusCode: 301}\nEOF"
+  },
+  {
+   "id": "ckne-lab-16",
+   "domain": "security",
+   "minutes": 9,
+   "title": "Xác thực và phân quyền giữa các pod bằng mTLS",
+   "doc": "https://istio.io/latest/docs/concepts/security/",
+   "task": "Istio runs in this cluster. The namespaces shop and pay are in the mesh; the namespace old is not.\n\n1. Pods in pay must accept only mutual TLS. Name the PeerAuthentication default.\n2. The app ledger (namespace pay, port 80) may be called only by the service account checkout of the namespace shop, only with GET. Name the AuthorizationPolicy ledger.\n3. The SPIFFE identity of the pod checkout: write it to /work/spiffe.txt (form spiffe://...).",
+   "hint": "Danh tính lấy từ service account: `istioctl proxy-config secret deploy/checkout -n shop -o json`, giải mã chứng chỉ rồi đọc SAN bằng openssl.\nTrong AuthorizationPolicy, `principals` không có phần `spiffe://`.",
+   "why": "IP của pod thay đổi liên tục nên không dùng làm danh tính được. mTLS cấp cho mỗi service account một chứng chỉ có tên dạng SPIFFE.\nNetworkPolicy chặn ở L3/L4 theo nhãn. AuthorizationPolicy chặn theo danh tính đã xác thực và theo method, path. Nên dùng cả hai.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: security.istio.io/v1\nkind: PeerAuthentication\nmetadata: {name: default, namespace: pay}\nspec:\n  mtls: {mode: STRICT}\n---\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata: {name: ledger, namespace: pay}\nspec:\n  selector:\n    matchLabels: {app: ledger}\n  action: ALLOW\n  rules:\n  - from:\n    - source:\n        principals: [\"cluster.local/ns/shop/sa/checkout\"]\n    to:\n    - operation: {methods: [\"GET\"]}\nEOF\nistioctl proxy-config secret deploy/checkout -n shop -o json \\\n  | jq -r '.dynamicActiveSecrets[] | select(.name==\"default\") | .secret.tlsCertificate.certificateChain.inlineBytes' \\\n  | base64 -d | openssl x509 -noout -ext subjectAltName | grep -o 'spiffe://.*' > /work/spiffe.txt"
+  },
+  {
+   "id": "ckne-lab-17",
+   "domain": "observability",
+   "minutes": 10,
+   "title": "Tìm lỗi mạng bằng metrics",
+   "doc": "https://docs.cilium.io/en/stable/observability/metrics/",
+   "task": "Prometheus runs in the namespace monitoring (Service prometheus, port 9090, config in the ConfigMap prometheus). It already collects the Hubble metrics.\n\n1. Add a scrape job named coredns for CoreDNS (Service kube-dns in kube-system, port 9153). Prometheus reloads after: kubectl -n monitoring rollout restart deployment prometheus\n2. One namespace sends traffic that is dropped by a policy. Write a PromQL query that returns the drop rate over 2 minutes, summed by source_namespace, into /work/query.txt\n3. Write the name of the namespace with the most drops into /work/noisy.txt\n\nQuery from the shell: curl -sG http://<prometheus address>:9090/api/v1/query --data-urlencode \"query=$(cat /work/query.txt)\"",
+   "hint": "Metric của Hubble: `hubble_drop_total`. Bộ đếm luôn đi với `rate()`.\nLấy địa chỉ: `kubectl -n monitoring get svc prometheus` (cột EXTERNAL-IP).",
+   "why": "`rate()` trước, `sum by` sau. Đảo ngược thì khi một pod khởi động lại, bộ đếm về 0 sẽ làm số liệu sai.\nNhãn `reason` của hubble_drop_total cho biết vì sao rơi, ví dụ POLICY_DENIED.",
+   "solution": "kubectl -n monitoring get configmap prometheus -o jsonpath='{.data.prometheus\\.yml}' > /tmp/prometheus.yml\ncat >> /tmp/prometheus.yml <<'EOF'\n- job_name: coredns\n  static_configs:\n  - targets: [kube-dns.kube-system.svc:9153]\nEOF\nkubectl -n monitoring create configmap prometheus --from-file=/tmp/prometheus.yml --dry-run=client -o yaml | kubectl apply -f -\nkubectl -n monitoring rollout restart deployment prometheus\nkubectl -n monitoring rollout status deployment prometheus\necho 'sum by (source_namespace) (rate(hubble_drop_total[2m]))' > /work/query.txt\nsleep 30\nP=http://$(kubectl -n monitoring get service prometheus -o jsonpath='{.status.loadBalancer.ingress[0].ip}'):9090\ncurl -sG $P/api/v1/query --data-urlencode \"query=$(cat /work/query.txt)\" | jq -r '.data.result | max_by(.value[1]|tonumber).metric.source_namespace' > /work/noisy.txt"
+  },
+  {
+   "id": "ckne-lab-18",
+   "domain": "observability",
+   "minutes": 8,
+   "title": "Kiểm tra traffic bằng Hubble",
+   "doc": "https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/",
+   "task": "Somebody tries to reach the database db in the namespace bank and is blocked by a policy. Use Hubble (relay: cilium hubble port-forward, then the hubble command).\n\n1. Write <namespace>/<pod name> of the blocked client into /work/blocked.txt\n2. Save the last 20 dropped flows to the namespace bank in JSON format, one flow per line, in /work/drops.json\n3. The blocked client is legitimate. Change the policy db so that pods app=report in the namespace of that client can reach db on port 8080. All others stay blocked.",
+   "hint": "`cilium hubble port-forward &` rồi `hubble observe --verdict DROPPED --to-namespace bank`. JSON: `-o json`.",
+   "why": "Hubble nhìn thấy từng luồng kèm danh tính pod, nên trả lời được \"ai bị chặn, vì policy nào\" mà không cần bắt gói.\nLọc theo verdict trước, rồi mới lọc theo nơi đến. `-o json` là định dạng để lưu làm bằng chứng kiểm toán.",
+   "solution": "cilium hubble port-forward &\nsleep 4\nhubble observe --verdict DROPPED --to-namespace bank --last 20\nhubble observe --verdict DROPPED --to-namespace bank --last 20 -o json > /work/drops.json\njq -r '.flow | .source.namespace + \"/\" + .source.pod_name' /work/drops.json | sort | uniq -c | sort -rn | awk 'NR==1 {print $2}' > /work/blocked.txt\nkill %1\nkubectl -n bank patch networkpolicy db --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/ingress/0/from/-\",\"value\":{\n  \"namespaceSelector\":{\"matchLabels\":{\"kubernetes.io/metadata.name\":\"ops\"}},\n  \"podSelector\":{\"matchLabels\":{\"app\":\"report\"}}}}]'"
+  },
+  {
+   "id": "ckne-lab-19",
+   "domain": "observability",
+   "minutes": 10,
+   "title": "Tìm service chậm bằng tracing",
+   "doc": "https://istio.io/latest/docs/tasks/observability/distributed-tracing/telemetry-api/",
+   "task": "The app in the namespace trace has the services front, orders, stock and price. front calls orders, orders calls stock and price. A request to http://front takes more than a second.\nIstio runs here, with the tracing provider jaeger. Jaeger is in the namespace tracing (Service jaeger, port 16686).\n\n1. Turn on tracing for the namespace trace: the Telemetry object trace, provider jaeger, 100% of the requests.\n2. Send some requests from the pod client and find the service that really causes the delay. Write its name into /work/slow.txt\n3. The slow service has an environment variable DELAY_MS. Set it to 0.\n\nJaeger API: curl \"http://<jaeger address>:16686/api/traces?service=front.trace&limit=5\"",
+   "hint": "Trong Telemetry: `tracing[].providers` và `randomSamplingPercentage`.\nService chậm thật là span dài mà các span con của nó cộng lại lại ngắn.",
+   "why": "Span cha luôn dài ít nhất bằng span con, nên front và orders trông cũng chậm. Phải lấy thời gian của span trừ đi thời gian của các span con.\nSidecar tạo span, nhưng app phải chuyển tiếp header trace (traceparent). Không chuyển thì trace bị đứt thành từng mảnh.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: telemetry.istio.io/v1\nkind: Telemetry\nmetadata:\n  name: trace\n  namespace: trace\nspec:\n  tracing:\n  - providers:\n    - name: jaeger\n    randomSamplingPercentage: 100\nEOF\nsleep 5\nkubectl -n trace exec deploy/client -c shell -- sh -c 'for i in 1 2 3 4 5; do curl -s http://front; echo; done'\nsleep 8\nJ=http://$(kubectl -n tracing get service jaeger -o jsonpath='{.status.loadBalancer.ingress[0].ip}'):16686\n# mỗi span phía server (kind 2): tên service và số mili giây\ncurl -s -G \"$J/api/v3/traces\" -d query.service_name=front.trace -d query.search_depth=1 \\\n  -d query.start_time_min=$(date -u -d '-5 min' +%FT%TZ) -d query.start_time_max=$(date -u +%FT%TZ) |\n  jq -r '.result.resourceSpans[] | (.resource.attributes[] | select(.key==\"service.name\").value.stringValue) as $s\n    | .scopeSpans[].spans[] | select(.kind==2) | \"\\($s) \\(((.endTimeUnixNano|tonumber) - (.startTimeUnixNano|tonumber))/1e6 | round)ms\"'\necho price > /work/slow.txt\nkubectl -n trace set env deployment/price DELAY_MS=0\nkubectl -n trace rollout status deployment price"
+  }
+ ]
+}

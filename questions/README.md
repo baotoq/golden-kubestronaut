@@ -32,6 +32,10 @@ Mỗi cert một file JSON. Trang quiz (`index.html`) đọc `index.json` để 
 2. Cert mới: tạo file, rồi thêm `file` và `domains` vào `index.json`.
 3. Chạy `python3 questions/check.py`.
 
+## Cert thi thực hành
+
+ICA, CKNE, LFCS và CNPE không có câu trắc nghiệm. Mục của chúng trong `index.json` có `labs` thay cho `file`. Xem [labs/README.md](../labs/README.md).
+
 ## Đề thi thử
 
 Câu thi thử nằm riêng ở `exams/<cert>.json`, cùng dạng như trên, `id` dạng `<cert>-m01`. Chúng không trùng với phần luyện, nên điểm thi thử phản ánh đúng sức hơn.

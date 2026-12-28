@@ -1,0 +1,203 @@
+{
+ "cert": "ICA",
+ "labs": [
+  {
+   "id": "ica-lab-01",
+   "domain": "install",
+   "minutes": 8,
+   "title": "Cài Istio bằng istioctl, có tùy chỉnh",
+   "doc": "https://istio.io/latest/docs/setup/additional-setup/customize-installation/",
+   "task": "Istio is not installed in this cluster. Use istioctl to install it with these settings:\n\n- profile default\n- an egress gateway named istio-egressgateway is enabled\n- access logs of all proxies go to /dev/stdout\n- workloads can reach only external services that are in the registry\n\nSave your IstioOperator file as /work/istio.yaml.\nThen enable automatic sidecar injection for the namespace shop, and make sure the running app in shop has a sidecar.",
+   "hint": "Hai phần nằm ở `meshConfig` (accessLogFile, outboundTrafficPolicy), một phần ở `components.egressGateways`.\nPod đang chạy sẽ không tự có sidecar. Phải tạo lại pod.",
+   "why": "Sidecar chỉ được gắn lúc pod được tạo, nên dán nhãn namespace xong phải `rollout restart`.\nREGISTRY_ONLY chặn mọi địa chỉ ngoài mesh chưa khai bằng ServiceEntry. Mặc định là ALLOW_ANY.",
+   "solution": "cat > /work/istio.yaml <<'EOF'\napiVersion: install.istio.io/v1alpha1\nkind: IstioOperator\nspec:\n  profile: default\n  meshConfig:\n    accessLogFile: /dev/stdout\n    outboundTrafficPolicy:\n      mode: REGISTRY_ONLY\n  components:\n    egressGateways:\n    - name: istio-egressgateway\n      enabled: true\nEOF\nistioctl install -y -f /work/istio.yaml\nkubectl label namespace shop istio-injection=enabled\nkubectl -n shop rollout restart deployment cart-v1\nkubectl -n shop rollout status deployment cart-v1"
+  },
+  {
+   "id": "ica-lab-02",
+   "domain": "install",
+   "minutes": 10,
+   "title": "Nâng cấp Istio kiểu canary bằng revision",
+   "doc": "https://istio.io/latest/docs/setup/upgrade/canary/",
+   "task": "Istio 1.30 runs in this cluster with revision 1-30. Namespace shop uses the revision tag prod.\n(istioctl-old is version 1.30, istioctl is version 1.31.)\n\n1. Install Istio 1.31 next to it, with revision 1-31 and profile minimal.\n2. Point the revision tag prod to 1-31.\n3. Move the workloads in shop to the new control plane. Do not change the label of the namespace.\n4. Remove the control plane 1-30.",
+   "hint": "Xem tag: `istioctl tag list`. Lệnh đổi tag cần thêm `--overwrite`.\nĐổi tag xong pod vẫn dùng sidecar cũ cho tới khi được tạo lại.",
+   "why": "Namespace dùng tag `prod` nên không phải sửa nhãn khi nâng cấp, chỉ đổi tag trỏ sang revision mới.\nHai istiod chạy song song, nên quay lại bản cũ chỉ cần đổi tag về và restart. Chỉ gỡ bản cũ khi không còn proxy nào nối vào nó.",
+   "solution": "istioctl install -y --revision=1-31 --set profile=minimal\nistioctl tag set prod --revision=1-31 --overwrite\nkubectl -n shop rollout restart deployment cart-v1\nkubectl -n shop rollout status deployment cart-v1\nistioctl uninstall -y --revision=1-30"
+  },
+  {
+   "id": "ica-lab-03",
+   "domain": "install",
+   "minutes": 9,
+   "title": "Cài và nâng cấp tại chỗ bằng Helm",
+   "doc": "https://istio.io/latest/docs/setup/upgrade/helm/",
+   "task": "Istio 1.30 was installed in istio-system with Helm (releases istio-base and istiod).\nThe Helm repository istio is https://blob.istio.io/istio-release/charts\n\n1. Upgrade both releases in place to version 1.31.6. Keep the values that are already set.\n2. During the upgrade, also set the pilot trace sampling (meshConfig.defaultConfig.tracing.sampling) to 50.\n3. Install the chart istio/gateway, version 1.31.6, as release edge in the new namespace edge.\n4. Make the workload in shop use the new proxy version.",
+   "hint": "Nâng `istio-base` trước (chứa CRD), rồi tới `istiod`.\nGiữ giá trị cũ bằng `--reset-then-reuse-values`.",
+   "why": "Thứ tự luôn là base (CRD), istiod, rồi gateway và workload. Nâng tại chỗ thay luôn control plane nên rủi ro hơn canary.\n`helm upgrade` có `--set` mà không có cờ giữ giá trị thì giá trị cũ bị bỏ. `--reset-then-reuse-values` lấy mặc định của chart mới rồi đắp giá trị cũ lên.",
+   "solution": "helm repo update istio\nhelm upgrade istio-base istio/base -n istio-system --version 1.31.6 --reset-then-reuse-values\nhelm upgrade istiod istio/istiod -n istio-system --version 1.31.6 --reset-then-reuse-values \\\n  --set meshConfig.defaultConfig.tracing.sampling=50 --wait\nhelm install edge istio/gateway -n edge --create-namespace --version 1.31.6 --wait\nkubectl -n shop rollout restart deployment cart-v1\nkubectl -n shop rollout status deployment cart-v1"
+  },
+  {
+   "id": "ica-lab-04",
+   "domain": "install",
+   "minutes": 10,
+   "title": "Ambient mode và waypoint",
+   "doc": "https://istio.io/latest/docs/ambient/getting-started/",
+   "task": "Istio is not installed.\n\n1. Install Istio with the ambient profile.\n2. Add the namespace shop to the ambient mesh. The pods must not restart and must not get a sidecar.\n3. Create a waypoint named waypoint in shop and make the namespace use it.\n4. Create an AuthorizationPolicy named cart-get in shop, bound to the Service cart, that allows only GET requests.",
+   "hint": "Nhãn của ambient là `istio.io/dataplane-mode`. Waypoint: `istioctl waypoint apply --help`, chú ý `--enroll-namespace`.\nPolicy L7 gắn vào Service bằng `targetRefs`, không dùng `selector`.",
+   "why": "ztunnel chạy trên mỗi node, chỉ lo mTLS và L4. Muốn xét method, path hay header (L7) thì phải có waypoint.\nPolicy L7 dùng `selector` sẽ do ztunnel xử lý, mà ztunnel không hiểu L7, nên phải gắn vào Service bằng `targetRefs`.",
+   "solution": "istioctl install -y --set profile=ambient\nkubectl label namespace shop istio.io/dataplane-mode=ambient\nistioctl waypoint apply -n shop --enroll-namespace --wait\nkubectl apply -f - <<'EOF'\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: cart-get\n  namespace: shop\nspec:\n  targetRefs:\n  - kind: Service\n    group: \"\"\n    name: cart\n  action: ALLOW\n  rules:\n  - to:\n    - operation:\n        methods: [\"GET\"]\nEOF"
+  },
+  {
+   "id": "ica-lab-05",
+   "domain": "traffic",
+   "minutes": 7,
+   "title": "Mở app ra ngoài bằng Gateway và VirtualService",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/ingress/ingress-control/",
+   "task": "Namespace shop has the Services cart and catalog, both on port 80.\nExpose them through the default istio-ingressgateway, for the host shop.example.com, over HTTP on port 80:\n\n- /cart and everything below it goes to cart\n- every other path goes to catalog\n\nCreate the Gateway shop-gw and the VirtualService shop in the namespace shop.\nTest: curl -H 'Host: shop.example.com' http://$(kubectl -n istio-system get svc istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].ip}')/cart",
+   "hint": "Gateway chọn pod bằng `selector: {istio: ingressgateway}`. VirtualService nối vào Gateway qua `gateways`.\nCác route `http` được xét từ trên xuống, route đầu tiên khớp sẽ được dùng.",
+   "why": "Gateway chỉ mở cổng và host. VirtualService mới quyết định traffic đi đâu.\nRoute không có `match` khớp mọi thứ nên phải nằm cuối. `hosts` ở hai bên phải khớp nhau, nếu không sẽ ra 404.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: Gateway\nmetadata:\n  name: shop-gw\n  namespace: shop\nspec:\n  selector:\n    istio: ingressgateway\n  servers:\n  - port: {number: 80, name: http, protocol: HTTP}\n    hosts: [\"shop.example.com\"]\n---\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: shop\n  namespace: shop\nspec:\n  hosts: [\"shop.example.com\"]\n  gateways: [\"shop-gw\"]\n  http:\n  - match:\n    - uri: {prefix: /cart}\n    route:\n    - destination: {host: cart, port: {number: 80}}\n  - route:\n    - destination: {host: catalog, port: {number: 80}}\nEOF"
+  },
+  {
+   "id": "ica-lab-06",
+   "domain": "traffic",
+   "minutes": 8,
+   "title": "Chia traffic theo header và theo tỷ lệ",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/traffic-shifting/",
+   "task": "In the namespace shop, the Service cart has two versions (pod labels version=v1 and version=v2).\nTraffic comes from inside the mesh (pod client).\n\n1. Create the DestinationRule cart with the subsets v1 and v2.\n2. Create the VirtualService cart:\n   - requests with the header x-tester: yes always go to v2\n   - all other requests: 90% to v1, 10% to v2",
+   "hint": "Header dùng `match.headers.<tên>.exact`. Giá trị `yes` trong YAML phải có ngoặc kép.\nGọi thử: `kubectl -n shop exec deploy/client -c curl -- curl -s http://cart`",
+   "why": "Subset khai ở DestinationRule, tỷ lệ khai ở VirtualService. Thiếu DestinationRule thì route tới subset trả 503.\nYAML đọc `yes` không ngoặc là true, nên phải viết \"yes\".",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: DestinationRule\nmetadata:\n  name: cart\n  namespace: shop\nspec:\n  host: cart\n  subsets:\n  - name: v1\n    labels: {version: v1}\n  - name: v2\n    labels: {version: v2}\n---\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: cart\n  namespace: shop\nspec:\n  hosts: [\"cart\"]\n  http:\n  - match:\n    - headers:\n        x-tester: {exact: \"yes\"}\n    route:\n    - destination: {host: cart, subset: v2}\n  - route:\n    - destination: {host: cart, subset: v1}\n      weight: 90\n    - destination: {host: cart, subset: v2}\n      weight: 10\nEOF"
+  },
+  {
+   "id": "ica-lab-07",
+   "domain": "traffic",
+   "minutes": 8,
+   "title": "Timeout, retry và bơm lỗi",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/fault-injection/",
+   "task": "In the namespace shop, the pod client calls http://httpbin:8000.\nCreate one VirtualService named httpbin with these rules, in this order:\n\n1. Requests with the header x-chaos: abort get HTTP 418, all of them, without reaching the app.\n2. Requests with the header x-chaos: slow are delayed by 3 seconds, all of them.\n3. All other requests: total timeout 2 seconds, and up to 3 retries of 500 ms each, on 5xx and connect-failure.",
+   "hint": "`fault.abort` dùng `httpStatus`, `fault.delay` dùng `fixedDelay`. Cả hai có `percentage.value`.\nRetry nằm ở `retries`: attempts, perTryTimeout, retryOn.",
+   "why": "`timeout` là tổng thời gian, gồm cả các lần retry. `perTryTimeout` là cho mỗi lần thử.\nFault được bơm ở sidecar của bên gọi, nên bên gọi phải có sidecar. Trong một route có fault thì timeout và retry không có tác dụng, nên đề tách thành route riêng.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: httpbin\n  namespace: shop\nspec:\n  hosts: [\"httpbin\"]\n  http:\n  - match:\n    - headers:\n        x-chaos: {exact: abort}\n    fault:\n      abort:\n        httpStatus: 418\n        percentage: {value: 100}\n    route:\n    - destination: {host: httpbin}\n  - match:\n    - headers:\n        x-chaos: {exact: slow}\n    fault:\n      delay:\n        fixedDelay: 3s\n        percentage: {value: 100}\n    route:\n    - destination: {host: httpbin}\n  - route:\n    - destination: {host: httpbin}\n    timeout: 2s\n    retries:\n      attempts: 3\n      perTryTimeout: 500ms\n      retryOn: 5xx,connect-failure\nEOF"
+  },
+  {
+   "id": "ica-lab-08",
+   "domain": "traffic",
+   "minutes": 8,
+   "title": "Circuit breaker và outlier detection",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/",
+   "task": "In the namespace shop, protect the Service httpbin (port 8000) with one DestinationRule named httpbin:\n\n- at most 1 TCP connection\n- at most 1 pending HTTP request, and at most 1 request per connection\n- a pod that returns 3 consecutive 5xx errors is ejected for 2 minutes; check every 5 seconds; up to 100% of the pods can be ejected\n\nSave the output of a command that shows how many requests were rejected by the pending-request limit (Envoy statistics of the client pod) in /work/overflow.txt.",
+   "hint": "Giới hạn nằm ở `trafficPolicy.connectionPool` (tcp và http), loại pod lỗi ở `trafficPolicy.outlierDetection`.\nTạo tải: gọi song song nhiều curl từ pod client. Số liệu: `pilot-agent request GET stats` trong container istio-proxy, tìm `pending_overflow`.",
+   "why": "connectionPool chặn ngay khi quá tải và trả 503. outlierDetection thì tạm loại pod hay lỗi ra khỏi danh sách.\nIstio mặc định ẩn bớt số liệu này. Pod client ở đây đã bật sẵn qua annotation `proxy.istio.io/config`.\nHai cơ chế nằm ở proxy của bên gọi. `upstream_rq_pending_overflow` tăng nghĩa là circuit breaker đang chặn.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: DestinationRule\nmetadata:\n  name: httpbin\n  namespace: shop\nspec:\n  host: httpbin\n  trafficPolicy:\n    connectionPool:\n      tcp: {maxConnections: 1}\n      http: {http1MaxPendingRequests: 1, maxRequestsPerConnection: 1}\n    outlierDetection:\n      consecutive5xxErrors: 3\n      interval: 5s\n      baseEjectionTime: 2m\n      maxEjectionPercent: 100\nEOF\nsleep 3\nkubectl -n shop exec deploy/client -c curl -- sh -c 'for i in $(seq 20); do curl -s -o /dev/null -w \"%{http_code}\\n\" http://httpbin:8000/delay/1 & done; wait'\nkubectl -n shop exec deploy/client -c istio-proxy -- pilot-agent request GET stats | grep 'httpbin.*pending_overflow' > /work/overflow.txt"
+  },
+  {
+   "id": "ica-lab-09",
+   "domain": "traffic",
+   "minutes": 12,
+   "title": "Đi ra ngoài qua egress gateway",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/",
+   "task": "The partner API answers at http://api.partner.example (port 80). It runs outside the mesh; its address is in the file /work/partner-ip.\nDo the work in the namespace shop.\n\n1. Create the ServiceEntry partner so that the mesh knows the host api.partner.example, with that static address.\n2. Route all calls from the mesh to this host through istio-egressgateway in istio-system. Create the Gateway partner-egress and the VirtualService partner.\n\nTest: kubectl -n shop exec deploy/client -c curl -- curl -s http://api.partner.example",
+   "hint": "ServiceEntry: `location: MESH_EXTERNAL`, `resolution: STATIC`, có `endpoints`. Thêm `addresses` không bắt buộc.\nVirtualService cần 2 route: từ `mesh` tới egress gateway, và từ Gateway partner-egress ra ngoài. Phân biệt bằng `match.gateways`.",
+   "why": "Traffic đi hai chặng nên VirtualService có hai luật: chặng một áp cho sidecar (`mesh`), chặng hai áp cho egress gateway.\nQuên ghi `mesh` trong `gateways` thì sidecar không áp luật này, và traffic đi thẳng ra ngoài.",
+   "solution": "IP=$(cat /work/partner-ip)\nkubectl apply -f - <<EOF\napiVersion: networking.istio.io/v1\nkind: ServiceEntry\nmetadata:\n  name: partner\n  namespace: shop\nspec:\n  hosts: [\"api.partner.example\"]\n  location: MESH_EXTERNAL\n  ports:\n  - {number: 80, name: http, protocol: HTTP}\n  resolution: STATIC\n  endpoints:\n  - address: $IP\n---\napiVersion: networking.istio.io/v1\nkind: Gateway\nmetadata:\n  name: partner-egress\n  namespace: shop\nspec:\n  selector:\n    istio: egressgateway\n  servers:\n  - port: {number: 80, name: http, protocol: HTTP}\n    hosts: [\"api.partner.example\"]\n---\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: partner\n  namespace: shop\nspec:\n  hosts: [\"api.partner.example\"]\n  gateways: [\"mesh\", \"partner-egress\"]\n  http:\n  - match:\n    - gateways: [\"mesh\"]\n      port: 80\n    route:\n    - destination:\n        host: istio-egressgateway.istio-system.svc.cluster.local\n        port: {number: 80}\n  - match:\n    - gateways: [\"partner-egress\"]\n      port: 80\n    route:\n    - destination:\n        host: api.partner.example\n        port: {number: 80}\nEOF"
+  },
+  {
+   "id": "ica-lab-10",
+   "domain": "traffic",
+   "minutes": 8,
+   "title": "Gateway API: HTTPRoute và mirror",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/",
+   "task": "Use the Kubernetes Gateway API (not the Istio Gateway) in the namespace shop:\n\n1. Create the Gateway public with the gateway class istio and an HTTP listener on port 80 for the host pay.example.com. Only routes from the same namespace may attach.\n2. Create the HTTPRoute pay: requests go 80% to the Service pay-v1 and 20% to pay-v2, both on port 80.\n3. Add the response header x-served-by: mesh to all responses.\n4. Send a copy of every request to the Service pay-audit, port 8000.",
+   "hint": "Header trả về: filter `ResponseHeaderModifier`. Bản sao: filter `RequestMirror`.\nXem trạng thái: `kubectl -n shop get gtw public -o yaml`, tìm Programmed và address.",
+   "why": "Với Gateway API, Istio tự tạo Deployment và Service cho Gateway ngay trong namespace đó, không dùng istio-ingressgateway.\nRequest sao chép là gửi rồi quên: phản hồi của pay-audit bị bỏ, nên app chính không bị ảnh hưởng.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: public\n  namespace: shop\nspec:\n  gatewayClassName: istio\n  listeners:\n  - name: http\n    port: 80\n    protocol: HTTP\n    hostname: pay.example.com\n    allowedRoutes:\n      namespaces: {from: Same}\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: pay\n  namespace: shop\nspec:\n  parentRefs:\n  - name: public\n  hostnames: [\"pay.example.com\"]\n  rules:\n  - filters:\n    - type: ResponseHeaderModifier\n      responseHeaderModifier:\n        set:\n        - {name: x-served-by, value: mesh}\n    - type: RequestMirror\n      requestMirror:\n        backendRef: {name: pay-audit, port: 8000}\n    backendRefs:\n    - {name: pay-v1, port: 80, weight: 80}\n    - {name: pay-v2, port: 80, weight: 20}\nEOF\nkubectl -n shop wait --for=condition=Programmed gtw/public --timeout=90s"
+  },
+  {
+   "id": "ica-lab-11",
+   "domain": "traffic",
+   "minutes": 9,
+   "title": "Ưu tiên cùng zone, hỏng thì chuyển zone",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/failover/",
+   "task": "The Service cart in the namespace shop runs in two zones: version a in zone-a and version b in zone-b (region vn). The pod client runs in zone-a. Today it gets answers from both zones.\n\n1. Create the DestinationRule cart so that client gets answers only from its own zone while the pods there are healthy. When they are not healthy, traffic must move to the other zone.\n2. Eject a pod after 1 consecutive 5xx error, for 1 minute, with a check every 1 second.\n3. Prove it: scale cart-a to 0, call cart from client, and save the answer in /work/failover.txt. Then scale cart-a back to 1.",
+   "hint": "`trafficPolicy.loadBalancer.localityLbSetting.enabled: true`, và bắt buộc phải có `outlierDetection`.\nIstio lấy zone từ nhãn `topology.kubernetes.io/zone` của node.",
+   "why": "Không có outlierDetection thì Envoy không biết pod nào hỏng, nên ưu tiên theo zone không hoạt động.\nTrong cùng region, Istio tự ưu tiên cùng zone trước. Phần `failover` chỉ dùng để chỉ định chuyển giữa các region.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: DestinationRule\nmetadata:\n  name: cart\n  namespace: shop\nspec:\n  host: cart.shop.svc.cluster.local\n  trafficPolicy:\n    loadBalancer:\n      simple: ROUND_ROBIN\n      localityLbSetting:\n        enabled: true\n    outlierDetection:\n      consecutive5xxErrors: 1\n      interval: 1s\n      baseEjectionTime: 1m\nEOF\nkubectl -n shop scale deployment cart-a --replicas=0\nkubectl -n shop wait --for=delete pod -l app=cart,version=a --timeout=60s\nsleep 3\nkubectl -n shop exec deploy/client -c curl -- curl -s http://cart > /work/failover.txt\nkubectl -n shop scale deployment cart-a --replicas=1\nkubectl -n shop rollout status deployment cart-a"
+  },
+  {
+   "id": "ica-lab-12",
+   "domain": "security",
+   "minutes": 10,
+   "title": "TLS ở cổng vào: SIMPLE, redirect và mutual",
+   "doc": "https://istio.io/latest/docs/tasks/traffic-management/ingress/secure-ingress/",
+   "task": "Certificates are in /work/tls: shop.crt and shop.key (shop.example.com), admin.crt and admin.key (admin.example.com), ca.crt (the CA), client.crt and client.key (a client certificate).\nThe namespace shop has the Services cart and admin, port 80. Create one Gateway named secure in shop, on istio-ingressgateway:\n\n1. https://shop.example.com (443) with server TLS, routed to cart. Use the TLS secret lab-shop.\n2. http://shop.example.com (80) redirects to HTTPS.\n3. https://admin.example.com (443) with mutual TLS, routed to admin. Only clients with a certificate from the CA may connect. Use the secret lab-admin.\n\nTest: curl --cacert /work/tls/ca.crt --resolve shop.example.com:443:<gateway IP> https://shop.example.com/",
+   "hint": "Secret phải nằm cùng namespace với pod của ingress gateway (istio-system).\nSecret cho MUTUAL cần thêm khóa `ca.crt`: `kubectl create secret generic ... --from-file=tls.crt=... --from-file=tls.key=... --from-file=ca.crt=...`",
+   "why": "`credentialName` được đọc ở namespace của gateway, không phải namespace của app. Đây là lỗi hay gặp nhất.\nSIMPLE: chỉ server có chứng chỉ. MUTUAL: client cũng phải đưa chứng chỉ, và gateway cần CA để kiểm tra.",
+   "solution": "cd /work/tls\nkubectl -n istio-system create secret tls lab-shop --cert=shop.crt --key=shop.key\nkubectl -n istio-system create secret generic lab-admin \\\n  --from-file=tls.crt=admin.crt --from-file=tls.key=admin.key --from-file=ca.crt=ca.crt\nkubectl apply -f - <<'EOF'\napiVersion: networking.istio.io/v1\nkind: Gateway\nmetadata:\n  name: secure\n  namespace: shop\nspec:\n  selector:\n    istio: ingressgateway\n  servers:\n  - port: {number: 443, name: https-shop, protocol: HTTPS}\n    hosts: [\"shop.example.com\"]\n    tls: {mode: SIMPLE, credentialName: lab-shop}\n  - port: {number: 80, name: http, protocol: HTTP}\n    hosts: [\"shop.example.com\"]\n    tls: {httpsRedirect: true}\n  - port: {number: 443, name: https-admin, protocol: HTTPS}\n    hosts: [\"admin.example.com\"]\n    tls: {mode: MUTUAL, credentialName: lab-admin}\n---\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: shop\n  namespace: shop\nspec:\n  hosts: [\"shop.example.com\"]\n  gateways: [\"secure\"]\n  http:\n  - route:\n    - destination: {host: cart, port: {number: 80}}\n---\napiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata:\n  name: admin\n  namespace: shop\nspec:\n  hosts: [\"admin.example.com\"]\n  gateways: [\"secure\"]\n  http:\n  - route:\n    - destination: {host: admin, port: {number: 80}}\nEOF"
+  },
+  {
+   "id": "ica-lab-13",
+   "domain": "security",
+   "minutes": 7,
+   "title": "Bật mTLS STRICT, chừa một cổng",
+   "doc": "https://istio.io/latest/docs/tasks/security/authentication/authn-policy/",
+   "task": "The namespaces shop and pay are in the mesh. The namespace legacy is not (no sidecars).\n\n1. Require mTLS for all workloads of the whole mesh.\n2. Exception: the workload httpbin in the namespace pay must still accept plain text on its container port 8080, because legacy calls it. Name this policy httpbin.\n3. No other workload may accept plain text.",
+   "hint": "PeerAuthentication cho cả mesh: đặt trong istio-system, tên `default`, không có selector.\nNgoại lệ theo cổng: `portLevelMtls`, và policy này bắt buộc có `selector`.",
+   "why": "Policy hẹp hơn thắng: cổng, rồi workload, rồi namespace, rồi mesh.\n`portLevelMtls` dùng cổng của container (8080), không phải cổng của Service (8000).",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: security.istio.io/v1\nkind: PeerAuthentication\nmetadata:\n  name: default\n  namespace: istio-system\nspec:\n  mtls: {mode: STRICT}\n---\napiVersion: security.istio.io/v1\nkind: PeerAuthentication\nmetadata:\n  name: httpbin\n  namespace: pay\nspec:\n  selector:\n    matchLabels: {app: httpbin}\n  mtls: {mode: STRICT}\n  portLevelMtls:\n    8080: {mode: PERMISSIVE}\nEOF"
+  },
+  {
+   "id": "ica-lab-14",
+   "domain": "security",
+   "minutes": 10,
+   "title": "AuthorizationPolicy: chặn hết rồi mở từng phần",
+   "doc": "https://istio.io/latest/docs/tasks/security/authorization/authz-http/",
+   "task": "All workloads use strict mTLS. In the namespace pay runs httpbin (port 8000). The callers are web (namespace shop, service account web) and batch (namespace shop, service account batch).\n\n1. Deny all requests to all workloads in pay by default. Name the policy deny-all.\n2. Allow the service account web to send GET requests to /get and to paths that begin with /status/. Name it allow-web.\n3. Allow the service account batch to send POST requests to /post. Name it allow-batch.\n4. The path /status/500 must be blocked for everybody. Name it block-500.",
+   "hint": "Chặn hết: `spec: {}`. Người gọi được nhận ra bằng `principals`, dạng `cluster.local/ns/<ns>/sa/<sa>`.\nMục 4 dùng `action: DENY`.",
+   "why": "Thứ tự xét là CUSTOM, DENY, rồi ALLOW. Vì vậy block-500 thắng dù allow-web cho phép /status/*.\n`spec: {}` là ALLOW mà không có luật nào, nên không ai khớp, tức là chặn hết. `principals` chỉ có khi traffic dùng mTLS.",
+   "solution": "kubectl apply -f - <<'EOF'\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: deny-all\n  namespace: pay\nspec: {}\n---\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: allow-web\n  namespace: pay\nspec:\n  selector:\n    matchLabels: {app: httpbin}\n  action: ALLOW\n  rules:\n  - from:\n    - source:\n        principals: [\"cluster.local/ns/shop/sa/web\"]\n    to:\n    - operation:\n        methods: [\"GET\"]\n        paths: [\"/get\", \"/status/*\"]\n---\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: allow-batch\n  namespace: pay\nspec:\n  selector:\n    matchLabels: {app: httpbin}\n  action: ALLOW\n  rules:\n  - from:\n    - source:\n        principals: [\"cluster.local/ns/shop/sa/batch\"]\n    to:\n    - operation:\n        methods: [\"POST\"]\n        paths: [\"/post\"]\n---\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: block-500\n  namespace: pay\nspec:\n  action: DENY\n  rules:\n  - to:\n    - operation:\n        paths: [\"/status/500\"]\nEOF"
+  },
+  {
+   "id": "ica-lab-15",
+   "domain": "security",
+   "minutes": 10,
+   "title": "Bắt buộc JWT và xét quyền theo claim",
+   "doc": "https://istio.io/latest/docs/tasks/security/authorization/authz-jwt/",
+   "task": "Protect httpbin (port 8000) in the namespace pay with JWT. Tokens are issued by https://auth.example.com.\nFiles: /work/jwt/jwks.json (public keys), /work/jwt/admin.jwt (claim role=admin), /work/jwt/guest.jwt (claim role=guest).\n\n1. Create the RequestAuthentication jwt for httpbin. Put the content of jwks.json into the policy.\n2. Requests without a valid token must be rejected.\n3. Everybody with a valid token may call every path, except /headers: only role=admin may call it.\n\nName the AuthorizationPolicy require-jwt.\nTest from the pod client in the namespace pay with the header: Authorization: Bearer <token>",
+   "hint": "RequestAuthentication dùng `jwtRules.issuer` và `jwtRules.jwks`. Một mình nó không chặn request thiếu token.\nTrong AuthorizationPolicy: `requestPrincipals: [\"*\"]`, `notPaths`, và `when` với `request.auth.claims[role]`.",
+   "why": "RequestAuthentication chỉ từ chối token sai (401). Request không có token vẫn lọt, nên cần AuthorizationPolicy với `requestPrincipals` (403).\nHai luật trong cùng một policy là \"hoặc\": khớp một luật là được qua.",
+   "solution": "kubectl apply -f - <<EOF\napiVersion: security.istio.io/v1\nkind: RequestAuthentication\nmetadata:\n  name: jwt\n  namespace: pay\nspec:\n  selector:\n    matchLabels: {app: httpbin}\n  jwtRules:\n  - issuer: https://auth.example.com\n    jwks: |\n      $(cat /work/jwt/jwks.json)\n---\napiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata:\n  name: require-jwt\n  namespace: pay\nspec:\n  selector:\n    matchLabels: {app: httpbin}\n  action: ALLOW\n  rules:\n  - from:\n    - source:\n        requestPrincipals: [\"*\"]\n    to:\n    - operation:\n        notPaths: [\"/headers\"]\n  - from:\n    - source:\n        requestPrincipals: [\"*\"]\n    to:\n    - operation:\n        paths: [\"/headers\"]\n    when:\n    - key: request.auth.claims[role]\n      values: [\"admin\"]\nEOF"
+  },
+  {
+   "id": "ica-lab-16",
+   "domain": "troubleshooting",
+   "minutes": 9,
+   "title": "Sửa cấu hình route bị sai",
+   "doc": "https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-analyze/",
+   "task": "The app at http://shop.example.com on istio-ingressgateway does not work. The objects are in the namespace shop: Gateway shop-gw, VirtualService shop, DestinationRule cart, Service cart.\n\nFix the objects so that:\n1. http://shop.example.com/ answers \"cart v2\"\n2. istioctl analyze -n shop reports no errors and no warnings\n\nDo not delete objects and do not change the Deployment. There is more than one mistake.",
+   "hint": "Bắt đầu bằng `istioctl analyze -n shop`. Rồi so: selector của Gateway với nhãn pod gateway, tên gateway trong VirtualService, subset với nhãn pod.",
+   "why": "Ba lỗi: Gateway chọn nhãn không pod nào có, VirtualService trỏ tới gateway không tồn tại, subset v2 dùng nhãn sai.\n404 thường là route hoặc host không khớp. 503 thường là subset không có pod nào.",
+   "solution": "istioctl analyze -n shop || true\nkubectl -n shop patch gateways.networking.istio.io shop-gw --type=merge -p '{\"spec\":{\"selector\":{\"istio\":\"ingressgateway\"}}}'\nkubectl -n shop patch virtualservice shop --type=merge -p '{\"spec\":{\"gateways\":[\"shop-gw\"]}}'\nkubectl -n shop patch destinationrule cart --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/subsets/1/labels/version\",\"value\":\"v2\"}]'\nistioctl analyze -n shop"
+  },
+  {
+   "id": "ica-lab-17",
+   "domain": "troubleshooting",
+   "minutes": 10,
+   "title": "Tìm lỗi 503 ở data plane",
+   "doc": "https://istio.io/latest/docs/ops/common-problems/network-issues/",
+   "task": "In the namespace shop, the pod client calls http://pay.bank and http://httpbin.bank:8000. Both calls fail. The mesh requires strict mTLS.\n\n1. Fix both calls. Strict mTLS must stay on, and you may not delete any PeerAuthentication.\n2. Every pod in bank must be in the mesh.\n3. Write the Envoy response flag that the client proxy logged for the failed calls to httpbin into /work/flag.txt (2 letters, look before you fix).",
+   "hint": "Access log của proxy: `kubectl -n shop logs deploy/client -c istio-proxy`. Cờ nằm ngay sau mã HTTP.\nSo `istioctl proxy-status` với danh sách pod để tìm pod thiếu sidecar. Rồi xem DestinationRule trong bank.",
+   "why": "httpbin: DestinationRule có `tls.mode: DISABLE` nên bên gọi gửi chữ thường, còn bên nhận đòi mTLS. Bên nhận ngắt kết nối, sinh cờ UC (upstream connection termination).\npay: pod có nhãn `sidecar.istio.io/inject: \"false\"` nên không có sidecar, không nói được mTLS mà policy của mesh yêu cầu.\nChỉ đặt `tls.mode` khi thật cần. Bình thường Istio tự dùng mTLS.",
+   "solution": "kubectl -n shop exec deploy/client -c curl -- curl -s http://httpbin.bank:8000/get || true\nkubectl -n shop logs deploy/client -c istio-proxy --tail=5\necho UC > /work/flag.txt\nistioctl proxy-status\nkubectl -n bank patch destinationrule httpbin --type=merge -p '{\"spec\":{\"trafficPolicy\":{\"tls\":{\"mode\":\"ISTIO_MUTUAL\"}}}}'\nkubectl -n bank patch deployment pay-v1 --type=json \\\n  -p '[{\"op\":\"remove\",\"path\":\"/spec/template/metadata/labels/sidecar.istio.io~1inject\"}]'\nkubectl -n bank rollout status deployment pay-v1"
+  },
+  {
+   "id": "ica-lab-18",
+   "domain": "troubleshooting",
+   "minutes": 9,
+   "title": "Sửa control plane",
+   "doc": "https://istio.io/latest/docs/ops/diagnostic-tools/proxy-cmd/",
+   "task": "Two things are wrong in this cluster:\n\n1. New pods in the namespace shop cannot be created. Deployment cart-v2 has no pods.\n2. The VirtualService cart in shop sends all traffic to v2, but the proxies do not know about it.\n\nFind the cause, repair the control plane, and make sure that:\n- cart-v2 runs with a sidecar\n- the pod client gets \"cart v2\" from http://cart\n- the listeners, clusters, endpoints and routes of the client proxy are in sync\n\nSave the output of istioctl proxy-config routes for the client pod in /work/routes.txt.",
+   "hint": "`kubectl -n shop get events` cho biết vì sao không tạo được pod. Rồi xem istiod: `kubectl -n istio-system get deploy,pod,endpointslices`.",
+   "why": "istiod bị scale về 0. Webhook gắn sidecar không ai trả lời nên API server từ chối tạo pod.\nProxy cũ vẫn chạy bằng cấu hình cuối cùng nó nhận được, nên app không chết ngay, chỉ không nhận thay đổi mới. Đây là điểm đề hay hỏi.",
+   "solution": "kubectl -n shop get events --sort-by=.lastTimestamp | tail -5\nkubectl -n istio-system get deployment istiod\nkubectl -n istio-system scale deployment istiod --replicas=1\nkubectl -n istio-system rollout status deployment istiod\nkubectl -n shop rollout restart deployment cart-v2\nkubectl -n shop rollout status deployment cart-v2\nistioctl proxy-status\nistioctl proxy-config routes deploy/client -n shop > /work/routes.txt"
+  }
+ ]
+}

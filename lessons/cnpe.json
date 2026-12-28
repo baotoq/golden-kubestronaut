@@ -1,0 +1,727 @@
+{
+ "cert": "CNPE",
+ "lessons": [
+  {
+   "id": "cnpe-l01",
+   "domain": "architecture",
+   "title": "Đúng cỡ, tự co giãn, đỡ tốn tiền",
+   "goal": "Đặt requests theo số đo thật và để HPA lo phần còn lại.",
+   "blocks": [
+    {
+     "p": "Tiền trả theo node. Số node lại do **requests** quyết định, không phải do mức dùng thật. Requests thừa là tiền thừa."
+    },
+    {
+     "terms": [
+      [
+       "requests",
+       "Phần giữ chỗ. Scheduler chỉ nhìn số này."
+      ],
+      [
+       "limits",
+       "Trần. Quá trần CPU thì bị làm chậm, quá trần bộ nhớ thì bị OOM kill."
+      ]
+     ]
+    },
+    {
+     "code": "kubectl top pod -n shop --containers\nkubectl describe node | grep -A8 \"Allocated resources\""
+    },
+    {
+     "p": "Cách đặt hay dùng: CPU đặt requests, không đặt limits. Bộ nhớ đặt cả hai."
+    },
+    {
+     "h": "Chọn cách co giãn"
+    },
+    {
+     "terms": [
+      [
+       "HPA",
+       "Thêm, bớt số pod theo CPU, bộ nhớ hoặc số đo riêng."
+      ],
+      [
+       "VPA",
+       "Chỉnh requests của từng pod. Chế độ `Off` chỉ đưa ra gợi ý."
+      ],
+      [
+       "Cluster Autoscaler, Karpenter",
+       "Thêm, bớt node."
+      ],
+      [
+       "KEDA",
+       "Co giãn theo hàng đợi, xuống được 0."
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "Tải tăng",
+      "HPA thêm pod",
+      "hết chỗ, pod Pending",
+      "autoscaler thêm node"
+     ]
+    },
+    {
+     "p": "**OpenCost** chia tiền theo namespace và nhãn. Muốn biết team nào tốn bao nhiêu thì phải gắn nhãn đều."
+    },
+    {
+     "note": "HPA theo CPU tính phần trăm trên requests. Pod không có requests CPU thì HPA hiện `<unknown>` và đứng im."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-01"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/",
+    "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+   ]
+  },
+  {
+   "id": "cnpe-l02",
+   "domain": "architecture",
+   "title": "Nhiều team một cụm, lưu trữ, nhiều zone",
+   "goal": "Tách team đủ an toàn, đặt dữ liệu và pod đúng chỗ.",
+   "blocks": [
+    {
+     "p": "Namespace chỉ tách tên. Tách thật cần năm hàng rào:"
+    },
+    {
+     "terms": [
+      [
+       "ResourceQuota",
+       "Cả namespace dùng tối đa bao nhiêu."
+      ],
+      [
+       "LimitRange",
+       "Giá trị mặc định và trần cho từng container."
+      ],
+      [
+       "NetworkPolicy",
+       "Ai gọi được ai."
+      ],
+      [
+       "RBAC",
+       "Ai làm được gì."
+      ],
+      [
+       "Pod Security",
+       "Cấm pod đặc quyền, bằng nhãn trên namespace."
+      ]
+     ]
+    },
+    {
+     "p": "Cần tách mạnh hơn thì dùng cụm riêng, hoặc cụm ảo (vCluster)."
+    },
+    {
+     "h": "Lưu trữ"
+    },
+    {
+     "terms": [
+      [
+       "`volumeBindingMode: WaitForFirstConsumer`",
+       "Đợi biết pod chạy ở đâu rồi mới tạo volume. Tránh volume nằm khác zone với pod."
+      ],
+      [
+       "`reclaimPolicy: Retain`",
+       "Xóa PVC vẫn giữ dữ liệu. `Delete` thì mất luôn."
+      ],
+      [
+       "`allowVolumeExpansion`",
+       "Cho phép nới rộng về sau."
+      ]
+     ]
+    },
+    {
+     "h": "Sống sót khi mất một zone"
+    },
+    {
+     "p": "`topologySpreadConstraints` trải pod ra các zone. `maxSkew` là độ lệch cho phép. `DoNotSchedule` là bắt buộc, `ScheduleAnyway` là cố gắng."
+    },
+    {
+     "p": "**PodDisruptionBudget** giữ số pod tối thiểu khi drain node để nâng cấp."
+    },
+    {
+     "note": "PDB không cứu được lúc node chết đột ngột. PDB đặt `minAvailable` bằng đúng số replica thì không ai drain được node nữa."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-02",
+    "cnpe-lab-03"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/security/multi-tenancy/",
+    "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+   ]
+  },
+  {
+   "id": "cnpe-l03",
+   "domain": "gitops",
+   "title": "Argo CD",
+   "goal": "Triển khai từ Git, cho nhiều môi trường, và sửa khi không sync.",
+   "blocks": [
+    {
+     "flow": [
+      "Commit vào Git",
+      "Argo CD thấy khác",
+      "sync",
+      "cụm giống Git"
+     ]
+    },
+    {
+     "p": "Mỗi **Application** nói: lấy từ repo nào, thư mục nào, đưa tới cụm nào, namespace nào."
+    },
+    {
+     "terms": [
+      [
+       "Synced, OutOfSync",
+       "Cụm có giống Git không."
+      ],
+      [
+       "Healthy, Progressing, Degraded",
+       "App có chạy tốt không. Hai chuyện khác nhau."
+      ]
+     ]
+    },
+    {
+     "code": "syncPolicy:\n  automated: {prune: true, selfHeal: true}\n  syncOptions: [CreateNamespace=true]"
+    },
+    {
+     "p": "`prune` xóa thứ đã bỏ khỏi Git. `selfHeal` sửa lại khi ai đó đổi tay trên cụm."
+    },
+    {
+     "h": "Nhiều môi trường"
+    },
+    {
+     "p": "Kustomize: `base` giữ phần chung, mỗi môi trường một overlay. **ApplicationSet** sinh ra nhiều Application từ một mẫu, theo thư mục Git, danh sách, hoặc danh sách cụm."
+    },
+    {
+     "p": "**AppProject** là hàng rào: chỉ được lấy từ repo nào, đưa tới đâu, tạo loại gì."
+    },
+    {
+     "h": "Khi không sync được"
+    },
+    {
+     "code": "kubectl -n argocd get app shop -o yaml | yq '.status.conditions, .status.operationState.message'\nargocd app diff shop"
+    },
+    {
+     "p": "Hay gặp: sai `path`, AppProject không cho phép đích đến, manifest sai, sửa trường không đổi được như `selector` của Deployment."
+    },
+    {
+     "h": "Flux làm việc tương tự"
+    },
+    {
+     "p": "`GitRepository` nói lấy ở đâu, `Kustomization` hoặc `HelmRelease` nói áp cái gì. Lệnh hay dùng: `flux get all`, `flux reconcile kustomization apps --with-source`."
+    },
+    {
+     "note": "Cần thứ tự (CRD trước, app sau) thì dùng annotation `argocd.argoproj.io/sync-wave`. Số nhỏ chạy trước."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-04",
+    "cnpe-lab-05",
+    "cnpe-lab-06"
+   ],
+   "sources": [
+    "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+    "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/"
+   ]
+  },
+  {
+   "id": "cnpe-l04",
+   "domain": "gitops",
+   "title": "Phát hành từ từ: canary, blue/green",
+   "goal": "Đưa bản mới ra ít một, lỗi thì tự quay về.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "Rolling update",
+       "Có sẵn trong Deployment. Thay dần từng pod, không đo gì ngoài readiness."
+      ],
+      [
+       "Canary",
+       "Đưa 10%, 20%... traffic sang bản mới, đo, rồi đi tiếp."
+      ],
+      [
+       "Blue/green",
+       "Chạy đủ cả hai bản, thử bản mới riêng, rồi chuyển một lần."
+      ]
+     ]
+    },
+    {
+     "p": "**Argo Rollouts** thay Deployment bằng `Rollout`, giống hệt Deployment, thêm phần `strategy`."
+    },
+    {
+     "code": "strategy:\n  canary:\n    steps:\n    - setWeight: 20\n    - analysis: {templates: [{templateName: success-rate}]}\n    - setWeight: 60\n    - pause: {duration: 5m}"
+    },
+    {
+     "p": "**AnalysisTemplate** hỏi Prometheus hoặc một địa chỉ web. Không đạt thì Rollout tự dừng và về bản cũ."
+    },
+    {
+     "code": "kubectl argo rollouts get rollout web -w\nkubectl argo rollouts promote web\nkubectl argo rollouts abort web"
+    },
+    {
+     "p": "**Flagger** làm việc giống vậy nhưng giữ nguyên Deployment, và cần service mesh hoặc Gateway API để chia traffic."
+    },
+    {
+     "note": "Không có `trafficRouting` thì phần trăm tính theo **số pod**. 2 pod thì không thể có 20%."
+    },
+    {
+     "note": "`pause: {}` không ghi thời gian là đứng đợi người duyệt mãi mãi."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-07",
+    "cnpe-lab-08"
+   ],
+   "sources": [
+    "https://argo-rollouts.readthedocs.io/en/stable/features/canary/",
+    "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/"
+   ]
+  },
+  {
+   "id": "cnpe-l05",
+   "domain": "gitops",
+   "title": "Pipeline với Tekton",
+   "goal": "Nối các bước kiểm tra, build và cập nhật Git.",
+   "blocks": [
+    {
+     "flow": [
+      "Commit",
+      "test",
+      "build ảnh",
+      "quét",
+      "ký, đẩy ảnh",
+      "sửa tag trong Git",
+      "Argo CD triển khai"
+     ]
+    },
+    {
+     "p": "CI dừng ở chỗ **sửa Git**. Nó không cần quyền vào cụm chạy thật."
+    },
+    {
+     "terms": [
+      [
+       "Step",
+       "Một lệnh, một container."
+      ],
+      [
+       "Task",
+       "Nhiều step, chạy trong một pod."
+      ],
+      [
+       "Pipeline",
+       "Nối nhiều Task. `runAfter` đặt thứ tự."
+      ],
+      [
+       "PipelineRun",
+       "Một lần chạy, kèm tham số."
+      ],
+      [
+       "Workspace",
+       "Thư mục dùng chung giữa các Task."
+      ],
+      [
+       "Result",
+       "Giá trị nhỏ Task này đưa cho Task kia, như mã commit."
+      ],
+      [
+       "Triggers",
+       "Nhận webhook rồi tạo PipelineRun."
+      ]
+     ]
+    },
+    {
+     "code": "tkn pipeline start release -p tag=1.1.0 --showlog\ntkn pipelinerun list\ntkn pipelinerun logs --last -f"
+    },
+    {
+     "p": "`finally` luôn chạy dù trước đó hỏng, hợp cho báo tin và dọn dẹp. `when` để bỏ qua Task theo điều kiện."
+    },
+    {
+     "note": "Task mặc định chạy song song. Không có `runAfter`, cũng không dùng kết quả của nhau thì chúng chạy cùng lúc."
+    },
+    {
+     "note": "Đưa tham số vào script qua biến môi trường. Chèn thẳng vào lệnh shell là lỗ hổng."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-09"
+   ],
+   "sources": [
+    "https://tekton.dev/docs/pipelines/pipelines/",
+    "https://tekton.dev/docs/pipelines/tasks/"
+   ]
+  },
+  {
+   "id": "cnpe-l06",
+   "domain": "platform",
+   "title": "CRD và Operator",
+   "goal": "Tạo API riêng cho nền tảng, và hiểu ai làm phần việc phía sau.",
+   "blocks": [
+    {
+     "p": "**CRD** thêm một loại object mới vào Kubernetes. **Controller** đọc object đó và làm việc thật. CRD cộng controller có kiến thức vận hành gọi là **Operator**."
+    },
+    {
+     "flow": [
+      "Người dùng tạo Database",
+      "controller thấy",
+      "tạo StatefulSet, Service, Secret",
+      "ghi status"
+     ]
+    },
+    {
+     "h": "Một CRD tốt"
+    },
+    {
+     "terms": [
+      [
+       "Schema",
+       "Kiểu, `required`, `enum`, `default`, giới hạn số."
+      ],
+      [
+       "x-kubernetes-validations",
+       "Luật CEL cho điều kiện phức tạp. `self` là giá trị mới, `oldSelf` là giá trị cũ."
+      ],
+      [
+       "subresources.status",
+       "Tách phần người dùng viết với phần controller viết."
+      ],
+      [
+       "additionalPrinterColumns",
+       "Cột hiện ra khi `kubectl get`."
+      ]
+     ]
+    },
+    {
+     "code": "x-kubernetes-validations:\n- rule: self.engine != 'postgres' || self.replicas % 2 == 1\n  message: postgres needs an odd number of replicas"
+    },
+    {
+     "p": "Thêm quyền dùng CRD vào role có sẵn: tạo ClusterRole với nhãn `rbac.authorization.k8s.io/aggregate-to-edit: \"true\"`."
+    },
+    {
+     "h": "Làm việc với Operator lạ"
+    },
+    {
+     "p": "`kubectl explain cluster.spec --recursive | less` để xem trường. `kubectl get <loại> -o yaml` rồi đọc `status`. Kẹt thì đọc log của pod operator."
+    },
+    {
+     "note": "Xóa CRD là xóa luôn **mọi object** của loại đó."
+    },
+    {
+     "note": "Nhiều phiên bản: `served` là có phục vụ, `storage` là bản lưu trong etcd, và chỉ đúng một bản có `storage: true`."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-10",
+    "cnpe-lab-12"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+    "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+   ]
+  },
+  {
+   "id": "cnpe-l07",
+   "domain": "platform",
+   "title": "Self-service với Crossplane và Kyverno",
+   "goal": "Cho team tự lấy thứ mình cần mà vẫn đúng chuẩn.",
+   "blocks": [
+    {
+     "p": "Mục tiêu của nền tảng: team tạo một YAML ngắn và có ngay thứ chạy được, không phải mở ticket."
+    },
+    {
+     "h": "Crossplane"
+    },
+    {
+     "terms": [
+      [
+       "XRD",
+       "Khai API mới: tên gì, có trường nào. Giống CRD."
+      ],
+      [
+       "Composition",
+       "Công thức: object đó sinh ra những gì."
+      ],
+      [
+       "Function",
+       "Từng bước trong công thức, như chép giá trị hay báo Ready."
+      ],
+      [
+       "Provider",
+       "Nói chuyện với bên ngoài: AWS, GCP, Helm."
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "Team tạo WebApp",
+      "Composition chạy các Function",
+      "Deployment, Service, database"
+     ]
+    },
+    {
+     "p": "Từ v2, XRD có `scope: Namespaced`, object nằm thẳng trong namespace của team. Kiểu Claim cũ không cần nữa."
+    },
+    {
+     "code": "kubectl get xrd,composition\nkubectl get webapp hello -n team -o yaml"
+    },
+    {
+     "h": "Kyverno sinh tài nguyên"
+    },
+    {
+     "p": "`GeneratingPolicy` nghe một sự kiện, ví dụ có namespace mới, rồi tạo sẵn quota, NetworkPolicy, RoleBinding. `synchronize` giữ chúng luôn đúng."
+    },
+    {
+     "note": "Kyverno hay Crossplane muốn tạo loại nào thì phải có quyền với loại đó. Không thấy gì được tạo ra thì kiểm tra quyền trước."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-11",
+    "cnpe-lab-13"
+   ],
+   "sources": [
+    "https://docs.crossplane.io/latest/composition/compositions/",
+    "https://kyverno.io/docs/policy-types/generating-policy/"
+   ]
+  },
+  {
+   "id": "cnpe-l08",
+   "domain": "observability",
+   "title": "Số đo, cảnh báo, OpenTelemetry",
+   "goal": "Đưa số đo của app vào Prometheus, và gom trace, log qua Collector.",
+   "blocks": [
+    {
+     "h": "Prometheus Operator"
+    },
+    {
+     "flow": [
+      "App có /metrics",
+      "Service",
+      "ServiceMonitor",
+      "Prometheus đo",
+      "PrometheusRule",
+      "Alertmanager"
+     ]
+    },
+    {
+     "p": "ServiceMonitor chọn Service bằng nhãn, và dùng **tên cổng**. Prometheus lại chọn ServiceMonitor bằng nhãn của nó, hay gặp là `release: <tên helm release>`."
+    },
+    {
+     "code": "kubectl get prometheus -A -o yaml | grep -A4 -E 'serviceMonitorSelector|ruleSelector'"
+    },
+    {
+     "p": "Cảnh báo có `for`: đúng liên tục bao lâu thì mới kêu. Trước đó ở trạng thái `pending`."
+    },
+    {
+     "p": "Cảnh báo theo **triệu chứng** người dùng thấy (lỗi, chậm), không theo nguyên nhân (CPU cao)."
+    },
+    {
+     "h": "OpenTelemetry Collector"
+    },
+    {
+     "flow": [
+      "receivers",
+      "processors",
+      "exporters"
+     ]
+    },
+    {
+     "terms": [
+      [
+       "receivers",
+       "Nhận dữ liệu: OTLP, Prometheus, file log."
+      ],
+      [
+       "processors",
+       "Lọc, xóa dữ liệu riêng tư, gom lô."
+      ],
+      [
+       "exporters",
+       "Gửi đi: Jaeger, Prometheus, nơi khác."
+      ],
+      [
+       "connectors",
+       "Nối hai pipeline, ví dụ đếm span thành số đo."
+      ]
+     ]
+    },
+    {
+     "p": "Chạy dạng DaemonSet để gom log ở từng node, dạng Deployment để làm cổng chung."
+    },
+    {
+     "note": "Khai một phần mà không ghi tên nó trong `service.pipelines` thì nó không chạy, và không có báo lỗi."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-14",
+    "cnpe-lab-15"
+   ],
+   "sources": [
+    "https://prometheus-operator.dev/docs/developer/getting-started/",
+    "https://opentelemetry.io/docs/collector/configuration/"
+   ]
+  },
+  {
+   "id": "cnpe-l09",
+   "domain": "observability",
+   "title": "Xử lý sự cố và đo việc giao hàng",
+   "goal": "Dừng thiệt hại trước, tìm nguyên nhân sau, và biết bốn số DORA.",
+   "blocks": [
+    {
+     "flow": [
+      "Phát hiện",
+      "dừng thiệt hại",
+      "tìm nguyên nhân",
+      "sửa",
+      "ghi lại bài học"
+     ]
+    },
+    {
+     "p": "Vừa phát hành xong mà lỗi thì **quay về bản cũ trước**, tìm hiểu sau."
+    },
+    {
+     "code": "kubectl get events -A --sort-by=.lastTimestamp | tail -20\nkubectl rollout history deploy/pay\nkubectl rollout undo deploy/pay\nkubectl logs deploy/pay --previous"
+    },
+    {
+     "terms": [
+      [
+       "CrashLoopBackOff",
+       "App tự thoát. Đọc log với `--previous`."
+      ],
+      [
+       "OOMKilled",
+       "Hết bộ nhớ. Tăng limit hoặc sửa rò rỉ."
+      ],
+      [
+       "Pending",
+       "Không có node hợp: thiếu tài nguyên, taint, volume khác zone."
+      ],
+      [
+       "ImagePullBackOff",
+       "Sai tên ảnh hoặc thiếu quyền kéo ảnh."
+      ],
+      [
+       "Running mà chưa Ready",
+       "Readiness probe hỏng."
+      ]
+     ]
+    },
+    {
+     "h": "Bốn số DORA"
+    },
+    {
+     "terms": [
+      [
+       "Tần suất triển khai",
+       "Bao lâu đưa ra một lần."
+      ],
+      [
+       "Thời gian từ commit tới chạy thật",
+       "Càng ngắn càng tốt."
+      ],
+      [
+       "Tỷ lệ thay đổi gây lỗi",
+       "Bao nhiêu lần phát hành phải sửa gấp."
+      ],
+      [
+       "Thời gian khôi phục",
+       "Hỏng rồi thì bao lâu chạy lại."
+      ]
+     ]
+    },
+    {
+     "note": "Trong cụm có GitOps, `kubectl rollout undo` sẽ bị trả về ngay. Phải `git revert`."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-16"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/tasks/debug/debug-application/",
+    "https://dora.dev/guides/dora-metrics/"
+   ]
+  },
+  {
+   "id": "cnpe-l10",
+   "domain": "security",
+   "title": "Quyền, luật, chuỗi cung ứng",
+   "goal": "Quyền vừa đủ, luật tự động, và ảnh đã được quét.",
+   "blocks": [
+    {
+     "h": "RBAC"
+    },
+    {
+     "p": "Role nói **làm được gì**, RoleBinding nói **ai được**. RBAC chỉ cộng, không có luật cấm."
+    },
+    {
+     "code": "kubectl auth can-i --list --as=system:serviceaccount:apps:deployer -n apps\nkubectl auth can-i delete pods --as=an --as-group=team-a -n apps"
+    },
+    {
+     "p": "RoleBinding trỏ tới ClusterRole thì quyền chỉ có trong namespace đó. Cẩn thận với `*`, quyền tạo pod, `escalate`, `bind`, `impersonate`: có chúng là gần như có hết."
+    },
+    {
+     "h": "Luật khi tạo object"
+    },
+    {
+     "terms": [
+      [
+       "ValidatingAdmissionPolicy",
+       "Có sẵn trong Kubernetes, viết bằng CEL. Cần thêm một Binding."
+      ],
+      [
+       "Kyverno",
+       "Kiểm tra, sửa, sinh, kiểm tra chữ ký ảnh. Có báo cáo."
+      ],
+      [
+       "OPA Gatekeeper",
+       "Viết bằng Rego. `ConstraintTemplate` là khuôn, `Constraint` là luật cụ thể."
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "Audit",
+      "xem báo cáo",
+      "team sửa",
+      "Deny"
+     ]
+    },
+    {
+     "h": "Chuỗi cung ứng"
+    },
+    {
+     "terms": [
+      [
+       "Quét",
+       "`trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 ảnh`"
+      ],
+      [
+       "SBOM",
+       "Danh sách thành phần của ảnh, dạng CycloneDX hoặc SPDX."
+      ],
+      [
+       "Ký",
+       "`cosign sign`, rồi luật trong cụm chỉ nhận ảnh có chữ ký."
+      ]
+     ]
+    },
+    {
+     "p": "Giữa các service: mTLS và AuthorizationPolicy của Istio hoặc Linkerd, xem lại phần ICA."
+    },
+    {
+     "p": "**Audit log** của API server trả lời \"ai đã làm gì, lúc nào\". Mức `Metadata` là đủ cho phần lớn trường hợp, đừng ghi nội dung Secret."
+    },
+    {
+     "note": "Luật chỉ xét lúc tạo hoặc sửa. Đồ có từ trước thì xem báo cáo quét nền."
+    }
+   ],
+   "labs": [
+    "cnpe-lab-17",
+    "cnpe-lab-18",
+    "cnpe-lab-19"
+   ],
+   "sources": [
+    "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+    "https://kyverno.io/docs/policy-types/validating-policy/"
+   ]
+  }
+ ]
+}

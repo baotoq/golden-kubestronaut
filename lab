@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Lab thực hành ICA, CKNE, LFCS, CNPE. Máy chỉ cần Docker. Xem labs/README.md
+set -euo pipefail
+cd "$(dirname "$0")"
+certs="ica ckne lfcs cnpe"
+
+usage() {
+  cat <<'TXT'
+./lab up <cert>      Dựng phòng lab (ica, ckne, lfcs, cnpe)
+./lab shell <cert>   Vào phòng lab, rồi gõ: lab help
+./lab run <cert> <lệnh>   Chạy một lệnh lab, ví dụ: ./lab run ica list
+./lab down <cert>    Xóa phòng lab
+TXT
+}
+die() { echo "$*" >&2; exit 1; }
+
+cmd=${1:-help}; cert=${2:-}
+case $cmd in help|-h|--help) usage; exit ;; esac
+case " $certs " in *" $cert "*) [ -n "$cert" ] || { usage; exit 1; } ;; *) die "Chọn một cert: $certs" ;; esac
+docker info >/dev/null 2>&1 || die "Docker chưa chạy. Mở Docker Desktop hoặc OrbStack rồi thử lại."
+
+box=gk-$cert
+case $cert in ica) port=8081 ;; ckne) port=8082 ;; lfcs) port=8083 ;; cnpe) port=8084 ;; esac
+kvm=; [ "$cert" = lfcs ] && [ -e /dev/kvm ] && kvm="--device /dev/kvm"
+image=${LAB_IMAGE:-gk-tools:$cert}
+tty=-i; [ -t 0 ] && tty=-it
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$box" 2>/dev/null)" = true ]; }
+
+case $cmd in
+  up)
+    [ -n "${LAB_IMAGE:-}" ] || docker build -q --target "$cert" -t "$image" labs
+    docker network inspect kind >/dev/null 2>&1 || docker network create kind >/dev/null
+    if ! running; then
+      docker rm -f "$box" >/dev/null 2>&1 || true
+      docker run -d --name "$box" --hostname lab --network kind -e "LAB_CERT=$cert" -p "127.0.0.1:$port:8080" $kvm \
+        -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/labs:/labs:ro" -v "$box-work:/work" "$image" >/dev/null
+    fi
+    docker exec $tty "$box" lab env-up
+    echo "Xong. Vào phòng lab: ./lab shell $cert" ;;
+  shell) running || die "Chưa có phòng lab. Chạy: ./lab up $cert"; exec docker exec -it "$box" bash ;;
+  run) running || die "Chưa có phòng lab. Chạy: ./lab up $cert"; shift 2; exec docker exec $tty "$box" lab "$@" ;;
+  down)
+    running && docker exec $tty "$box" lab env-down
+    docker rm -f "$box" >/dev/null 2>&1 || true
+    docker volume rm "$box-work" >/dev/null 2>&1 || true
+    echo "Đã xóa phòng lab $cert." ;;
+  *) usage; exit 1 ;;
+esac

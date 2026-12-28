@@ -1,0 +1,588 @@
+{
+ "cert": "ICA",
+ "lessons": [
+  {
+   "id": "ica-l01",
+   "domain": "install",
+   "title": "Istio gồm những gì",
+   "goal": "Biết từng phần làm gì và cài được bản đúng ý.",
+   "blocks": [
+    {
+     "p": "Istio là service mesh: nó lo mã hóa, chia traffic và đo đạc giữa các service, app không phải sửa code."
+    },
+    {
+     "terms": [
+      [
+       "istiod",
+       "Control plane. Đọc cấu hình Istio, cấp chứng chỉ, gửi luật xuống các proxy."
+      ],
+      [
+       "Envoy",
+       "Data plane. Proxy chạy cạnh mỗi pod (sidecar) hoặc ở cổng vào, ra. Mọi traffic đi qua nó."
+      ],
+      [
+       "Ingress, egress gateway",
+       "Envoy chạy riêng ở rìa mesh, lo traffic vào và ra."
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "YAML Istio",
+      "istiod",
+      "Envoy",
+      "traffic đổi theo"
+     ]
+    },
+    {
+     "h": "Cài bằng istioctl"
+    },
+    {
+     "p": "Chọn một **profile** rồi chỉnh thêm. `default` có istiod và ingress gateway. `demo` bật nhiều thứ để thử. `minimal` chỉ có istiod. `ambient` cho kiểu không sidecar."
+    },
+    {
+     "code": "istioctl install -y -f my-istio.yaml\nistioctl version\nistioctl profile dump default"
+    },
+    {
+     "p": "File đó có kind `IstioOperator`. `meshConfig` chỉnh cả mesh, `components` bật tắt từng phần, `values` chỉnh sâu hơn."
+    },
+    {
+     "h": "Đưa app vào mesh"
+    },
+    {
+     "p": "Gắn nhãn cho namespace rồi tạo lại pod. Pod có thêm container `istio-proxy` là được."
+    },
+    {
+     "code": "kubectl label ns shop istio-injection=enabled\nkubectl -n shop rollout restart deployment"
+    },
+    {
+     "note": "Gắn nhãn xong mà không tạo lại pod thì pod cũ vẫn không có sidecar. Sidecar chỉ được thêm lúc pod được tạo."
+    }
+   ],
+   "labs": [
+    "ica-lab-01"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/setup/install/istioctl/",
+    "https://istio.io/latest/docs/setup/additional-setup/config-profiles/"
+   ]
+  },
+  {
+   "id": "ica-l02",
+   "domain": "install",
+   "title": "Nâng cấp mà không đứt",
+   "goal": "Phân biệt nâng cấp canary với nâng cấp tại chỗ.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "Tại chỗ (in-place)",
+       "Thay istiod cũ bằng bản mới. Nhanh, nhưng lỗi là ảnh hưởng cả mesh."
+      ],
+      [
+       "Canary (revision)",
+       "Chạy hai istiod song song. Chuyển từng namespace sang bản mới, lỗi thì chuyển về."
+      ]
+     ]
+    },
+    {
+     "h": "Các bước canary"
+    },
+    {
+     "flow": [
+      "Cài istiod revision mới",
+      "Đổi nhãn namespace",
+      "Restart pod",
+      "Kiểm tra",
+      "Gỡ bản cũ"
+     ]
+    },
+    {
+     "code": "istioctl install --set revision=1-31 -y\nkubectl label ns shop istio-injection- istio.io/rev=1-31 --overwrite\nkubectl -n shop rollout restart deployment\nistioctl proxy-status\nistioctl uninstall --revision 1-30 -y"
+    },
+    {
+     "p": "**Tag** là tên gọi trỏ tới một revision, ví dụ `prod`. Namespace gắn `istio.io/rev=prod`, lần sau chỉ cần đổi tag, không phải sửa nhãn từng namespace."
+    },
+    {
+     "h": "Cài bằng Helm"
+    },
+    {
+     "p": "Thứ tự: `base` (CRD), rồi `istiod`, rồi `gateway`. Nâng cấp cũng theo thứ tự đó. Pod chỉ dùng proxy bản mới sau khi restart."
+    },
+    {
+     "note": "Còn nhãn `istio-injection=enabled` thì nó thắng `istio.io/rev`. Phải bỏ nhãn cũ đi."
+    },
+    {
+     "note": "Control plane được mới hơn data plane, không được làm ngược lại."
+    }
+   ],
+   "labs": [
+    "ica-lab-02",
+    "ica-lab-03"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/setup/upgrade/canary/",
+    "https://istio.io/latest/docs/setup/install/helm/"
+   ]
+  },
+  {
+   "id": "ica-l03",
+   "domain": "install",
+   "title": "Ambient: mesh không sidecar",
+   "goal": "Biết ztunnel và waypoint khác nhau chỗ nào.",
+   "blocks": [
+    {
+     "p": "Sidecar tốn bộ nhớ ở mỗi pod và phải restart pod khi nâng cấp. **Ambient** tách việc đó ra hai lớp."
+    },
+    {
+     "terms": [
+      [
+       "ztunnel",
+       "Một proxy trên mỗi node. Lo L4: mTLS, danh tính, luật theo cổng và theo ServiceAccount."
+      ],
+      [
+       "waypoint",
+       "Một Envoy cho cả namespace hoặc service. Lo L7: route theo path, header, luật theo method."
+      ]
+     ]
+    },
+    {
+     "code": "istioctl install --set profile=ambient -y\nkubectl label ns shop istio.io/dataplane-mode=ambient\nistioctl waypoint apply -n shop --enroll-namespace"
+    },
+    {
+     "p": "Gắn nhãn là pod vào mesh ngay, **không cần restart**. Chỉ cần L4 thì khỏi tạo waypoint."
+    },
+    {
+     "p": "Luật L7 phải gắn vào waypoint bằng `targetRefs` trỏ tới Service hoặc Gateway."
+    },
+    {
+     "note": "AuthorizationPolicy có path hoặc method mà không có waypoint: ztunnel không đọc được L7 nên từ chối luôn cho an toàn."
+    }
+   ],
+   "labs": [
+    "ica-lab-04"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/ambient/overview/",
+    "https://istio.io/latest/docs/ambient/usage/waypoint/"
+   ]
+  },
+  {
+   "id": "ica-l04",
+   "domain": "traffic",
+   "title": "Gateway, VirtualService, DestinationRule",
+   "goal": "Nối được ba thứ này để đưa và chia traffic.",
+   "blocks": [
+    {
+     "p": "Đây là phần nhiều điểm nhất của đề (35%). Nhớ mỗi loại trả lời một câu hỏi."
+    },
+    {
+     "terms": [
+      [
+       "Gateway",
+       "Mở cổng nào, cho tên miền nào, ở proxy nào?"
+      ],
+      [
+       "VirtualService",
+       "Request này đi tới đâu? Xét path, header, tỷ lệ."
+      ],
+      [
+       "DestinationRule",
+       "Tới nơi rồi thì chia nhóm (subset) và cư xử ra sao: load balancing, TLS, giới hạn kết nối?"
+      ]
+     ]
+    },
+    {
+     "flow": [
+      "Client",
+      "Gateway",
+      "VirtualService",
+      "DestinationRule",
+      "Pod"
+     ]
+    },
+    {
+     "code": "apiVersion: networking.istio.io/v1\nkind: VirtualService\nmetadata: {name: web, namespace: shop}\nspec:\n  hosts: [web]\n  http:\n  - match:\n    - headers: {x-user: {exact: tester}}\n    route:\n    - destination: {host: web, subset: v2}\n  - route:\n    - destination: {host: web, subset: v1}\n      weight: 90\n    - destination: {host: web, subset: v2}\n      weight: 10"
+    },
+    {
+     "p": "Luật trong `http` xét **từ trên xuống**, gặp luật khớp đầu tiên là dừng. Luật không có `match` để cuối cùng."
+    },
+    {
+     "p": "`subset` phải được khai trong DestinationRule, bằng nhãn của pod."
+    },
+    {
+     "note": "VirtualService không ghi `gateways` thì chỉ áp cho traffic trong mesh. Muốn áp cho cả hai: ghi tên gateway và `mesh`."
+    },
+    {
+     "note": "Gọi tới subset chưa khai thì nhận 503."
+    }
+   ],
+   "labs": [
+    "ica-lab-05",
+    "ica-lab-06"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/concepts/traffic-management/",
+    "https://istio.io/latest/docs/tasks/traffic-management/traffic-shifting/"
+   ]
+  },
+  {
+   "id": "ica-l05",
+   "domain": "traffic",
+   "title": "Chịu lỗi: timeout, retry, circuit breaker",
+   "goal": "Giữ hệ thống sống khi một service chậm hoặc hỏng.",
+   "blocks": [
+    {
+     "terms": [
+      [
+       "timeout",
+       "Đợi tối đa bao lâu. Mặc định Istio không đặt."
+      ],
+      [
+       "retries",
+       "Gọi lại mấy lần, mỗi lần đợi bao lâu (`perTryTimeout`), gặp lỗi gì thì gọi lại (`retryOn`)."
+      ],
+      [
+       "fault",
+       "Cố ý làm chậm (`delay`) hoặc trả lỗi (`abort`) để thử app."
+      ],
+      [
+       "connectionPool",
+       "Trần số kết nối và request chờ. Quá trần thì trả 503 ngay."
+      ],
+      [
+       "outlierDetection",
+       "Pod lỗi liên tiếp thì bị loại khỏi danh sách một lúc."
+      ]
+     ]
+    },
+    {
+     "p": "Ba cái đầu nằm ở **VirtualService**. Hai cái sau nằm ở **DestinationRule**, trong `trafficPolicy`."
+    },
+    {
+     "code": "trafficPolicy:\n  connectionPool:\n    tcp: {maxConnections: 1}\n    http: {http1MaxPendingRequests: 1, maxRequestsPerConnection: 1}\n  outlierDetection:\n    consecutive5xxErrors: 3\n    interval: 5s\n    baseEjectionTime: 30s"
+    },
+    {
+     "h": "Ưu tiên gần, hỏng thì đi xa"
+    },
+    {
+     "p": "`localityLbSetting` cho traffic ở cùng zone. `failover` hoặc `failoverPriority` nói hỏng thì đi đâu."
+    },
+    {
+     "note": "Locality failover chỉ chạy khi có `outlierDetection`. Thiếu nó thì Istio không biết pod nào đang hỏng."
+    },
+    {
+     "note": "`perTryTimeout` nhân số lần thử mà lớn hơn `timeout` thì `timeout` cắt trước."
+    }
+   ],
+   "labs": [
+    "ica-lab-07",
+    "ica-lab-08",
+    "ica-lab-11"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/",
+    "https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/"
+   ]
+  },
+  {
+   "id": "ica-l06",
+   "domain": "traffic",
+   "title": "Đi ra ngoài mesh",
+   "goal": "Kiểm soát app được gọi tới đâu và đi qua cửa nào.",
+   "blocks": [
+    {
+     "p": "Mặc định app gọi được mọi địa chỉ bên ngoài (`ALLOW_ANY`). Đổi `outboundTrafficPolicy` thành `REGISTRY_ONLY` thì chỉ gọi được nơi đã khai."
+    },
+    {
+     "p": "**ServiceEntry** là cách khai một địa chỉ ngoài vào danh sách của mesh."
+    },
+    {
+     "code": "apiVersion: networking.istio.io/v1\nkind: ServiceEntry\nmetadata: {name: api, namespace: shop}\nspec:\n  hosts: [api.example.com]\n  ports: [{number: 443, name: tls, protocol: TLS}]\n  resolution: DNS\n  location: MESH_EXTERNAL"
+    },
+    {
+     "h": "Đi qua egress gateway"
+    },
+    {
+     "p": "Dùng khi muốn mọi traffic ra ngoài đi qua một cửa để ghi log và xét quyền. Cần bốn mảnh:"
+    },
+    {
+     "flow": [
+      "ServiceEntry",
+      "Gateway (egress)",
+      "DestinationRule",
+      "VirtualService hai chặng"
+     ]
+    },
+    {
+     "p": "VirtualService có hai luật: từ `mesh` thì tới egress gateway, từ egress gateway thì tới địa chỉ thật."
+    },
+    {
+     "note": "Egress gateway không tự chặn đường khác. Muốn chặn thật phải thêm NetworkPolicy, vì pod vẫn có thể đi vòng."
+    }
+   ],
+   "labs": [
+    "ica-lab-09"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/tasks/traffic-management/egress/egress-gateway/",
+    "https://istio.io/latest/docs/reference/config/networking/service-entry/"
+   ]
+  },
+  {
+   "id": "ica-l07",
+   "domain": "traffic",
+   "title": "Gateway API: cách viết mới",
+   "goal": "Dùng HTTPRoute thay cho Gateway và VirtualService cũ.",
+   "blocks": [
+    {
+     "p": "Gateway API là chuẩn chung của Kubernetes. Istio, Cilium, Envoy Gateway đều hiểu, nên học một lần dùng cho cả ICA và CKNE."
+    },
+    {
+     "terms": [
+      [
+       "GatewayClass",
+       "Ai lo phần này. Với Istio là `istio`."
+      ],
+      [
+       "Gateway",
+       "Mở cổng. Istio tự tạo Deployment và Service cho nó."
+      ],
+      [
+       "HTTPRoute",
+       "Đưa request đi đâu. Gắn vào Gateway bằng `parentRefs`."
+      ]
+     ]
+    },
+    {
+     "code": "apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata: {name: web, namespace: shop}\nspec:\n  parentRefs: [{name: edge}]\n  hostnames: [web.example.com]\n  rules:\n  - matches: [{path: {type: PathPrefix, value: /}}]\n    backendRefs:\n    - {name: web-v1, port: 80, weight: 90}\n    - {name: web-v2, port: 80, weight: 10}"
+    },
+    {
+     "p": "`filters` làm thêm việc: `RequestMirror` chép request sang chỗ khác, `RequestRedirect`, `URLRewrite`, `RequestHeaderModifier`."
+    },
+    {
+     "p": "Traffic trong mesh: cho `parentRefs` trỏ tới một **Service** thay vì Gateway."
+    },
+    {
+     "note": "Khác với VirtualService, luật không xét theo thứ tự viết. Luật **cụ thể hơn** thắng: path dài hơn trước."
+    },
+    {
+     "note": "Gateway và Route khác namespace thì Gateway phải cho phép bằng `allowedRoutes`."
+    }
+   ],
+   "labs": [
+    "ica-lab-10"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/",
+    "https://gateway-api.sigs.k8s.io/api-types/httproute/"
+   ]
+  },
+  {
+   "id": "ica-l08",
+   "domain": "security",
+   "title": "mTLS trong mesh, TLS ở cổng vào",
+   "goal": "Biết chỗ nào cấu hình TLS cho traffic nào.",
+   "blocks": [
+    {
+     "p": "Trong mesh, mỗi pod có danh tính từ ServiceAccount, dạng `spiffe://cluster.local/ns/shop/sa/web`. Istio cấp và đổi chứng chỉ tự động."
+    },
+    {
+     "h": "Phía nhận: PeerAuthentication"
+    },
+    {
+     "terms": [
+      [
+       "PERMISSIVE",
+       "Mặc định. Nhận cả mTLS lẫn không mã hóa."
+      ],
+      [
+       "STRICT",
+       "Chỉ nhận mTLS."
+      ],
+      [
+       "DISABLE",
+       "Không mTLS."
+      ]
+     ]
+    },
+    {
+     "p": "Tên `default` trong `istio-system` áp cho cả mesh. Trong namespace thì áp cho namespace đó. Có `selector` thì áp cho pod, và có thể chừa từng cổng bằng `portLevelMtls`."
+    },
+    {
+     "p": "Hẹp thắng rộng: pod, rồi namespace, rồi cả mesh."
+    },
+    {
+     "h": "Cổng vào: Gateway"
+    },
+    {
+     "terms": [
+      [
+       "SIMPLE",
+       "HTTPS thường, chỉ server có chứng chỉ."
+      ],
+      [
+       "MUTUAL",
+       "Client cũng phải có chứng chỉ."
+      ],
+      [
+       "PASSTHROUGH",
+       "Không giải mã, chuyển thẳng theo SNI."
+      ]
+     ]
+    },
+    {
+     "p": "Secret chứng chỉ (`credentialName`) nằm **cùng namespace với pod gateway**, thường là `istio-system`."
+    },
+    {
+     "note": "PeerAuthentication nói phía nhận đòi gì. DestinationRule `tls.mode` nói phía gửi làm gì. Đặt `DISABLE` ở DestinationRule khi phía nhận STRICT thì đứt."
+    },
+    {
+     "note": "`portLevelMtls` dùng cổng của **container**, không phải cổng của Service."
+    }
+   ],
+   "labs": [
+    "ica-lab-12",
+    "ica-lab-13"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/concepts/security/",
+    "https://istio.io/latest/docs/tasks/traffic-management/ingress/secure-ingress/"
+   ]
+  },
+  {
+   "id": "ica-l09",
+   "domain": "security",
+   "title": "Ai được gọi ai: AuthorizationPolicy và JWT",
+   "goal": "Viết luật chặn hết rồi mở từng phần.",
+   "blocks": [
+    {
+     "p": "AuthorizationPolicy có ba phần: `from` (ai gọi), `to` (gọi gì), `when` (điều kiện thêm)."
+    },
+    {
+     "flow": [
+      "CUSTOM",
+      "DENY",
+      "ALLOW"
+     ]
+    },
+    {
+     "p": "Thứ tự xét như trên. Có một luật DENY khớp là chặn. Có luật ALLOW mà không cái nào khớp cũng chặn."
+    },
+    {
+     "p": "Chặn hết một namespace: policy với `spec: {}`. Đó là ALLOW mà không có luật nào."
+    },
+    {
+     "code": "apiVersion: security.istio.io/v1\nkind: AuthorizationPolicy\nmetadata: {name: web, namespace: shop}\nspec:\n  selector: {matchLabels: {app: web}}\n  action: ALLOW\n  rules:\n  - from:\n    - source: {principals: [cluster.local/ns/shop/sa/front]}\n    to:\n    - operation: {methods: [GET], paths: [\"/api/*\"]}"
+    },
+    {
+     "h": "Người dùng cuối: JWT"
+    },
+    {
+     "p": "**RequestAuthentication** kiểm tra token: đúng nơi cấp, đúng chữ ký. Token sai thì 401."
+    },
+    {
+     "p": "Không có token thì nó **vẫn cho qua**. Muốn bắt buộc phải thêm AuthorizationPolicy đòi `requestPrincipals: [\"*\"]`."
+    },
+    {
+     "p": "Xét theo nội dung token: `when: [{key: request.auth.claims[role], values: [admin]}]`."
+    },
+    {
+     "note": "`principals` cần mTLS mới có. Traffic không mã hóa thì không có danh tính, luật không khớp."
+    },
+    {
+     "note": "401 là token hỏng (RequestAuthentication). 403 kèm `RBAC: access denied` là bị AuthorizationPolicy chặn."
+    }
+   ],
+   "labs": [
+    "ica-lab-14",
+    "ica-lab-15"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/concepts/security/#authorization",
+    "https://istio.io/latest/docs/tasks/security/authorization/authz-jwt/"
+   ]
+  },
+  {
+   "id": "ica-l10",
+   "domain": "troubleshooting",
+   "title": "Tìm lỗi theo thứ tự",
+   "goal": "Có một quy trình cố định để không mất giờ.",
+   "blocks": [
+    {
+     "p": "Gặp lỗi thì đi theo đúng thứ tự này:"
+    },
+    {
+     "flow": [
+      "istioctl analyze",
+      "proxy-status",
+      "proxy-config",
+      "log của Envoy",
+      "log của istiod"
+     ]
+    },
+    {
+     "code": "istioctl analyze -n shop\nistioctl proxy-status\nistioctl proxy-config routes deploy/web -n shop\nistioctl proxy-config clusters deploy/web -n shop\nistioctl proxy-config endpoints deploy/web -n shop\nkubectl -n shop logs deploy/web -c istio-proxy"
+    },
+    {
+     "terms": [
+      [
+       "analyze",
+       "Bắt lỗi viết sai: gateway không có, subset không có, thiếu nhãn inject."
+      ],
+      [
+       "proxy-status",
+       "`SYNCED` là đã nhận cấu hình mới. `STALE` là istiod đã gửi mà proxy chưa nhận."
+      ],
+      [
+       "proxy-config",
+       "Xem Envoy thật sự đang chạy gì. Đi theo listener, route, cluster, endpoint."
+      ]
+     ]
+    },
+    {
+     "h": "Đọc cờ trong log Envoy"
+    },
+    {
+     "terms": [
+      [
+       "UH",
+       "Không có pod nào khỏe."
+      ],
+      [
+       "UF",
+       "Không nối được tới pod. Hay gặp khi hai bên lệch mTLS."
+      ],
+      [
+       "UO",
+       "Quá trần của circuit breaker."
+      ],
+      [
+       "NR",
+       "Không có route nào khớp."
+      ],
+      [
+       "DC",
+       "Client ngắt trước."
+      ]
+     ]
+    },
+    {
+     "p": "Control plane có vấn đề: xem pod istiod, webhook `istio-sidecar-injector`, và `meshConfig` trong ConfigMap `istio`."
+    },
+    {
+     "note": "istiod chết thì traffic đang chạy vẫn chạy bằng cấu hình cũ. Chỉ pod mới và cấu hình mới bị kẹt."
+    }
+   ],
+   "labs": [
+    "ica-lab-16",
+    "ica-lab-17",
+    "ica-lab-18"
+   ],
+   "sources": [
+    "https://istio.io/latest/docs/ops/diagnostic-tools/proxy-cmd/",
+    "https://istio.io/latest/docs/ops/common-problems/network-issues/"
+   ]
+  }
+ ]
+}

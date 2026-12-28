@@ -1,0 +1,9 @@
+export EDITOR=vim KUBE_EDITOR=vim LAB_CERT=${LAB_CERT:-}
+[ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+. <(kubectl completion bash)
+alias k=kubectl
+complete -o default -F __start_kubectl k
+PS1='\[\e[1m\]lab:$LAB_CERT\[\e[0m\] \w \$ '
+printf 'set nocompatible expandtab tabstop=2 shiftwidth=2 autoindent\n' > ~/.vimrc
+# node <tên node> [lệnh]: vào một node của cụm, giống ssh trong đề thi
+node() { local n=$1; shift; if [ $# = 0 ]; then docker exec -it "$n" bash; else docker exec -i "$n" "$@"; fi; }
