@@ -43,7 +43,7 @@ check() {
   s1 "feature đã merge vào main" 'cd /root/app && git merge-base --is-ancestor feature main && test -f feature.txt'
   s1 "config.ini đúng, hết xung đột" 'cd /root/app && [ "$(git show main:config.ini | sort | xargs)" = "debug=false port=9090" ]'
   s1 "secret.txt đã bị bỏ bằng commit mới" 'cd /root/app && ! git cat-file -e main:secret.txt && git log --format=%s main | grep -qx "Add secret"'
-  s1 "build.log còn trên đĩa, Git bỏ qua" 'cd /root/app && test -f build.log && ! git ls-files | grep -q build.log && git check-ignore -q build.log other.log'
+  s1 "build.log còn trên đĩa, Git bỏ qua" 'cd /root/app && test -f build.log && ! git ls-files | grep -q build.log && git check-ignore -q build.log && git check-ignore -q other.log'
   s1 "Tag v1.0 có chú thích, trỏ vào main" 'cd /root/app && [ "$(git cat-file -t v1.0)" = tag ] && [ "$(git rev-parse v1.0^{commit})" = "$(git rev-parse main)" ]'
   s1 "Đã push main và tag" '[ "$(git -C /srv/app.git rev-parse main)" = "$(git -C /root/app rev-parse main)" ] && git -C /srv/app.git rev-parse v1.0'
 }

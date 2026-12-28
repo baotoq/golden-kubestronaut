@@ -531,7 +531,7 @@
       ],
       [
        "processors",
-       "Lọc, xóa dữ liệu riêng tư, gom lô."
+       "Lọc, xóa dữ liệu riêng tư, gom lô (`batch`, bản mới khuyên gom ngay ở exporter)."
       ],
       [
        "exporters",

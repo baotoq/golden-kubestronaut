@@ -25,7 +25,14 @@ is() { local v=$1; shift; [ "$("$@" 2>/dev/null)" = "$v" ]; }
 fails() { ! "$@"; }
 
 # Lời giải là thân hàm solve() trong file bài lab.
-solution_of() { sed -n '/^solve() {$/,/^}$/p' "$1" | sed '1d;$d'; }
+# Dấu } nằm trong heredoc không phải là hết hàm.
+solution_of() {
+  awk '!on { on = /^solve\(\) \{$/; next }
+       tag == "" && /^}$/ { exit }
+       { print }
+       tag != "" { if ($0 == tag) tag = ""; next }
+       match($0, /<<.?[A-Z]+/) { tag = substr($0, RSTART + 2, RLENGTH - 2); gsub(/[^A-Z]/, "", tag) }' "$1"
+}
 
 apply() { kubectl apply -f - ; }
 # fresh_ns <ns...>: xóa sạch rồi tạo lại namespace.

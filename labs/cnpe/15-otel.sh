@@ -2,7 +2,7 @@ DOMAIN=observability MINUTES=11
 TITLE="OpenTelemetry Collector: gom, lọc, chuyển tiếp"
 DOC=https://opentelemetry.io/docs/collector/configuration/
 read -rd '' TASK <<'EOF'
-In the namespace otel the Deployment collector (OpenTelemetry Collector Contrib) reads its configuration from the ConfigMap collector, key config.yaml. An app sends traces to it with OTLP gRPC on port 4317. Now the collector only prints them. Jaeger accepts OTLP gRPC at jaeger:4317 without TLS.
+In the namespace otel the Deployment collector (OpenTelemetry Collector Contrib) reads its configuration from the ConfigMap collector, key config.yaml. An app sends traces to it with OTLP over HTTP on port 4318. Now the collector only prints them. Jaeger accepts OTLP gRPC at jaeger:4317 without TLS.
 
 Change the configuration (and restart the collector):
 1. Send the traces to Jaeger.
@@ -13,11 +13,12 @@ Change the configuration (and restart the collector):
 EOF
 read -rd '' HINT <<'EOF'
 Processor: `attributes/pii` với `action: delete`, và `filter` với điều kiện `name == "GET /healthz"`.
-Connector đứng ở exporters của pipeline traces và ở receivers của pipeline metrics. Exporter `prometheus` có `endpoint: 0.0.0.0:8889`.
+Số liệu hiện ra sau khoảng một phút. Connector đứng ở exporters của pipeline traces và ở receivers của pipeline metrics. Exporter `prometheus` có `endpoint: 0.0.0.0:8889`.
 EOF
 read -rd '' WHY <<'EOF'
 Khai báo ở receivers, processors, exporters thôi thì chưa chạy. Phải ghi tên vào `service.pipelines`, và thứ tự processors ở đó là thứ tự chạy.
 memory_limiter đứng đầu để từ chối sớm khi thiếu bộ nhớ. batch đứng cuối để chỉ gom những gì còn lại sau khi lọc.
+Collector bản mới khuyên gom lô ngay ở exporter thay cho processor `batch`. `batch` vẫn chạy và vẫn hay gặp.
 Xóa dữ liệu cá nhân tại Collector thì không phải sửa từng app.
 EOF
 setup() {
@@ -31,7 +32,7 @@ data:
     receivers:
       otlp:
         protocols:
-          grpc: {endpoint: 0.0.0.0:4317}
+          http: {endpoint: 0.0.0.0:4318}
     exporters:
       debug: {}
     service:
@@ -55,7 +56,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata: {name: collector, namespace: otel}
-spec: {selector: {app: collector}, ports: [{name: otlp, port: 4317}, {name: metrics, port: 8889}]}
+spec: {selector: {app: collector}, ports: [{name: otlp, port: 4318}, {name: metrics, port: 8889}]}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -71,23 +72,36 @@ kind: Service
 metadata: {name: jaeger, namespace: otel}
 spec: {type: LoadBalancer, selector: {app: jaeger}, ports: [{name: ui, port: 16686}, {name: otlp, port: 4317}]}
 Y
-  local n s; for s in "pay|POST /pay" "probe|GET /healthz"; do n=${s%%|*}
-  apply <<Y
+  apply <<'Y'
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: shop, namespace: otel}
+data:
+  app.py: |
+    import json, os, time, urllib.request
+    def attr(k, v): return {"key": k, "value": {"stringValue": v}}
+    def span(name):
+        t = time.time_ns()
+        return {"traceId": os.urandom(16).hex(), "spanId": os.urandom(8).hex(), "name": name, "kind": 2,
+                "startTimeUnixNano": str(t - 20_000_000), "endTimeUnixNano": str(t), "attributes": [attr("user.email", "an@example.com")]}
+    while True:
+        body = {"resourceSpans": [{"resource": {"attributes": [attr("service.name", "shop")]}, "scopeSpans": [{"spans": [span("POST /pay"), span("GET /healthz")]}]}]}
+        try: urllib.request.urlopen(urllib.request.Request("http://collector:4318/v1/traces", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=2).read()
+        except Exception as e: print(e, flush=True)
+        time.sleep(0.5)
+---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: $n, namespace: otel}
+metadata: {name: shop, namespace: otel}
 spec:
-  selector: {matchLabels: {app: $n}}
+  selector: {matchLabels: {app: shop}}
   template:
-    metadata: {labels: {app: $n}}
+    metadata: {labels: {app: shop}}
     spec:
       terminationGracePeriodSeconds: 1
-      containers:
-      - name: gen
-        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.167.0
-        args: [traces, --otlp-endpoint=collector:4317, --otlp-insecure, --rate=2, --duration=24h, --service=shop, "--span-name=${s#*|}", '--telemetry-attributes=user.email="an@example.com"', --child-spans=0]
+      containers: [{name: app, image: python:3.14-alpine, command: [python, /app/app.py], volumeMounts: [{name: app, mountPath: /app}]}]
+      volumes: [{name: app, configMap: {name: shop}}]
 Y
-  done
   ready otel
 }
 solve() {
@@ -95,7 +109,7 @@ cat > /work/config.yaml <<'EOF'
 receivers:
   otlp:
     protocols:
-      grpc: {endpoint: 0.0.0.0:4317}
+      http: {endpoint: 0.0.0.0:4318}
 processors:
   memory_limiter: {check_interval: 1s, limit_mib: 200}
   filter:
@@ -134,7 +148,7 @@ met() { kubectl -n otel get --raw /api/v1/namespaces/otel/services/collector:888
 check() {
   WAIT=60 want "Jaeger nhận trace của POST /pay" has 'POST /pay' J 'operations?service=shop'
   want "Jaeger không có user.email và không có /healthz" clean
-  WAIT=60 want "Có số liệu tạo từ span" has 'calls_total.*POST /pay' met
+  WAIT=100 want "Có số liệu tạo từ span" has 'calls_total.*POST /pay' met
   want "Số liệu không đếm /healthz" hasnt healthz met
   want "memory_limiter đứng đầu, batch đứng cuối" has '^memory_limiter batch$' cfg '.service.pipelines.traces.processors | .[0] + " " + .[-1]'
   want "Giới hạn 200 MiB, kiểm tra mỗi giây" is "200 1s" cfg '.processors.memory_limiter | (.limit_mib | tostring) + " " + .check_interval'

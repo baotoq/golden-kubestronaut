@@ -32,5 +32,5 @@ check() {
   s1 "Có iburst trong cấu hình" 'grep -rhE "^(server|pool) +192.168.50.20 .*iburst" /etc/chrony'
   s1 "chrony tự bật khi boot" 'systemctl is-enabled -q chrony'
   s1 "Múi giờ Việt Nam" '[ "$(timedatectl show -p Timezone --value)" = Asia/Ho_Chi_Minh ]'
-  s1 "Đúng stratum" '[ "$(cat /root/stratum.txt)" = "$(chronyc -c sources | grep 192.168.50.20 | cut -d, -f4)" ]'
+  s1 "Đúng stratum" '[ -s /root/stratum.txt ] && [ "$(cat /root/stratum.txt)" = "$(chronyc -c sources | grep 192.168.50.20 | cut -d, -f4)" ]'
 }

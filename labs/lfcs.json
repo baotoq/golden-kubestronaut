@@ -131,7 +131,7 @@
    "hint": "Ba chain: `input` (filter), `prerouting` (nat, `redirect to :8000`), `postrouting` (nat, `masquerade`).\nThử cú pháp trước: `nft -c -f /etc/nftables.conf`.",
    "why": "Redirect xảy ra ở prerouting, trước chain input. Vì vậy input thấy cổng 8000 chứ không thấy cổng 80, và phải mở 8000.\nQuên luật `ct state established,related` thì máy gửi đi được mà không nhận được trả lời.",
    "host": "srv1",
-   "solution": "cat > /etc/nftables.conf <<'EOF'\n#!/usr/sbin/nft -f\nflush ruleset\ntable inet lab {\n  chain input {\n    type filter hook input priority filter; policy drop;\n    iif lo accept\n    iifname \"mgmt0\" accept\n    ct state established,related accept\n    meta l4proto { icmp, ipv6-icmp } accept\n    iifname \"lan0\" tcp dport { 22, 8000 } accept\n  }\n  chain prerouting {\n    type nat hook prerouting priority dstnat;\n    iifname \"lan0\" tcp dport 80 redirect to :8000\n  }\n  chain postrouting {\n    type nat hook postrouting priority srcnat;\n    ip saddr 10.88.0.0/24 oifname \"mgmt0\" masquerade\n  }"
+   "solution": "cat > /etc/nftables.conf <<'EOF'\n#!/usr/sbin/nft -f\nflush ruleset\ntable inet lab {\n  chain input {\n    type filter hook input priority filter; policy drop;\n    iif lo accept\n    iifname \"mgmt0\" accept\n    ct state established,related accept\n    meta l4proto { icmp, ipv6-icmp } accept\n    iifname \"lan0\" tcp dport { 22, 8000 } accept\n  }\n  chain prerouting {\n    type nat hook prerouting priority dstnat;\n    iifname \"lan0\" tcp dport 80 redirect to :8000\n  }\n  chain postrouting {\n    type nat hook postrouting priority srcnat;\n    ip saddr 10.88.0.0/24 oifname \"mgmt0\" masquerade\n  }\n}\nEOF\nnft -c -f /etc/nftables.conf\nsystemctl enable --now nftables\nsystemctl reload nftables\necho 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/60-router.conf\nsysctl -p /etc/sysctl.d/60-router.conf"
   },
   {
    "id": "lfcs-lab-12",
@@ -155,7 +155,7 @@
    "hint": "nginx: `proxy_pass`, `proxy_set_header`. Kiểm tra: `nginx -t`.\nhaproxy: `balance roundrobin`, `option httpchk GET /health`, `server ... check inter 2s`. Kiểm tra: `haproxy -c -f <file>`.",
    "why": "nginx mặc định gửi Host là địa chỉ của backend, nên app chạy theo tên miền sẽ sai. Phải đặt lại header `Host`.\nhaproxy thiếu chữ `check` thì không kiểm tra sức khỏe, và vẫn gửi request vào server đã chết.",
    "host": "srv1",
-   "solution": "cat > /etc/nginx/sites-available/app <<'EOF'\nserver {\n    listen 80;\n    server_name app.lab.local;\n    location / {\n        proxy_pass http://127.0.0.1:9001;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }"
+   "solution": "cat > /etc/nginx/sites-available/app <<'EOF'\nserver {\n    listen 80;\n    server_name app.lab.local;\n    location / {\n        proxy_pass http://127.0.0.1:9001;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}\nEOF\nln -sf /etc/nginx/sites-available/app /etc/nginx/sites-enabled/app\nnginx -t\ncat >> /etc/haproxy/haproxy.cfg <<'EOF'\n\nfrontend web\n    bind *:8080\n    default_backend apps\n\nbackend apps\n    balance roundrobin\n    option httpchk GET /health\n    server app2 127.0.0.1:9002 check inter 2s\n    server app3 127.0.0.1:9003 check inter 2s\nEOF\nhaproxy -c -f /etc/haproxy/haproxy.cfg\nsystemctl enable --now nginx haproxy\nsystemctl reload nginx"
   },
   {
    "id": "lfcs-lab-14",
@@ -203,7 +203,7 @@
    "hint": "Xem share: `showmount -e srv2`. fstab cho NFS: `_netdev,nofail`. autofs: /etc/auto.master.d/*.autofs và map dùng ký tự `*` và `&`.\nNBD: `modprobe nbd`, `nbd-client <host> <port> /dev/nbd0 -N disk1`.",
    "why": "`_netdev` báo systemd đợi có mạng rồi mới mount. autofs chỉ mount khi có người dùng tới, hợp với thư mục home của nhiều người.\nNFS chia sẻ file. NBD và iSCSI chia sẻ cả ổ đĩa thô, máy khách tự lo filesystem, nên không mount ghi từ hai máy cùng lúc.",
    "host": "srv1",
-   "solution": "showmount -e 192.168.50.20\nmkdir -p /docs /mnt/disk1\necho '192.168.50.20:/exports/docs /docs nfs defaults,_netdev,nofail 0 0' >> /etc/fstab\nsystemctl daemon-reload\nmount /docs\necho '/auto /etc/auto.homes --timeout=60' > /etc/auto.master.d/homes.autofs\necho '* -fstype=nfs,rw 192.168.50.20:/exports/home/&' > /etc/auto.homes\nsystemctl enable autofs\nsystemctl restart autofs\nls /auto/alice\nmodprobe nbd\nnbd-client 10.0.2.2 10809 /dev/nbd0 -N disk1\nmount -o ro /dev/nbd0 /mnt/disk1"
+   "solution": "showmount -e 192.168.50.20\nmkdir -p /docs /mnt/disk1\necho '192.168.50.20:/exports/docs /docs nfs defaults,_netdev,nofail 0 0' >> /etc/fstab\nsystemctl daemon-reload\nmount /docs\necho '/auto /etc/auto.homes --timeout=60' > /etc/auto.master.d/homes.autofs\necho '* -fstype=nfs,rw 192.168.50.20:/exports/home/&' > /etc/auto.homes\nsystemctl enable autofs\nsystemctl restart autofs\nls /auto/alice\nmodprobe nbd; udevadm settle\nnbd-client 10.0.2.2 10809 /dev/nbd0 -N disk1\nmount -o ro /dev/nbd0 /mnt/disk1"
   },
   {
    "id": "lfcs-lab-18",

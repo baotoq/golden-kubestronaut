@@ -80,5 +80,5 @@ check() {
   WAIT=1 want "Pod chạy bằng quyền root bị từ chối" has 'violates PodSecurity' kubectl -n team-red run check-root --image=registry.k8s.io/pause:3.10 --privileged --dry-run=server
   want "Chỉ nhận traffic trong namespace" is '[{"from":[{"podSelector":{}}]}]' jp '{.spec.ingress}' -n team-red netpol isolate
   want "PriorityClass không giành chỗ" is "100000 Never" jp '{.value} {.preemptionPolicy}' priorityclass team-high
-  kubectl -n team-red delete pod check-ok --now --ignore-not-found >/dev/null 2>&1
+  kubectl -n team-red delete pod check-ok check-big --now --ignore-not-found >/dev/null 2>&1
 }

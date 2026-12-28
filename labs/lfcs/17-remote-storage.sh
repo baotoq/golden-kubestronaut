@@ -36,7 +36,7 @@ echo '* -fstype=nfs,rw 192.168.50.20:/exports/home/&' > /etc/auto.homes
 systemctl enable autofs
 systemctl restart autofs
 ls /auto/alice
-modprobe nbd
+modprobe nbd; udevadm settle
 nbd-client 10.0.2.2 10809 /dev/nbd0 -N disk1
 mount -o ro /dev/nbd0 /mnt/disk1
 }
