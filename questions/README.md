@@ -31,3 +31,9 @@ Mỗi cert một file JSON. Trang quiz (`index.html`) đọc `index.json` để 
 1. Thêm câu vào cuối `<cert>.json`.
 2. Cert mới: tạo file, rồi thêm `file` và `domains` vào `index.json`.
 3. Chạy `python3 questions/check.py`.
+
+## Đề thi thử
+
+Câu thi thử nằm riêng ở `exams/<cert>.json`, cùng dạng như trên, `id` dạng `<cert>-m01`. Chúng không trùng với phần luyện, nên điểm thi thử phản ánh đúng sức hơn.
+
+Trong `index.json`, mục `exam` của cert ghi `file`, số phút `minutes` và điểm đậu `pass` (phần trăm). Số câu của đề là số câu trong file, chia theo tỉ lệ các phần thi. Thể lệ lấy từ [hướng dẫn thi trắc nghiệm của Linux Foundation](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-mc): 60 câu trong 90 phút, riêng CNPA 85 câu trong 120 phút, đậu từ 75%.

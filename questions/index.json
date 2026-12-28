@@ -25,7 +25,12 @@
         "weight": 10
       }
     ],
-    "lessons": "lessons/otca.json"
+    "lessons": "lessons/otca.json",
+    "exam": {
+      "file": "exams/otca.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "PCA",

@@ -1,0 +1,905 @@
+{
+  "cert": "OTCA",
+  "questions": [
+    {
+      "id": "otca-m01",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "A developer creates a span for an in-memory calculation and does not set a span kind. Which kind does the span have?",
+      "options": [
+        "INTERNAL",
+        "SERVER",
+        "CLIENT",
+        "UNSPECIFIED"
+      ],
+      "answer": 0,
+      "explanation": "Không ghi kind thì mặc định là INTERNAL, tức thao tác bên trong ứng dụng.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-m02",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "What is the main difference between a Simple and a Batch Span Processor?",
+      "options": [
+        "Simple keeps only root spans and drops all of the child spans",
+        "Simple passes each span to the exporter as soon as it ends",
+        "Simple writes spans to disk before it sends them to a backend",
+        "Simple exports spans at start, and Batch exports them at end"
+      ],
+      "answer": 1,
+      "explanation": "Simple xuất từng span ngay khi kết thúc, hợp để thử. Batch gom lại rồi gửi, hợp với production.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-m03",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "An SDK runs with OTEL_BSP_MAX_EXPORT_BATCH_SIZE=4096 and the default queue size. Why is this setting invalid?",
+      "options": [
+        "The batch size must not be larger than the queue size",
+        "The batch size must be equal to the number of exporters",
+        "The batch size can only be set in code, not in variables",
+        "The batch size must be a multiple of the export timeout"
+      ],
+      "answer": 0,
+      "explanation": "Hàng đợi mặc định 2048. Kích thước lô phải nhỏ hơn hoặc bằng hàng đợi.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m04",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "The variable OTEL_SDK_DISABLED is set to the value \"yes\". What does the SDK do?",
+      "options": [
+        "It fails to start, because the value is invalid",
+        "It disables traces, but metrics still work",
+        "It stays enabled, because only \"true\" disables it",
+        "It is disabled, because any value turns it off"
+      ],
+      "answer": 2,
+      "explanation": "Biến kiểu boolean chỉ nhận \"true\" (không phân biệt hoa thường). Giá trị khác coi như false.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m05",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Which statement describes the instrumentation scope of a span?",
+      "options": [
+        "It lists the services that the trace has passed through",
+        "It defines which users may read the span",
+        "It names the library or module that produced the span",
+        "It limits the time in which a span may stay open"
+      ],
+      "answer": 2,
+      "explanation": "Scope là tên và version truyền vào khi lấy Tracer, cho biết phần code nào tạo ra telemetry.",
+      "source": "https://opentelemetry.io/docs/concepts/instrumentation-scope/"
+    },
+    {
+      "id": "otca-m06",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A library author gets a Tracer. Which name should they pass?",
+      "options": [
+        "The name of the first span to be created",
+        "The name of the service that uses the library",
+        "The name of the host that runs the process",
+        "The name of the instrumentation library"
+      ],
+      "answer": 3,
+      "explanation": "Tên Tracer là tên thư viện instrument. Tên service nằm trong Resource.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-m07",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "An UpDownCounter tracks the number of items in a queue. Is its sum monotonic, and why?",
+      "options": [
+        "Yes, because every sum in OTLP is monotonic",
+        "No, because the value can go up and down",
+        "Yes, because it uses cumulative temporality",
+        "No, because it is an asynchronous instrument"
+      ],
+      "answer": 1,
+      "explanation": "Counter cho tổng chỉ tăng (monotonic). UpDownCounter có thể giảm nên không monotonic.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-m08",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Which default aggregation does the SDK use for a Gauge instrument?",
+      "options": [
+        "Sum",
+        "Drop",
+        "Explicit bucket histogram",
+        "Last value"
+      ],
+      "answer": 3,
+      "explanation": "Gauge giữ giá trị đo cuối cùng. Counter và UpDownCounter dùng sum, Histogram dùng explicit bucket.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-m09",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "You want to stop collecting one noisy instrument of a library without changing the library. What can you do in the SDK?",
+      "options": [
+        "Set the sampler to always_off for the library",
+        "Rename the instrument to an empty string",
+        "Lower the metric export interval to zero",
+        "Add a View that uses the Drop aggregation"
+      ],
+      "answer": 3,
+      "explanation": "View chọn đúng instrument theo tên rồi gán aggregation Drop. Sampler chỉ dành cho trace.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-m10",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "What must be true about the callback of an asynchronous instrument?",
+      "options": [
+        "It must start a new span before it reports a value",
+        "It reports the current absolute value when it is called",
+        "It runs each time that the application code changes the value",
+        "It reports only the change since the last collection"
+      ],
+      "answer": 1,
+      "explanation": "Callback chạy lúc thu thập và trả về giá trị tuyệt đối hiện tại, SDK tự tính delta nếu cần.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-m11",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "You want to know the 95th percentile of the request duration. Which instrument should you use?",
+      "options": [
+        "Histogram",
+        "UpDownCounter",
+        "Counter",
+        "Asynchronous Gauge"
+      ],
+      "answer": 0,
+      "explanation": "Histogram giữ phân bố giá trị nên tính được percentile.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-m12",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Which instrument should count the total number of failed logins?",
+      "options": [
+        "Gauge",
+        "Counter",
+        "UpDownCounter",
+        "Histogram"
+      ],
+      "answer": 1,
+      "explanation": "Số lần xảy ra chỉ tăng, nên dùng Counter.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/api/"
+    },
+    {
+      "id": "otca-m13",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "What does the TraceIdRatioBased sampler use to make its decision?",
+      "options": [
+        "The duration of the span compared with a ratio",
+        "The trace ID, so the same trace gets the same result",
+        "A random number that is generated for each new span",
+        "The number of spans that are waiting in the queue"
+      ],
+      "answer": 1,
+      "explanation": "Quyết định tính từ trace ID nên lặp lại được: cùng ID, cùng tỉ lệ thì cùng kết quả.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-m14",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Which sampler does the SDK use when nothing is configured?",
+      "options": [
+        "AlwaysOn that ignores the parent decision",
+        "AlwaysOff until a backend is configured",
+        "TraceIdRatioBased with a ratio of 0.1",
+        "ParentBased with an AlwaysOn root"
+      ],
+      "answer": 3,
+      "explanation": "Mặc định là parentbased_always_on: theo cha, còn root thì luôn lấy mẫu.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m15",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A span receives 200 attributes, and the SDK uses default limits. What happens?",
+      "options": [
+        "The whole span is rejected by the exporter",
+        "Attributes beyond the limit of 128 are discarded",
+        "The oldest attributes are replaced by the newest",
+        "A second span is created for the other attributes"
+      ],
+      "answer": 1,
+      "explanation": "OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT mặc định 128. Phần vượt bị bỏ, span vẫn được gửi.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m16",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Which two propagators are active by default?",
+      "options": [
+        "baggage and xray",
+        "tracecontext and baggage",
+        "b3 and jaeger",
+        "tracecontext and b3"
+      ],
+      "answer": 1,
+      "explanation": "OTEL_PROPAGATORS mặc định là tracecontext,baggage.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m17",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "In a propagator, what do the inject and extract operations do?",
+      "options": [
+        "Inject reads the context from a carrier, and extract writes it",
+        "Inject starts the SDK, and extract flushes all of its data",
+        "Inject writes the context to a carrier, and extract reads it",
+        "Inject adds attributes to a span, and extract removes them"
+      ],
+      "answer": 2,
+      "explanation": "Bên gửi inject vào header, bên nhận extract từ header.",
+      "source": "https://opentelemetry.io/docs/specs/otel/context/api-propagators/"
+    },
+    {
+      "id": "otca-m18",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Your code reads the value of a baggage entry and wants to see it on spans in the backend. What is required?",
+      "options": [
+        "The span must be started with the kind PRODUCER",
+        "The exporter must have the baggage option enabled",
+        "Nothing, because baggage is stored on every span",
+        "The value must be copied to a span attribute"
+      ],
+      "answer": 3,
+      "explanation": "Baggage tách riêng khỏi attribute. Muốn thấy trên span thì phải tự chép sang, hoặc dùng baggage span processor.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/baggage/"
+    },
+    {
+      "id": "otca-m19",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A Meter creates two Counters with the same name, unit and description. What is the expected behavior?",
+      "options": [
+        "The first Counter is closed and its data is lost",
+        "Both report to the same metric stream",
+        "The second creation throws an exception",
+        "The second Counter gets a number added to its name"
+      ],
+      "answer": 1,
+      "explanation": "Instrument trùng hệt nhau thì SDK gộp dữ liệu. Chỉ cảnh báo khi trùng tên mà khác loại, đơn vị hoặc mô tả.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-m20",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Which OTLP metrics preference sends delta values for Counters and Histograms, but cumulative values for UpDownCounters?",
+      "options": [
+        "cumulative",
+        "exponential",
+        "monotonic",
+        "delta"
+      ],
+      "answer": 3,
+      "explanation": "Với \"delta\", UpDownCounter vẫn là cumulative vì người ta cần giá trị hiện tại chứ không phải thay đổi.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk_exporters/otlp/"
+    },
+    {
+      "id": "otca-m21",
+      "domain": "api-sdk",
+      "level": "medium",
+      "question": "Which part should an application owner add to turn API calls into exported telemetry?",
+      "options": [
+        "A second instrumentation library",
+        "The semantic conventions package",
+        "The SDK with an exporter",
+        "A newer version of the API"
+      ],
+      "answer": 2,
+      "explanation": "API chỉ định nghĩa lời gọi. SDK mới xử lý và gửi đi.",
+      "source": "https://opentelemetry.io/docs/concepts/instrumentation/libraries/"
+    },
+    {
+      "id": "otca-m22",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A span is ended, and then the code calls SetAttribute on it. What happens?",
+      "options": [
+        "The call has no effect on the ended span",
+        "The attribute is added to the parent span",
+        "The span is opened again and exported twice",
+        "The application receives an exception"
+      ],
+      "answer": 0,
+      "explanation": "Sau khi End, span không ghi nhận gì thêm. Các lời gọi sau đó bị bỏ qua.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/api/"
+    },
+    {
+      "id": "otca-m23",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "What does ForceFlush do on a TracerProvider?",
+      "options": [
+        "It closes the provider so that no more spans are made",
+        "It deletes all spans that are waiting in the queue",
+        "It asks its processors to export finished spans now",
+        "It ends all spans that are still open in the process"
+      ],
+      "answer": 2,
+      "explanation": "ForceFlush đẩy các span đã xong đi ngay, provider vẫn dùng tiếp được. Shutdown thì đóng hẳn.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-m24",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A function runs in a serverless platform that freezes the process after each request. What helps to avoid lost spans?",
+      "options": [
+        "Set the span kind to CONSUMER for each request",
+        "Call ForceFlush before each invocation returns",
+        "Increase the schedule delay of the batch processor",
+        "Use a TraceIdRatioBased sampler with a low ratio"
+      ],
+      "answer": 1,
+      "explanation": "Process bị đóng băng thì batch chưa kịp gửi. Flush trước khi trả về, và vẫn giữ provider cho lần sau.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-m25",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Which values does OTEL_EXPORTER_OTLP_PROTOCOL accept?",
+      "options": [
+        "http/json, kafka and grpc",
+        "grpc, http/protobuf and http/json",
+        "tcp, udp and http/protobuf",
+        "grpc, thrift and http/xml"
+      ],
+      "answer": 1,
+      "explanation": "Ba giá trị là grpc, http/protobuf và http/json.",
+      "source": "https://opentelemetry.io/docs/specs/otel/protocol/exporter/"
+    },
+    {
+      "id": "otca-m26",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Only OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318 is set, and the protocol is http/protobuf. Where are metrics sent?",
+      "options": [
+        "http://collector:4318",
+        "http://collector:4317/metrics",
+        "http://collector:4318/v1/metrics",
+        "http://collector:4318/metrics/v1"
+      ],
+      "answer": 2,
+      "explanation": "URL chung thì SDK tự nối /v1/<signal>. Chỉ URL riêng từng signal mới dùng nguyên văn.",
+      "source": "https://opentelemetry.io/docs/specs/otel/protocol/exporter/"
+    },
+    {
+      "id": "otca-m27",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "A test must check the spans that a function creates, without any backend. What is the simplest setup?",
+      "options": [
+        "Use the API without an SDK and read its log",
+        "Use an in-memory exporter with a simple processor",
+        "Use a batch processor with a long schedule delay",
+        "Use the OTLP exporter with a Collector container"
+      ],
+      "answer": 1,
+      "explanation": "In-memory exporter giữ span trong bộ nhớ cho test đọc. Simple processor đẩy ngay nên không phải chờ.",
+      "source": "https://opentelemetry.io/docs/specs/otel/trace/sdk/"
+    },
+    {
+      "id": "otca-m28",
+      "domain": "api-sdk",
+      "level": "hard",
+      "question": "Why does a View with explicit bucket boundaries make sense for a request duration histogram?",
+      "options": [
+        "The buckets set how often the metric is exported",
+        "Histograms cannot be exported without a View in the SDK",
+        "The buckets remove attributes with a high cardinality",
+        "The default buckets may not fit the range of the values"
+      ],
+      "answer": 3,
+      "explanation": "Bucket mặc định có thể quá thô so với độ trễ thực tế, làm percentile kém chính xác.",
+      "source": "https://opentelemetry.io/docs/specs/otel/metrics/sdk/"
+    },
+    {
+      "id": "otca-m29",
+      "domain": "collector",
+      "level": "medium",
+      "question": "Which three component types make up a Collector pipeline?",
+      "options": [
+        "Agents, gateways and backends",
+        "Scrapers, queues and storages",
+        "Receivers, processors and exporters",
+        "Samplers, tracers and meters"
+      ],
+      "answer": 2,
+      "explanation": "Dữ liệu vào qua receiver, qua processor, ra bằng exporter. Connector nối hai pipeline.",
+      "source": "https://opentelemetry.io/docs/collector/architecture/"
+    },
+    {
+      "id": "otca-m30",
+      "domain": "collector",
+      "level": "hard",
+      "question": "One receiver sends data to a pipeline with two exporters. How is the data distributed?",
+      "options": [
+        "The data is split evenly between the exporters",
+        "Each exporter receives a copy of all data",
+        "The second exporter is used only if the first fails",
+        "The exporter with the shorter queue gets the data"
+      ],
+      "answer": 1,
+      "explanation": "Fan-out: mọi exporter trong pipeline đều nhận đủ dữ liệu.",
+      "source": "https://opentelemetry.io/docs/collector/architecture/"
+    },
+    {
+      "id": "otca-m31",
+      "domain": "collector",
+      "level": "medium",
+      "question": "In a configuration, what does the name otlp/2 mean?",
+      "options": [
+        "A second instance of the otlp component type",
+        "An otlp component with two worker threads",
+        "A backup that starts when otlp has failed",
+        "The otlp component that uses protocol version 2"
+      ],
+      "answer": 0,
+      "explanation": "Cú pháp là type/name. Nhờ vậy khai được nhiều component cùng loại.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m32",
+      "domain": "collector",
+      "level": "hard",
+      "question": "How do you write an environment variable with a fallback value in a Collector configuration?",
+      "options": [
+        "%DB_KEY:default%",
+        "{{ .Env.DB_KEY | default }}",
+        "$(DB_KEY || default)",
+        "${env:DB_KEY:-default}"
+      ],
+      "answer": 3,
+      "explanation": "Collector dùng cú pháp ${env:TEN:-mặc định}, giống bash.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m33",
+      "domain": "collector",
+      "level": "hard",
+      "question": "A Collector runs in a container with the receiver endpoint localhost:4317. Other containers cannot connect. Why?",
+      "options": [
+        "The receiver needs an exporter with the same port",
+        "The other containers must use UDP for this port",
+        "The receiver listens only inside its own container",
+        "The port 4317 is reserved for OTLP over HTTP"
+      ],
+      "answer": 2,
+      "explanation": "localhost chỉ nhận kết nối trong chính container đó. Dùng IP của pod hoặc 0.0.0.0 nếu chấp nhận rủi ro.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m34",
+      "domain": "collector",
+      "level": "medium",
+      "question": "Which ports does the OTLP receiver use by default?",
+      "options": [
+        "4318 for gRPC and 4317 for HTTP",
+        "9090 for gRPC and 9411 for HTTP",
+        "4317 for gRPC and 4318 for HTTP",
+        "8888 for gRPC and 8889 for HTTP"
+      ],
+      "answer": 2,
+      "explanation": "Nhớ: 4317 gRPC, 4318 HTTP. 8888 là metric của chính Collector.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m35",
+      "domain": "collector",
+      "level": "hard",
+      "question": "Which deployment suits collecting host metrics and log files from every Kubernetes node?",
+      "options": [
+        "A Collector in the same pod as the backend",
+        "A DaemonSet that runs one Collector per node",
+        "A CronJob that starts a Collector each hour",
+        "A Deployment with one central Collector replica"
+      ],
+      "answer": 1,
+      "explanation": "Metric của node và file log nằm trên từng node, nên cần một agent ở mỗi node.",
+      "source": "https://opentelemetry.io/docs/collector/deploy/agent/"
+    },
+    {
+      "id": "otca-m36",
+      "domain": "collector",
+      "level": "hard",
+      "question": "What is a typical advantage of the gateway pattern compared with agents only?",
+      "options": [
+        "No network traffic leaves the nodes of the cluster",
+        "Applications no longer need any instrumentation",
+        "The data survives without any retry or queue setting",
+        "Credentials and policies are managed in one place"
+      ],
+      "answer": 3,
+      "explanation": "Gateway tập trung cấu hình, API key và chính sách như tail sampling.",
+      "source": "https://opentelemetry.io/docs/collector/deploy/gateway/"
+    },
+    {
+      "id": "otca-m37",
+      "domain": "collector",
+      "level": "hard",
+      "question": "You want to route spans of tenant A and tenant B to different backends in one Collector. Which component is made for this?",
+      "options": [
+        "The zpages extension",
+        "The routing connector",
+        "The batch processor",
+        "The debug exporter"
+      ],
+      "answer": 1,
+      "explanation": "Routing connector nhận từ một pipeline rồi chuyển sang pipeline khác theo điều kiện.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/routingconnector/README.md"
+    },
+    {
+      "id": "otca-m38",
+      "domain": "collector",
+      "level": "hard",
+      "question": "Which processor should drop all spans of health check endpoints?",
+      "options": [
+        "filter",
+        "k8s_attributes",
+        "batch",
+        "resource"
+      ],
+      "answer": 0,
+      "explanation": "Filter processor bỏ span, metric hoặc log khớp điều kiện OTTL.",
+      "source": "https://opentelemetry.io/docs/collector/transforming-telemetry/"
+    },
+    {
+      "id": "otca-m39",
+      "domain": "collector",
+      "level": "hard",
+      "question": "What does the k8s_attributes processor need in order to add pod metadata?",
+      "options": [
+        "Access to the etcd database of the cluster",
+        "A sidecar container in each application pod",
+        "A volume with the kubeconfig of an administrator",
+        "Permission to read pods from the Kubernetes API"
+      ],
+      "answer": 3,
+      "explanation": "Nó hỏi Kubernetes API nên cần ServiceAccount với ClusterRole get, list, watch.",
+      "source": "https://opentelemetry.io/docs/platforms/kubernetes/collector/components/"
+    },
+    {
+      "id": "otca-m40",
+      "domain": "collector",
+      "level": "medium",
+      "question": "What is the core benefit of the batch processor?",
+      "options": [
+        "Encryption of data before it is sent",
+        "Fewer and larger outgoing requests",
+        "Sampling of traces that have errors",
+        "Lower cardinality of the metric data"
+      ],
+      "answer": 1,
+      "explanation": "Gom dữ liệu lại giúp nén tốt hơn và giảm số kết nối gửi đi.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md"
+    },
+    {
+      "id": "otca-m41",
+      "domain": "collector",
+      "level": "hard",
+      "question": "You need a Collector with only four components to reduce its size and attack surface. What is the recommended way?",
+      "options": [
+        "Turn off the other components with feature gates",
+        "Delete the unused parts of the configuration file",
+        "Start the contrib image with a read-only disk",
+        "Build a custom distribution with the ocb tool"
+      ],
+      "answer": 3,
+      "explanation": "OpenTelemetry Collector Builder (ocb) tạo bản chỉ gồm component bạn khai trong manifest.",
+      "source": "https://opentelemetry.io/docs/collector/extend/ocb/"
+    },
+    {
+      "id": "otca-m42",
+      "domain": "collector",
+      "level": "hard",
+      "question": "What is the task of the health_check extension?",
+      "options": [
+        "It offers an HTTP endpoint for liveness probes",
+        "It tests if the backend stores the data",
+        "It removes unhealthy spans from a trace",
+        "It restarts a pipeline that has failed"
+      ],
+      "answer": 0,
+      "explanation": "Extension này mở cổng 13133 để Kubernetes hỏi Collector còn sống không.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m43",
+      "domain": "collector",
+      "level": "hard",
+      "question": "A backend cannot accept cumulative metrics from an application that you cannot change. What can the Collector do?",
+      "options": [
+        "Use the cumulativetodelta processor",
+        "Use a second OTLP receiver for deltas",
+        "Use the count connector for each metric",
+        "Use the tail_sampling processor"
+      ],
+      "answer": 0,
+      "explanation": "Processor này đổi tổng cộng dồn sang delta trước khi xuất.",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/cumulativetodeltaprocessor/README.md"
+    },
+    {
+      "id": "otca-m44",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Which signal is best suited to show the path of one request through ten services?",
+      "options": [
+        "Logs",
+        "Traces",
+        "Baggage",
+        "Metrics"
+      ],
+      "answer": 1,
+      "explanation": "Trace nối các span của cùng một request qua mọi service.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/traces/"
+    },
+    {
+      "id": "otca-m45",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What is OpenTelemetry not designed to be?",
+      "options": [
+        "A protocol to transport telemetry data",
+        "A backend that stores and displays telemetry",
+        "A Collector to receive and process data",
+        "A set of APIs and SDKs for many languages"
+      ],
+      "answer": 1,
+      "explanation": "OpenTelemetry tạo, thu và gửi dữ liệu. Lưu trữ, hiển thị là việc của Jaeger, Prometheus...",
+      "source": "https://opentelemetry.io/docs/what-is-opentelemetry/"
+    },
+    {
+      "id": "otca-m46",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "Why do semantic conventions matter?",
+      "options": [
+        "All backends keep the data for the same time",
+        "Data from different sources uses the same names",
+        "All services are written in the same language",
+        "Data is encrypted in the same way by all SDKs"
+      ],
+      "answer": 1,
+      "explanation": "Tên chung như http.request.method giúp truy vấn và dashboard dùng được cho mọi service.",
+      "source": "https://opentelemetry.io/docs/concepts/semantic-conventions/"
+    },
+    {
+      "id": "otca-m47",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "In a trace, how do you recognize the root span?",
+      "options": [
+        "It has the smallest span ID",
+        "It has no parent span ID",
+        "It has the kind INTERNAL",
+        "It has the longest duration"
+      ],
+      "answer": 1,
+      "explanation": "Span gốc không có parent. Thời lượng hay kind không quyết định điều đó.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/traces/"
+    },
+    {
+      "id": "otca-m48",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "What is the difference between a span event and a span link?",
+      "options": [
+        "An event has a duration, a link has only a single time stamp",
+        "An event is a moment in a span, a link points to another span",
+        "An event points to another trace, a link is a moment in a span",
+        "An event is set by the backend, a link is set by the Collector"
+      ],
+      "answer": 1,
+      "explanation": "Event là mốc thời gian trong span. Link nối tới span khác, có thể ở trace khác.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/traces/"
+    },
+    {
+      "id": "otca-m49",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Which attribute identifies one of many running copies of the same service?",
+      "options": [
+        "service.namespace",
+        "service.version",
+        "service.instance.id",
+        "telemetry.sdk.name"
+      ],
+      "answer": 2,
+      "explanation": "service.instance.id phân biệt từng bản chạy, còn service.name giống nhau ở mọi bản.",
+      "source": "https://opentelemetry.io/docs/specs/semconv/resource/"
+    },
+    {
+      "id": "otca-m50",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "What does head sampling not know when it decides about a trace?",
+      "options": [
+        "The sampling decision of the parent span",
+        "The trace ID of the span that is being created",
+        "The name of the span that is being created",
+        "Whether an error will happen later in the trace"
+      ],
+      "answer": 3,
+      "explanation": "Head sampling quyết định lúc đầu nên không biết lỗi hay độ trễ về sau. Đó là lý do có tail sampling.",
+      "source": "https://opentelemetry.io/docs/concepts/sampling/"
+    },
+    {
+      "id": "otca-m51",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Which severity number range does the log data model use for ERROR?",
+      "options": [
+        "17 to 20",
+        "21 to 24",
+        "9 to 12",
+        "1 to 4"
+      ],
+      "answer": 0,
+      "explanation": "TRACE 1-4, DEBUG 5-8, INFO 9-12, WARN 13-16, ERROR 17-20, FATAL 21-24.",
+      "source": "https://opentelemetry.io/docs/specs/otel/logs/data-model/"
+    },
+    {
+      "id": "otca-m52",
+      "domain": "fundamentals",
+      "level": "medium",
+      "question": "What is zero-code instrumentation?",
+      "options": [
+        "Telemetry added by an agent without editing the source",
+        "A Collector that starts without a configuration file",
+        "Telemetry that is written by the platform team in YAML",
+        "An application that runs without any OpenTelemetry part"
+      ],
+      "answer": 0,
+      "explanation": "Agent hoặc cơ chế tương tự gắn vào lúc chạy và instrument các thư viện quen thuộc.",
+      "source": "https://opentelemetry.io/docs/concepts/instrumentation/zero-code/"
+    },
+    {
+      "id": "otca-m53",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "The number of requests per second, the error ratio and the latency are used to judge a service. What are they in SRE terms?",
+      "options": [
+        "Service level agreements",
+        "Service level indicators",
+        "Trace attributes",
+        "Error budgets"
+      ],
+      "answer": 1,
+      "explanation": "SLI là số đo. SLO là mục tiêu cho số đo đó. SLA là cam kết với khách hàng.",
+      "source": "https://opentelemetry.io/docs/concepts/observability-primer/"
+    },
+    {
+      "id": "otca-m54",
+      "domain": "fundamentals",
+      "level": "hard",
+      "question": "Service B receives a request with a valid traceparent header. Which value stays the same in the header that B sends to service C?",
+      "options": [
+        "The parent ID",
+        "The span ID of A",
+        "The span name",
+        "The trace ID"
+      ],
+      "answer": 3,
+      "explanation": "Trace ID giữ nguyên suốt chuỗi. Parent ID đổi thành span hiện tại của B.",
+      "source": "https://opentelemetry.io/docs/concepts/context-propagation/"
+    },
+    {
+      "id": "otca-m55",
+      "domain": "debugging",
+      "level": "medium",
+      "question": "Which command checks a Collector configuration file without starting the pipelines?",
+      "options": [
+        "otelcol test --dry-run file.yaml",
+        "otelcol validate --config=file.yaml",
+        "otelcol lint --strict file.yaml",
+        "otelcol start --check=file.yaml"
+      ],
+      "answer": 1,
+      "explanation": "Lệnh validate báo lỗi cú pháp và component không hợp lệ rồi thoát.",
+      "source": "https://opentelemetry.io/docs/collector/configuration/"
+    },
+    {
+      "id": "otca-m56",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "You want to see more detail about why an exporter fails inside the Collector. Which setting helps most?",
+      "options": [
+        "service.pipelines.traces.level: debug",
+        "extensions.health_check.level: debug",
+        "service.telemetry.logs.level: debug",
+        "exporters.otlp.verbosity: detailed"
+      ],
+      "answer": 2,
+      "explanation": "Log nội bộ chỉnh ở service.telemetry.logs. Còn verbosity là của debug exporter.",
+      "source": "https://opentelemetry.io/docs/collector/internal-telemetry/"
+    },
+    {
+      "id": "otca-m57",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "On which address does a Collector expose its own metrics by default?",
+      "options": [
+        "http://127.0.0.1:13133/metrics",
+        "http://0.0.0.0:4318/v1/metrics",
+        "http://0.0.0.0:9090/metrics",
+        "http://127.0.0.1:8888/metrics"
+      ],
+      "answer": 3,
+      "explanation": "Metric nội bộ ở localhost:8888. Muốn scrape từ ngoài phải đổi địa chỉ.",
+      "source": "https://opentelemetry.io/docs/collector/internal-telemetry/"
+    },
+    {
+      "id": "otca-m58",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "A batch job never shows spans, although the exporter works in a test. You suspect the application side. What is a quick way to see if spans are created at all?",
+      "options": [
+        "Set OTEL_BSP_MAX_QUEUE_SIZE=1 and check the queue",
+        "Set OTEL_TRACES_EXPORTER=console and read the output",
+        "Set OTEL_PROPAGATORS=none and restart the backend",
+        "Set OTEL_SERVICE_NAME=test and search the metrics"
+      ],
+      "answer": 1,
+      "explanation": "Console exporter in span ra màn hình, tách lỗi tạo span khỏi lỗi đường truyền.",
+      "source": "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/"
+    },
+    {
+      "id": "otca-m59",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "otelcol_exporter_send_failed_spans increases and the log shows \"connection refused\" for the backend. What should you check first?",
+      "options": [
+        "The sampling ratio of the applications",
+        "The order of processors in the pipeline",
+        "The memory limit of the Collector pod",
+        "The endpoint and the state of the backend"
+      ],
+      "answer": 3,
+      "explanation": "Gửi đi thất bại vì không kết nối được, nên xem địa chỉ, cổng và backend còn chạy không.",
+      "source": "https://opentelemetry.io/docs/collector/troubleshooting/"
+    },
+    {
+      "id": "otca-m60",
+      "domain": "debugging",
+      "level": "hard",
+      "question": "A trace in the backend shows a child span that starts before its parent on another host. The IDs are correct. What is the most likely cause?",
+      "options": [
+        "The parent span was not sampled",
+        "The clocks of the two hosts differ",
+        "The child span used the wrong kind",
+        "The Collector changed the span order"
+      ],
+      "answer": 1,
+      "explanation": "Mỗi máy dùng đồng hồ riêng. Lệch giờ làm con trông như chạy trước cha.",
+      "source": "https://opentelemetry.io/docs/concepts/signals/traces/"
+    }
+  ]
+}

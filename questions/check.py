@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path(__file__).parent
 BLOCKS = {"p", "h", "terms", "code", "flow", "note"}
-errors, seen, total, lessons = [], set(), 0, 0
+errors, seen, total, lessons, exams = [], set(), 0, 0, 0
 for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
     if "file" not in cert:
         continue
@@ -13,8 +13,15 @@ for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
     data = json.loads((root / cert["file"]).read_text(encoding="utf-8"))
     if data["cert"] != cert["cert"]:
         errors.append(f"{cert['file']}: cert does not match index.json")
-    for q in data["questions"]:
-        total += 1
+    extra = []
+    if "exam" in cert:
+        extra = json.loads((root.parent / cert["exam"]["file"]).read_text(encoding="utf-8"))["questions"]
+        exams += len(extra)
+        texts = [q["question"] for q in data["questions"] + extra]
+        if len(set(texts)) != len(texts):
+            errors.append(f"{cert['cert']}: the same question appears twice")
+    total += len(data["questions"])
+    for q in data["questions"] + extra:
         name = q.get("id", "?")
         checks = {
             "duplicate id": name not in seen,
@@ -42,5 +49,5 @@ for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
             errors += [f"{name}: {msg}" for msg, ok in checks.items() if not ok]
             seen.add(name)
             lessons += 1
-print("\n".join(errors) if errors else f"OK: {total} questions, {lessons} lessons")
+print("\n".join(errors) if errors else f"OK: {total} questions, {lessons} lessons, {exams} exam questions")
 sys.exit(bool(errors))
