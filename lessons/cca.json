@@ -1,0 +1,795 @@
+{
+  "cert": "CCA",
+  "lessons": [
+    {
+      "id": "cca-l01",
+      "domain": "ebpf",
+      "title": "eBPF: chạy code trong kernel",
+      "goal": "Hiểu nền móng của Cilium.",
+      "blocks": [
+        {
+          "p": "Bình thường muốn đổi cách kernel xử lý gói tin phải sửa kernel hoặc nạp module, rất nguy hiểm. **eBPF** cho phép nạp chương trình nhỏ vào kernel đang chạy một cách an toàn."
+        },
+        {
+          "flow": [
+            "Viết chương trình",
+            "Biên dịch thành bytecode",
+            "Verifier kiểm tra",
+            "Gắn vào hook"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "Verifier",
+              "Từ chối chương trình **không an toàn**, như lặp vô tận hay đọc bộ nhớ bậy."
+            ],
+            [
+              "Hook",
+              "Chỗ gắn chương trình."
+            ],
+            [
+              "Map",
+              "Bảng dữ liệu chung giữa các chương trình eBPF và app bên ngoài. Giữ danh sách Service, kết nối, policy."
+            ]
+          ]
+        },
+        {
+          "h": "Các hook hay gặp"
+        },
+        {
+          "terms": [
+            [
+              "XDP",
+              "**Sớm nhất**, ngay ở driver card mạng. Hợp để chặn DDoS."
+            ],
+            [
+              "tc",
+              "Sau XDP, đã có nhiều thông tin hơn. Cilium gắn vào card mạng của pod ở đây."
+            ],
+            [
+              "Socket",
+              "Ngay lúc app gọi connect, chưa có gói tin nào."
+            ]
+          ]
+        },
+        {
+          "note": "Verifier bảo đảm chương trình an toàn cho kernel. Nó không biết chương trình có đúng ý bạn không."
+        }
+      ],
+      "questions": [
+        "cca-043",
+        "cca-045",
+        "cca-046",
+        "cca-047"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/ebpf/intro/",
+        "https://docs.cilium.io/en/stable/reference-guides/bpf/architecture/"
+      ]
+    },
+    {
+      "id": "cca-l02",
+      "domain": "architecture",
+      "title": "Các thành phần của Cilium",
+      "goal": "Biết cái nào hỏng thì ảnh hưởng gì.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Agent",
+              "Chạy **trên mỗi node**. Nạp và quản lý chương trình eBPF, áp policy."
+            ],
+            [
+              "Operator",
+              "**Một** cho cả cluster. Lo việc chung như chia dải IP."
+            ],
+            [
+              "CNI plugin",
+              "Kubelet gọi khi tạo pod, để nối mạng cho pod."
+            ],
+            [
+              "Hubble",
+              "Quan sát luồng mạng."
+            ],
+            [
+              "Envoy",
+              "Proxy trên mỗi node, xử lý L7."
+            ]
+          ]
+        },
+        {
+          "h": "Ai nằm trên đường đi của gói tin?"
+        },
+        {
+          "p": "Chương trình eBPF trong kernel, **không phải** operator. Operator tắt vài phút thì pod đang chạy vẫn nói chuyện bình thường. Chỉ có việc cấp dải IP mới bị chậm."
+        },
+        {
+          "h": "Hai lệnh dễ lẫn"
+        },
+        {
+          "terms": [
+            [
+              "`cilium`",
+              "Chạy trên **máy bạn**. Cài đặt, xem tình trạng cả cluster."
+            ],
+            [
+              "`cilium-dbg`",
+              "Nằm **trong pod agent**. Soi chi tiết của đúng node đó."
+            ]
+          ]
+        },
+        {
+          "code": "cilium status\nkubectl -n kube-system exec ds/cilium -- cilium-dbg endpoint list"
+        },
+        {
+          "note": "Agent khởi động lại thì chương trình eBPF đã nạp vẫn chạy, traffic L3/L4 không đứt."
+        }
+      ],
+      "questions": [
+        "cca-001",
+        "cca-002",
+        "cca-034"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/overview/component-overview/"
+      ]
+    },
+    {
+      "id": "cca-l03",
+      "domain": "architecture",
+      "title": "Identity: bảo mật theo label",
+      "goal": "Hiểu vì sao Cilium không dựa vào IP.",
+      "blocks": [
+        {
+          "p": "Pod đổi IP liên tục. Firewall theo IP thì mỗi lần có pod mới phải sửa luật ở khắp nơi."
+        },
+        {
+          "p": "Cilium cấp cho mỗi **bộ label** một con số gọi là **identity**. Các pod cùng label thì cùng identity."
+        },
+        {
+          "flow": [
+            "Label của pod",
+            "Identity",
+            "Gói tin mang identity",
+            "Node nhận kiểm tra policy"
+          ]
+        },
+        {
+          "p": "Policy ghi \"identity A được gọi identity B\". Thêm 100 pod cùng label thì **không node nào phải sửa luật**."
+        },
+        {
+          "h": "Label nào được tính?"
+        },
+        {
+          "p": "Chỉ những label liên quan tới bảo mật. Label đổi liên tục, như mã lần build, mà cũng được tính thì mỗi lần ra một identity mới. Nên loại chúng ra."
+        },
+        {
+          "terms": [
+            [
+              "Identity đặc biệt",
+              "`world` là bên ngoài cluster, `host` là node đang chạy, `kube-apiserver` là API server."
+            ]
+          ]
+        },
+        {
+          "note": "Hai pod khác namespace thì khác identity, vì namespace cũng là một label được tính."
+        }
+      ],
+      "questions": [
+        "cca-003",
+        "cca-004"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/security/network/identity/"
+      ]
+    },
+    {
+      "id": "cca-l04",
+      "domain": "architecture",
+      "title": "Đường đi và địa chỉ IP",
+      "goal": "Chọn routing, IPAM và hiểu masquerading.",
+      "blocks": [
+        {
+          "h": "Routing giữa các node"
+        },
+        {
+          "terms": [
+            [
+              "Tunnel (mặc định)",
+              "Bọc gói tin bằng VXLAN hoặc Geneve. Mạng bên dưới **không cần biết** gì về pod. Tốn thêm khoảng 50 byte mỗi gói."
+            ],
+            [
+              "Native routing",
+              "Gửi thẳng. Nhanh hơn, nhưng mạng phải **biết đường tới IP của pod**."
+            ]
+          ]
+        },
+        {
+          "h": "IPAM: ai cấp IP?"
+        },
+        {
+          "terms": [
+            [
+              "Cluster pool (mặc định)",
+              "**Cilium operator** chia cho mỗi node một dải."
+            ],
+            [
+              "Kubernetes",
+              "**kube-controller-manager** chia, Cilium dùng PodCIDR của node."
+            ]
+          ]
+        },
+        {
+          "p": "Dải mặc định là `10.0.0.0/8`, rất rộng. Mạng node cũng nằm trong đó thì **đụng nhau**: gói tới node khác bị tưởng là tới pod, và node mất liên lạc. Phải đổi dải trước khi cài."
+        },
+        {
+          "h": "Masquerading"
+        },
+        {
+          "p": "Pod ra internet bằng IP riêng thì không ai trả lời được. Cilium đổi IP nguồn thành **IP của node**. Đi trong cluster thì giữ nguyên IP pod."
+        },
+        {
+          "note": "Tunnel dễ cài, native nhanh. Đề hỏi \"mạng không cần cấu hình gì\" thì là tunnel."
+        }
+      ],
+      "questions": [
+        "cca-005",
+        "cca-006",
+        "cca-007",
+        "cca-008",
+        "cca-009",
+        "cca-010"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/concepts/routing/",
+        "https://docs.cilium.io/en/stable/network/concepts/ipam/cluster-pool/",
+        "https://docs.cilium.io/en/stable/network/concepts/masquerading/"
+      ]
+    },
+    {
+      "id": "cca-l05",
+      "domain": "install",
+      "title": "Cài đặt và thay kube-proxy",
+      "goal": "Cài, kiểm tra và biết bẫy lúc mới cài.",
+      "blocks": [
+        {
+          "code": "cilium install\ncilium status --wait\ncilium connectivity test"
+        },
+        {
+          "terms": [
+            [
+              "`status --wait`",
+              "Chờ tới khi mọi thứ sẵn sàng."
+            ],
+            [
+              "`connectivity test`",
+              "Tạo pod thử và chạy nhiều kịch bản mạng, policy."
+            ]
+          ]
+        },
+        {
+          "h": "Pod có từ trước"
+        },
+        {
+          "p": "CNI chỉ được gọi **lúc tạo pod**. Pod đã chạy trước khi cài Cilium thì Cilium không quản lý, policy không áp lên. Phải **khởi động lại** các pod đó."
+        },
+        {
+          "h": "Thay kube-proxy"
+        },
+        {
+          "p": "kube-proxy dùng iptables: danh sách luật dài, dò **từng dòng**. Cilium dùng map eBPF, tra **theo hash**, nên có thêm nghìn Service cũng gần như không chậm."
+        },
+        {
+          "code": "cilium install \\\n  --set kubeProxyReplacement=true \\\n  --set k8sServiceHost=10.0.0.10 \\\n  --set k8sServicePort=6443"
+        },
+        {
+          "p": "Không có kube-proxy thì địa chỉ Service của API server **chưa hoạt động** lúc Cilium khởi động. Vì vậy phải cho agent địa chỉ thật."
+        },
+        {
+          "note": "Cài xong mà policy không ăn với vài pod cũ: khởi động lại pod trước khi đi soi policy."
+        }
+      ],
+      "questions": [
+        "cca-033",
+        "cca-035",
+        "cca-036",
+        "cca-037",
+        "cca-044"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/gettingstarted/k8s-install-default/",
+        "https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/"
+      ]
+    },
+    {
+      "id": "cca-l06",
+      "domain": "policy",
+      "title": "Policy: mặc định và cách cộng",
+      "goal": "Đoán đúng gói tin được qua hay không.",
+      "blocks": [
+        {
+          "h": "Khi nào bắt đầu chặn?"
+        },
+        {
+          "p": "Chưa policy nào chọn pod thì **cho hết**. Có policy chọn thì chuyển sang **chặn mặc định**, và tính **riêng từng chiều**."
+        },
+        {
+          "p": "Ví dụ pod chỉ có policy ingress: chiều vào bị siết, chiều ra vẫn mở."
+        },
+        {
+          "terms": [
+            [
+              "`default`",
+              "Như trên."
+            ],
+            [
+              "`always`",
+              "Chặn cả khi chưa có policy nào."
+            ],
+            [
+              "`never`",
+              "Không áp policy."
+            ]
+          ]
+        },
+        {
+          "h": "Cộng nhiều policy"
+        },
+        {
+          "p": "Các luật allow **cộng dồn**. Còn **deny luôn thắng**, bất kể policy nào tạo trước."
+        },
+        {
+          "h": "Chiều trả lời"
+        },
+        {
+          "p": "Policy **có trạng thái**. A được gọi B thì gói B trả lời tự được qua. Nhưng B muốn **tự mở** kết nối mới tới A thì cần luật khác."
+        },
+        {
+          "p": "A gọi B phải qua **hai cửa**: egress của A và ingress của B."
+        },
+        {
+          "note": "Viết một policy egress cho DNS thôi cũng làm mọi egress khác bị chặn, vì pod đã được chọn ở chiều ra."
+        }
+      ],
+      "questions": [
+        "cca-011",
+        "cca-012",
+        "cca-015",
+        "cca-017"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/security/policy/intro/",
+        "https://docs.cilium.io/en/stable/security/policy/deny/",
+        "https://docs.cilium.io/en/stable/security/network/policyenforcement/"
+      ]
+    },
+    {
+      "id": "cca-l07",
+      "domain": "policy",
+      "title": "Từ L3 tới L7, và DNS",
+      "goal": "Chọn đúng loại policy và viết luật HTTP, FQDN.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "NetworkPolicy",
+              "Chuẩn Kubernetes. Chỉ **L3, L4**: ai, cổng nào."
+            ],
+            [
+              "CiliumNetworkPolicy",
+              "Thêm **L7**, FQDN, entity, deny. Trong một namespace."
+            ],
+            [
+              "CiliumClusterwideNetworkPolicy",
+              "Cho cả cluster, chọn được cả **node**."
+            ]
+          ]
+        },
+        {
+          "code": "apiVersion: cilium.io/v2\nkind: CiliumNetworkPolicy\nmetadata:\n  name: api-read-only\nspec:\n  endpointSelector:\n    matchLabels: {app: api}\n  ingress:\n    - fromEndpoints:\n        - matchLabels: {app: web}\n      toPorts:\n        - ports: [{port: \"8080\", protocol: TCP}]\n          rules:\n            http:\n              - method: GET\n                path: \"/items/.*\""
+        },
+        {
+          "h": "Vi phạm thì thấy gì?"
+        },
+        {
+          "terms": [
+            [
+              "Sai L3, L4",
+              "Gói bị **thả**. Client chờ rồi timeout."
+            ],
+            [
+              "Sai L7",
+              "Proxy trả lời **HTTP 403**."
+            ]
+          ]
+        },
+        {
+          "h": "Cho phép theo tên miền"
+        },
+        {
+          "p": "`toFQDNs` cần Cilium **nghe được câu trả lời DNS** để biết IP. Vì vậy phải có thêm luật cho phép DNS kèm `rules.dns`. Thiếu nó thì tên miền không khớp IP nào."
+        },
+        {
+          "h": "Selector rỗng"
+        },
+        {
+          "p": "`fromEndpoints: [{}]` trong policy có namespace nghĩa là mọi pod **cùng namespace**, không phải cả cluster."
+        },
+        {
+          "note": "Timeout thì nghĩ tới L3/L4, 403 thì nghĩ tới L7. Mẹo này dùng được cả khi thi lẫn khi làm."
+        }
+      ],
+      "questions": [
+        "cca-013",
+        "cca-014",
+        "cca-016",
+        "cca-018",
+        "cca-019"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/security/policy/layer3/",
+        "https://docs.cilium.io/en/stable/security/policy/layer7/",
+        "https://docs.cilium.io/en/stable/network/kubernetes/policy/"
+      ]
+    },
+    {
+      "id": "cca-l08",
+      "domain": "servicemesh",
+      "title": "Service mesh không sidecar",
+      "goal": "Biết Cilium chia việc cho eBPF và Envoy ra sao.",
+      "blocks": [
+        {
+          "p": "Mesh kiểu cũ nhét một proxy vào **mỗi pod**. 500 pod là 500 proxy. Cilium dùng **một Envoy mỗi node**."
+        },
+        {
+          "terms": [
+            [
+              "L3, L4",
+              "eBPF làm trong kernel."
+            ],
+            [
+              "L7",
+              "Chuyển qua Envoy của node: HTTP, retry, chia traffic."
+            ]
+          ]
+        },
+        {
+          "p": "Envoy nên chạy thành **DaemonSet riêng**, không nằm trong agent. Khởi động lại agent thì traffic L7 không đứt, và giới hạn tài nguyên riêng được."
+        },
+        {
+          "h": "Đón traffic từ ngoài"
+        },
+        {
+          "terms": [
+            [
+              "Ingress",
+              "Đơn giản, mọi thứ trong một resource, nhiều tính năng phải nhờ annotation."
+            ],
+            [
+              "Gateway API",
+              "Tách vai: đội hạ tầng giữ **Gateway**, đội app giữ **HTTPRoute**. Chia traffic, header có sẵn."
+            ]
+          ]
+        },
+        {
+          "p": "Cả hai đều cần `kubeProxyReplacement=true`."
+        },
+        {
+          "terms": [
+            [
+              "Load balancer `shared`",
+              "Mọi Ingress chung một cái, tiết kiệm."
+            ],
+            [
+              "Load balancer `dedicated`",
+              "Mỗi Ingress một cái, không đụng đường dẫn."
+            ]
+          ]
+        },
+        {
+          "h": "GAMMA: giữa các service với nhau"
+        },
+        {
+          "p": "Vẫn dùng HTTPRoute, nhưng gắn vào **Service** thay vì Gateway."
+        },
+        {
+          "note": "HTTPRoute gắn vào Gateway là traffic từ ngoài vào. Gắn vào Service là traffic trong cluster."
+        }
+      ],
+      "questions": [
+        "cca-020",
+        "cca-021",
+        "cca-022",
+        "cca-023",
+        "cca-024",
+        "cca-027"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/servicemesh/",
+        "https://docs.cilium.io/en/stable/network/servicemesh/ingress/",
+        "https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gamma/",
+        "https://docs.cilium.io/en/stable/security/network/proxy/envoy/"
+      ]
+    },
+    {
+      "id": "cca-l09",
+      "domain": "servicemesh",
+      "title": "Mã hóa traffic giữa các node",
+      "goal": "So sánh WireGuard với IPsec và biết giới hạn.",
+      "blocks": [
+        {
+          "p": "Bật **transparent encryption** thì app không phải sửa gì, Cilium tự mã hóa giữa các node."
+        },
+        {
+          "terms": [
+            [
+              "WireGuard",
+              "Mỗi node tự tạo cặp khóa, công bố **public key** trong object CiliumNode. Gần như không phải quản lý khóa."
+            ],
+            [
+              "IPsec",
+              "Phải tự tạo **Secret** chứa khóa, và tự lo xoay khóa."
+            ]
+          ]
+        },
+        {
+          "code": "cilium install \\\n  --set encryption.enabled=true \\\n  --set encryption.type=wireguard"
+        },
+        {
+          "h": "Cùng một node thì sao?"
+        },
+        {
+          "p": "**Không mã hóa.** Gói tin không rời khỏi máy, và ai xem được traffic trong node thì cũng xem được dữ liệu trước khi mã hóa."
+        },
+        {
+          "p": "WireGuard chạy ở cổng UDP **51871**. Firewall giữa các node phải mở cổng này."
+        },
+        {
+          "note": "Mã hóa không thay cho policy. Nó giấu nội dung trên đường đi, không quyết định ai được gọi ai."
+        }
+      ],
+      "questions": [
+        "cca-025",
+        "cca-026"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/security/network/encryption-wireguard/",
+        "https://docs.cilium.io/en/stable/security/network/encryption-ipsec/"
+      ]
+    },
+    {
+      "id": "cca-l10",
+      "domain": "hubble",
+      "title": "Hubble: nhìn thấy luồng mạng",
+      "goal": "Tìm gói bị chặn và xem được HTTP.",
+      "blocks": [
+        {
+          "p": "Mọi gói tin đã đi qua eBPF của Cilium, nên **Hubble** chỉ việc ghi lại. Không cần sửa app, không cần sidecar."
+        },
+        {
+          "flow": [
+            "eBPF trên mỗi node",
+            "Hubble trong agent",
+            "Hubble Relay",
+            "CLI, UI"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "Hubble trong agent",
+              "Chỉ thấy luồng của **node mình**."
+            ],
+            [
+              "Hubble Relay",
+              "Gom **cả cluster**."
+            ],
+            [
+              "Hubble UI",
+              "Vẽ sơ đồ service nào gọi service nào."
+            ]
+          ]
+        },
+        {
+          "code": "cilium hubble enable --ui\nhubble observe --verdict DROPPED\nhubble observe --pod shop/api --protocol http"
+        },
+        {
+          "p": "App không gọi được nhau thì xem DROPPED trước. Nó cho biết ai gọi ai và **vì sao bị thả**."
+        },
+        {
+          "h": "Muốn thấy đường dẫn HTTP"
+        },
+        {
+          "p": "Mặc định chỉ thấy L3, L4. Muốn thấy L7 thì traffic phải đi qua Envoy, và cách làm là thêm **policy có luật L7**."
+        },
+        {
+          "p": "Nhưng policy đó cũng **chặn thật**. Cái gì không khớp là bị từ chối. Nên cho phép rộng trước, như mọi đường dẫn."
+        },
+        {
+          "note": "Hubble giữ luồng trong bộ nhớ có hạn. Muốn lưu lâu dài thì phải đẩy metric hay flow ra ngoài."
+        }
+      ],
+      "questions": [
+        "cca-028",
+        "cca-029",
+        "cca-030",
+        "cca-031",
+        "cca-032"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/observability/hubble/",
+        "https://docs.cilium.io/en/stable/observability/visibility/"
+      ]
+    },
+    {
+      "id": "cca-l11",
+      "domain": "clustermesh",
+      "title": "Cluster Mesh: nối các cluster",
+      "goal": "Nhớ điều kiện và biết cái gì không tự đồng bộ.",
+      "blocks": [
+        {
+          "p": "**Cluster Mesh** nối nhiều cluster để pod gọi thẳng nhau."
+        },
+        {
+          "h": "Điều kiện"
+        },
+        {
+          "terms": [
+            [
+              "PodCIDR",
+              "**Không được trùng** giữa các cluster."
+            ],
+            [
+              "Tên và ID",
+              "Mỗi cluster một `cluster.name` và `cluster.id` riêng."
+            ],
+            [
+              "Mạng",
+              "Node của các cluster phải tới được nhau."
+            ],
+            [
+              "Routing",
+              "Cùng một chế độ."
+            ]
+          ]
+        },
+        {
+          "code": "cilium clustermesh enable --context a\ncilium clustermesh enable --context b\ncilium clustermesh connect --context a --destination-context b\ncilium clustermesh status --context a --wait"
+        },
+        {
+          "h": "clustermesh-apiserver"
+        },
+        {
+          "p": "Mỗi cluster có một cái, chia sẻ **trạng thái**: pod nào, identity gì, Service gì. Traffic của pod **không đi qua** nó mà đi thẳng giữa các node."
+        },
+        {
+          "h": "Không tự đồng bộ"
+        },
+        {
+          "p": "**NetworkPolicy không được chép** sang cluster khác. Phải áp ở từng cluster, thường bằng GitOps."
+        },
+        {
+          "note": "Đặt `cluster.id` ngay từ lúc cài. Đổi sau thì phải khởi động lại mọi workload."
+        }
+      ],
+      "questions": [
+        "cca-038",
+        "cca-041",
+        "cca-042"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/clustermesh/intro/",
+        "https://docs.cilium.io/en/stable/network/clustermesh/setup/"
+      ]
+    },
+    {
+      "id": "cca-l12",
+      "domain": "clustermesh",
+      "title": "Global service và affinity",
+      "goal": "Chia tải qua nhiều cluster và chọn nơi ưu tiên.",
+      "blocks": [
+        {
+          "p": "Tạo Service **cùng tên, cùng namespace** ở mỗi cluster, và gắn annotation:"
+        },
+        {
+          "code": "metadata:\n  name: api\n  namespace: shop\n  annotations:\n    service.cilium.io/global: \"true\"\n    service.cilium.io/affinity: \"local\""
+        },
+        {
+          "p": "Gọi `api.shop` ở cluster nào cũng có thể tới pod của mọi cluster."
+        },
+        {
+          "terms": [
+            [
+              "Affinity `none`",
+              "Mặc định. Chia đều khắp nơi."
+            ],
+            [
+              "Affinity `local`",
+              "Ưu tiên pod **tại chỗ**, hết pod khỏe mới sang cluster khác."
+            ],
+            [
+              "Affinity `remote`",
+              "Ngược lại, ưu tiên cluster khác. Hợp khi sắp bảo trì cluster này."
+            ]
+          ]
+        },
+        {
+          "p": "`service.cilium.io/shared: \"false\"` thì cluster này vẫn gọi được pod bên kia, nhưng **không cho mượn** pod của mình."
+        },
+        {
+          "note": "Khác tên hoặc khác namespace là không ghép được, dù có annotation."
+        }
+      ],
+      "questions": [
+        "cca-039",
+        "cca-040"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/clustermesh/global-services/",
+        "https://docs.cilium.io/en/stable/network/clustermesh/affinity/"
+      ]
+    },
+    {
+      "id": "cca-l13",
+      "domain": "external",
+      "title": "Nối với mạng bên ngoài",
+      "goal": "Phân biệt BGP, LB IPAM, L2 và egress gateway.",
+      "blocks": [
+        {
+          "h": "Từ ngoài vào"
+        },
+        {
+          "p": "Trên cloud, Service LoadBalancer tự có IP. Ở datacenter riêng thì phải tự lo **hai việc**:"
+        },
+        {
+          "flow": [
+            "Cấp IP: LB IPAM",
+            "Báo cho mạng biết: BGP hoặc L2"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "LB IPAM",
+              "Lấy IP từ `CiliumLoadBalancerIPPool` gán cho Service."
+            ],
+            [
+              "BGP control plane",
+              "Báo cho router \"IP này đi lối này\". Quảng bá được cả PodCIDR."
+            ],
+            [
+              "L2 announcement",
+              "Một node trả lời ARP thay cho IP đó. Không cần router BGP, hợp mạng nhỏ."
+            ]
+          ]
+        },
+        {
+          "p": "BGP của Cilium **chỉ quảng bá** đường đi. Nó không học route để đổi đường đi của gói tin trong cluster."
+        },
+        {
+          "h": "Từ trong ra"
+        },
+        {
+          "p": "Hệ thống cũ chỉ cho vài IP cố định vào. Pod ra ngoài thì mang IP của node đang chạy, lúc này lúc khác. **Egress gateway** cho traffic của các pod được chọn đi ra qua **một node**, với IP cố định:"
+        },
+        {
+          "code": "apiVersion: cilium.io/v2\nkind: CiliumEgressGatewayPolicy\nmetadata:\n  name: to-legacy\nspec:\n  selectors:\n    - podSelector:\n        matchLabels:\n          io.kubernetes.pod.namespace: billing\n  destinationCIDRs: [\"203.0.113.0/24\"]\n  egressGateway:\n    nodeSelector:\n      matchLabels: {egress: \"true\"}\n    egressIP: 198.51.100.10"
+        },
+        {
+          "note": "Service vẫn hiện `<pending>` là thiếu LB IPAM. Có IP rồi mà bên ngoài không tới được thì thiếu BGP hoặc L2."
+        }
+      ],
+      "questions": [
+        "cca-048",
+        "cca-049",
+        "cca-050"
+      ],
+      "sources": [
+        "https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/",
+        "https://docs.cilium.io/en/stable/network/lb-ipam/",
+        "https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/"
+      ]
+    }
+  ]
+}

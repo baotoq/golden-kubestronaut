@@ -1,0 +1,894 @@
+{
+  "cert": "CNPA",
+  "lessons": [
+    {
+      "id": "cnpa-l01",
+      "domain": "fundamentals",
+      "title": "Nền tảng là một sản phẩm",
+      "goal": "Hiểu platform engineering để làm gì và bắt đầu từ đâu.",
+      "blocks": [
+        {
+          "p": "Muốn đưa một app lên chạy, developer phải biết Kubernetes, mạng, bảo mật, CI... Quá nhiều. **Internal developer platform** gom những thứ đó thành dịch vụ dễ dùng, để giảm **cognitive load**, tức là số thứ phải nhớ trong đầu."
+        },
+        {
+          "h": "Coi như một sản phẩm"
+        },
+        {
+          "terms": [
+            [
+              "Khách hàng",
+              "Developer trong công ty."
+            ],
+            [
+              "Roadmap",
+              "Dựa trên nhu cầu thật, có người phụ trách sản phẩm."
+            ],
+            [
+              "Thành công",
+              "Được dùng và được thích, không phải làm xong nhiều tính năng."
+            ]
+          ]
+        },
+        {
+          "h": "Bắt đầu nhỏ"
+        },
+        {
+          "flow": [
+            "Hỏi người dùng",
+            "Chọn việc hay làm nhất",
+            "Làm một golden path",
+            "Lấy phản hồi",
+            "Mở rộng"
+          ]
+        },
+        {
+          "p": "Ngược lại là hai bẫy: \"xây xong họ sẽ tới\" mà không hỏi ai, và \"big bang\" là làm đủ hết rồi mới cho dùng."
+        },
+        {
+          "h": "Còn DevOps?"
+        },
+        {
+          "p": "DevOps là văn hóa hai bên cùng làm. Platform engineering **giúp DevOps chạy được ở quy mô lớn**, không thay thế nó."
+        },
+        {
+          "note": "Ép mọi người dùng không chữa được một nền tảng dở. Ít người dùng thường là do chưa hỏi nhu cầu."
+        }
+      ],
+      "questions": [
+        "cnpa-001",
+        "cnpa-002",
+        "cnpa-003",
+        "cnpa-004",
+        "cnpa-016"
+      ],
+      "sources": [
+        "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+        "https://dora.dev/capabilities/platform-engineering/"
+      ]
+    },
+    {
+      "id": "cnpa-l02",
+      "domain": "fundamentals",
+      "title": "Tự phục vụ và golden path",
+      "goal": "Thoát cảnh làm theo ticket.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Self-service",
+              "Developer tự lấy cái mình cần qua portal, API hay CLI, không chờ ai."
+            ],
+            [
+              "Golden path",
+              "Con đường có sẵn, có hỗ trợ và tài liệu, cho một việc hay làm."
+            ]
+          ]
+        },
+        {
+          "p": "Ví dụ golden path \"tạo service mới\": bấm một nút là có repo, CI, dashboard và chỗ chạy."
+        },
+        {
+          "h": "Bẫy ticket"
+        },
+        {
+          "p": "Mỗi yêu cầu là một ticket làm tay thì đội nền tảng thành **nút thắt**. Thêm người chỉ đỡ tạm. Phải biến yêu cầu hay gặp thành tự phục vụ."
+        },
+        {
+          "h": "Tùy chọn và ghép được"
+        },
+        {
+          "p": "Whitepaper của CNCF nói nền tảng không được cản đường. Đội nào cần thứ nền tảng chưa có thì **được tự lo** phần đó, và vẫn dùng các phần còn lại."
+        },
+        {
+          "note": "Golden path là được khuyên dùng, không phải bắt buộc. Tốt thì người ta tự đi theo."
+        }
+      ],
+      "questions": [
+        "cnpa-005",
+        "cnpa-006",
+        "cnpa-007"
+      ],
+      "sources": [
+        "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+        "https://dora.dev/capabilities/platform-engineering/"
+      ]
+    },
+    {
+      "id": "cnpa-l03",
+      "domain": "fundamentals",
+      "title": "Khai báo, idempotent và drift",
+      "goal": "Hiểu vì sao Kubernetes và GitOps dựa trên khai báo.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Imperative",
+              "Ra lệnh từng bước: tạo cái này, thêm cái kia."
+            ],
+            [
+              "Declarative",
+              "Nói **kết quả mong muốn**, hệ thống tự tìm cách."
+            ]
+          ]
+        },
+        {
+          "h": "Idempotent"
+        },
+        {
+          "p": "Làm một lần hay mười lần đều ra **cùng kết quả**. Áp lại một manifest đã đúng thì không có gì đổi. Nhờ vậy tự động hóa chạy lại được mà không sợ."
+        },
+        {
+          "h": "Drift"
+        },
+        {
+          "p": "Ai đó sửa tay trên cluster, còn Git vẫn ghi như cũ. Hai bên lệch nhau, gọi là **configuration drift**. Lâu ngày không ai biết hệ thống thật ra sao."
+        },
+        {
+          "flow": [
+            "Git ghi 3 replica",
+            "Sửa tay thành 5",
+            "Drift",
+            "Agent đưa về 3"
+          ]
+        },
+        {
+          "note": "Drift nói về lệch cấu hình. Bản mới bị lỗi thì là chuyện khác, vì Git và cluster vẫn khớp nhau."
+        }
+      ],
+      "questions": [
+        "cnpa-008",
+        "cnpa-009",
+        "cnpa-010"
+      ],
+      "sources": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/",
+        "https://opengitops.dev/"
+      ]
+    },
+    {
+      "id": "cnpa-l04",
+      "domain": "fundamentals",
+      "title": "CI và các môi trường",
+      "goal": "Tích hợp thường xuyên, một image cho mọi nơi.",
+      "blocks": [
+        {
+          "h": "Continuous integration"
+        },
+        {
+          "p": "Merge thay đổi **nhỏ, thường xuyên**, mỗi lần đều có build và test tự động."
+        },
+        {
+          "p": "Nhánh sống cả tháng thì xung đột chất đống. **Trunk-based development** cho nhánh sống ngắn, merge về nhánh chính ít nhất mỗi ngày. Việc dở dang thì giấu sau feature flag."
+        },
+        {
+          "h": "Build một lần, chạy mọi nơi"
+        },
+        {
+          "flow": [
+            "Build image",
+            "dev",
+            "staging",
+            "production"
+          ]
+        },
+        {
+          "p": "Cùng **một image** đi qua các môi trường, chỉ **config** thay đổi: biến môi trường, secret, số replica. Cái đã test chính là cái được chạy."
+        },
+        {
+          "note": "Build lại cho từng môi trường nghĩa là production chạy một thứ chưa ai test."
+        }
+      ],
+      "questions": [
+        "cnpa-011",
+        "cnpa-012",
+        "cnpa-013"
+      ],
+      "sources": [
+        "https://dora.dev/capabilities/continuous-integration/",
+        "https://dora.dev/capabilities/trunk-based-development/",
+        "https://12factor.net/config"
+      ]
+    },
+    {
+      "id": "cnpa-l05",
+      "domain": "fundamentals",
+      "title": "Nhiều đội chung một cluster",
+      "goal": "Tách các đội bằng công cụ có sẵn của Kubernetes.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Namespace",
+              "Chia phạm vi, đặt tên không đụng nhau."
+            ],
+            [
+              "RBAC",
+              "Ai được làm gì, ở đâu."
+            ],
+            [
+              "NetworkPolicy",
+              "Pod nào nói chuyện được với pod nào."
+            ],
+            [
+              "ResourceQuota",
+              "**Tổng** CPU, RAM, số object của cả namespace."
+            ],
+            [
+              "LimitRange",
+              "Mức mặc định, tối thiểu, tối đa cho **từng** pod hay container."
+            ]
+          ]
+        },
+        {
+          "p": "Một đội ăn hết CPU thì đặt **ResourceQuota** cho namespace đó."
+        },
+        {
+          "h": "Tách mềm hay tách cứng?"
+        },
+        {
+          "p": "Chia theo namespace vẫn **dùng chung** API server và node, hợp cho các đội tin nhau. Khách hàng xa lạ thì nên tách cluster hoặc control plane riêng."
+        },
+        {
+          "note": "Chỉ tạo namespace là chưa đủ. Mặc định pod ở namespace khác vẫn gọi được nhau, phải có NetworkPolicy."
+        }
+      ],
+      "questions": [
+        "cnpa-014",
+        "cnpa-015"
+      ],
+      "sources": [
+        "https://kubernetes.io/docs/concepts/security/multi-tenancy/",
+        "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+      ]
+    },
+    {
+      "id": "cnpa-l06",
+      "domain": "fundamentals",
+      "title": "Mô hình trưởng thành của CNCF",
+      "goal": "Biết năm khía cạnh, bốn mức và cách dùng.",
+      "blocks": [
+        {
+          "p": "Mô hình này giúp đội tự hỏi mình đang ở đâu, theo năm khía cạnh:"
+        },
+        {
+          "terms": [
+            [
+              "Investment",
+              "Người và tiền."
+            ],
+            [
+              "Adoption",
+              "Vì sao người ta dùng."
+            ],
+            [
+              "Interfaces",
+              "Dùng qua đâu."
+            ],
+            [
+              "Operations",
+              "Vận hành thế nào."
+            ],
+            [
+              "Measurement",
+              "Đo và học ra sao."
+            ]
+          ]
+        },
+        {
+          "p": "Mỗi khía cạnh có bốn mức: Provisional, Operational, Scalable, Optimizing."
+        },
+        {
+          "h": "Bốn mức của Adoption"
+        },
+        {
+          "terms": [
+            [
+              "Erratic",
+              "Dùng lẻ tẻ, tùy lúc."
+            ],
+            [
+              "Extrinsic push",
+              "Bị thúc ép hoặc khuyến khích từ trên."
+            ],
+            [
+              "Intrinsic pull",
+              "Tự muốn dùng vì thấy có ích."
+            ],
+            [
+              "Participatory",
+              "Người dùng còn cùng đóng góp."
+            ]
+          ]
+        },
+        {
+          "h": "Dùng cho đúng"
+        },
+        {
+          "p": "Xét **từng khía cạnh riêng**, tìm việc cần cải thiện tiếp. Mức cao tốn thêm người và tiền, nên không phải ai cũng cần lên cao nhất."
+        },
+        {
+          "note": "Đừng tính điểm trung bình hay đem so với công ty khác. Đó không phải mục đích của mô hình."
+        }
+      ],
+      "questions": [
+        "cnpa-017",
+        "cnpa-018"
+      ],
+      "sources": [
+        "https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/"
+      ]
+    },
+    {
+      "id": "cnpa-l07",
+      "domain": "observability-security",
+      "title": "Metric, trace, log và OpenTelemetry",
+      "goal": "Tìm nguyên nhân theo đúng thứ tự.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Metric",
+              "Số theo thời gian. Rẻ, hợp để cảnh báo."
+            ],
+            [
+              "Trace",
+              "Một request qua các service."
+            ],
+            [
+              "Log",
+              "Chi tiết một sự kiện của app."
+            ],
+            [
+              "Event",
+              "Việc xảy ra trong hệ thống, như Kubernetes báo pod bị giết vì hết RAM."
+            ]
+          ]
+        },
+        {
+          "flow": [
+            "Metric: nặng cỡ nào",
+            "Trace: ở service nào",
+            "Log: vì sao"
+          ]
+        },
+        {
+          "h": "Vì sao nền tảng nên có sẵn OpenTelemetry?"
+        },
+        {
+          "p": "Một chuẩn chung, **không buộc vào nhà cung cấp nào**. Đội nào cũng có dữ liệu từ ngày đầu, đổi backend không phải sửa code."
+        },
+        {
+          "note": "OpenTelemetry chỉ tạo và chuyển dữ liệu. Vẫn cần backend như Prometheus hay Jaeger để lưu và xem."
+        }
+      ],
+      "questions": [
+        "cnpa-019",
+        "cnpa-020",
+        "cnpa-021"
+      ],
+      "sources": [
+        "https://opentelemetry.io/docs/concepts/observability-primer/",
+        "https://opentelemetry.io/docs/what-is-opentelemetry/"
+      ]
+    },
+    {
+      "id": "cnpa-l08",
+      "domain": "observability-security",
+      "title": "Danh tính, quyền và secret",
+      "goal": "Bảo vệ đường nói chuyện, quyền CI và mật khẩu.",
+      "blocks": [
+        {
+          "h": "Service nói chuyện với nhau"
+        },
+        {
+          "terms": [
+            [
+              "mTLS",
+              "Hai bên cùng **chứng minh danh tính**, và dữ liệu được mã hóa. Service mesh lo giúp."
+            ],
+            [
+              "NetworkPolicy",
+              "Chỉ cho phép hoặc chặn kết nối. Không mã hóa, không xác thực."
+            ]
+          ]
+        },
+        {
+          "h": "Quyền tối thiểu"
+        },
+        {
+          "p": "CI chỉ deploy vào một namespace thì cấp **Role** trong namespace đó, với token **sống ngắn**. Đừng đưa cluster-admin hay kubeconfig của ai đó."
+        },
+        {
+          "terms": [
+            [
+              "Role",
+              "Quyền trong một namespace."
+            ],
+            [
+              "ClusterRole",
+              "Quyền dùng được cho cả cluster."
+            ]
+          ]
+        },
+        {
+          "h": "Lỡ commit mật khẩu"
+        },
+        {
+          "flow": [
+            "Đổi mật khẩu ngay",
+            "Dọn lịch sử",
+            "Dùng công cụ quản lý secret"
+          ]
+        },
+        {
+          "p": "Xóa ở commit sau không có tác dụng, vì lịch sử Git vẫn còn. Đã lộ là phải **đổi**."
+        },
+        {
+          "note": "Base64 trong Secret của Kubernetes không phải mã hóa."
+        }
+      ],
+      "questions": [
+        "cnpa-022",
+        "cnpa-025",
+        "cnpa-028"
+      ],
+      "sources": [
+        "https://istio.io/latest/docs/concepts/security/",
+        "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+        "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
+      ]
+    },
+    {
+      "id": "cnpa-l09",
+      "domain": "observability-security",
+      "title": "Policy và admission",
+      "goal": "Chặn cấu hình nguy hiểm mà không làm gãy đội khác.",
+      "blocks": [
+        {
+          "flow": [
+            "Gửi request",
+            "Xác thực, phân quyền",
+            "Mutating admission",
+            "Validating admission",
+            "Lưu vào etcd"
+          ]
+        },
+        {
+          "p": "**Admission** là cửa cuối trước khi object được lưu. Policy engine như Kyverno hay OPA Gatekeeper đứng ở đây: cấm image lạ, bắt buộc label, cấm chạy root."
+        },
+        {
+          "h": "Pod Security Admission có sẵn"
+        },
+        {
+          "terms": [
+            [
+              "Ba mức",
+              "`privileged` không giới hạn, `baseline` chặn thứ nguy hiểm rõ ràng, `restricted` chặt nhất."
+            ],
+            [
+              "Ba chế độ",
+              "`enforce` chặn, `audit` ghi vào audit log, `warn` cảnh báo người dùng."
+            ]
+          ]
+        },
+        {
+          "h": "Siết dần"
+        },
+        {
+          "flow": [
+            "Bật warn và audit",
+            "Xem ai vi phạm",
+            "Sửa",
+            "Bật enforce"
+          ]
+        },
+        {
+          "note": "RBAC trả lời \"ai được làm\". Admission trả lời \"nội dung này có được phép không\"."
+        }
+      ],
+      "questions": [
+        "cnpa-023",
+        "cnpa-024"
+      ],
+      "sources": [
+        "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+      ]
+    },
+    {
+      "id": "cnpa-l10",
+      "domain": "observability-security",
+      "title": "Chuỗi cung ứng phần mềm",
+      "goal": "Phân biệt chữ ký, provenance và SBOM.",
+      "blocks": [
+        {
+          "p": "Kẻ gian có thể không đánh vào app mà đánh vào **đường tạo ra app**: thư viện, CI, registry."
+        },
+        {
+          "terms": [
+            [
+              "Chữ ký",
+              "**Ai** ký, và nội dung chưa bị sửa. Công cụ: cosign."
+            ],
+            [
+              "Provenance",
+              "Build **ở đâu, từ source nào, bằng cách nào**. SLSA đặt ra các mức cho phần này."
+            ],
+            [
+              "SBOM",
+              "**Danh sách thành phần** bên trong."
+            ],
+            [
+              "Quét lỗ hổng",
+              "Có lỗi đã biết hay không."
+            ]
+          ]
+        },
+        {
+          "flow": [
+            "Build",
+            "Tạo SBOM, provenance",
+            "Ký",
+            "Đẩy registry",
+            "Kiểm tra khi deploy"
+          ]
+        },
+        {
+          "p": "SLSA Build càng cao càng khó giả mạo: mức 1 có provenance, mức 2 build trên nền tảng hosted và ký, mức 3 nền tảng build được gia cố."
+        },
+        {
+          "note": "Image đã ký vẫn có thể đầy lỗ hổng. Chữ ký chỉ nói về nguồn gốc."
+        }
+      ],
+      "questions": [
+        "cnpa-026",
+        "cnpa-027"
+      ],
+      "sources": [
+        "https://slsa.dev/spec/v1.1/levels",
+        "https://docs.sigstore.dev/cosign/signing/overview/"
+      ]
+    },
+    {
+      "id": "cnpa-l11",
+      "domain": "delivery",
+      "title": "CD và GitOps",
+      "goal": "Phân biệt delivery, deployment và luồng GitOps.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Continuous delivery",
+              "Luôn sẵn sàng phát hành, **người** có thể bấm nút cuối."
+            ],
+            [
+              "Continuous deployment",
+              "Qua kiểm tra là **tự** lên production."
+            ]
+          ]
+        },
+        {
+          "h": "GitOps kiểu pull"
+        },
+        {
+          "flow": [
+            "CI build image",
+            "CI sửa tag trong Git",
+            "Agent trong cluster kéo về",
+            "Áp dụng"
+          ]
+        },
+        {
+          "p": "CI kết thúc ở Git. Lợi về bảo mật: CI **không cần giữ chìa khóa** của production."
+        },
+        {
+          "h": "Quay lại"
+        },
+        {
+          "p": "**Revert commit**, agent tự đưa cluster về. Sửa thẳng cluster thì agent có thể đưa bản lỗi trở lại, vì Git vẫn ghi bản lỗi."
+        },
+        {
+          "note": "CI trả lời \"code này có tốt không\". CD trả lời \"đưa nó tới người dùng thế nào\"."
+        }
+      ],
+      "questions": [
+        "cnpa-029",
+        "cnpa-030",
+        "cnpa-031",
+        "cnpa-032"
+      ],
+      "sources": [
+        "https://dora.dev/capabilities/continuous-delivery/",
+        "https://opengitops.dev/"
+      ]
+    },
+    {
+      "id": "cnpa-l12",
+      "domain": "delivery",
+      "title": "Phát hành an toàn và xử lý sự cố",
+      "goal": "Giảm rủi ro khi ra bản mới và phản ứng đúng khi hỏng.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Canary",
+              "Cho 5% người dùng thử trước, ổn thì tăng."
+            ],
+            [
+              "Blue-green",
+              "Hai môi trường, chuyển hết một lần."
+            ],
+            [
+              "Feature flag",
+              "Code đã lên nhưng tính năng còn tắt. Bật lúc nào cũng được, không cần deploy."
+            ]
+          ]
+        },
+        {
+          "p": "Feature flag tách **deploy** khỏi **release**: deploy là đưa code lên, release là cho người dùng thấy."
+        },
+        {
+          "h": "Khi có sự cố"
+        },
+        {
+          "flow": [
+            "Giảm thiệt hại",
+            "Khôi phục",
+            "Tìm nguyên nhân gốc",
+            "Postmortem"
+          ]
+        },
+        {
+          "p": "Rollback trước, điều tra sau. Người dùng đang bị ảnh hưởng từng phút."
+        },
+        {
+          "p": "**Blameless postmortem** không tìm người để trách. Mọi người dám nói thật thì mới sửa được hệ thống và quy trình."
+        },
+        {
+          "note": "Đề hay cho đáp án \"tìm nguyên nhân gốc trước\". Nghe hợp lý nhưng sai: giảm thiệt hại luôn đi trước."
+        }
+      ],
+      "questions": [
+        "cnpa-033",
+        "cnpa-034",
+        "cnpa-035",
+        "cnpa-036"
+      ],
+      "sources": [
+        "https://argo-rollouts.readthedocs.io/en/stable/concepts/",
+        "https://sre.google/sre-book/managing-incidents/",
+        "https://sre.google/sre-book/postmortem-culture/"
+      ]
+    },
+    {
+      "id": "cnpa-l13",
+      "domain": "api",
+      "title": "Controller, CRD và operator",
+      "goal": "Hiểu cách Kubernetes thành nền tảng mở rộng được.",
+      "blocks": [
+        {
+          "h": "Vòng lặp reconcile"
+        },
+        {
+          "flow": [
+            "Đọc spec",
+            "Nhìn thực tế",
+            "Khác thì sửa",
+            "Lặp lại"
+          ]
+        },
+        {
+          "p": "**Controller** chạy vòng này mãi. `spec` là mong muốn, `status` là hiện tại."
+        },
+        {
+          "h": "Thêm loại resource của riêng mình"
+        },
+        {
+          "terms": [
+            [
+              "CRD",
+              "Dạy API server một **kiểu mới**, ví dụ `Database`."
+            ],
+            [
+              "Custom resource",
+              "Một object thuộc kiểu đó."
+            ],
+            [
+              "Operator",
+              "CRD **cộng với** controller biết vận hành: cài, sao lưu, nâng cấp, failover."
+            ]
+          ]
+        },
+        {
+          "p": "Chỉ có CRD thì tạo được object, nhưng **không có gì xảy ra**. Phải có controller đọc nó và hành động."
+        },
+        {
+          "note": "CRD là dữ liệu, controller là hành động. Thiếu cái sau thì custom resource chỉ là tờ giấy ghi chú."
+        }
+      ],
+      "questions": [
+        "cnpa-037",
+        "cnpa-038",
+        "cnpa-039"
+      ],
+      "sources": [
+        "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+      ]
+    },
+    {
+      "id": "cnpa-l14",
+      "domain": "api",
+      "title": "Thiết kế API tự phục vụ",
+      "goal": "Cho developer một form đơn giản và xử lý lỗi thường gặp.",
+      "blocks": [
+        {
+          "p": "Ý tưởng: developer chỉ khai vài field đơn giản, nền tảng lo phần phức tạp phía sau."
+        },
+        {
+          "code": "kind: Database\nspec:\n  size: small\n  engine: postgres"
+        },
+        {
+          "p": "**Crossplane** làm được việc này. Đội nền tảng định nghĩa API và một **composition** nói `small` nghĩa là những resource cloud nào. Hạ tầng cũng được reconcile như mọi thứ khác."
+        },
+        {
+          "h": "Chặn giá trị sai từ sớm"
+        },
+        {
+          "p": "Khai kiểu, giá trị cho phép trong **OpenAPI schema của CRD**. API server từ chối ngay lúc gửi, không cần thêm công cụ."
+        },
+        {
+          "h": "Xóa mãi không xong"
+        },
+        {
+          "p": "Resource kẹt ở Terminating thường do **finalizer**. Đó là lời nhắn \"chờ tôi dọn xong đã\". Controller chết thì không ai dọn và gỡ finalizer."
+        },
+        {
+          "note": "Gỡ finalizer bằng tay thì object biến mất, nhưng thứ nó quản lý bên ngoài, như ổ đĩa cloud, có thể bị bỏ lại và vẫn tính tiền."
+        }
+      ],
+      "questions": [
+        "cnpa-040",
+        "cnpa-041",
+        "cnpa-042"
+      ],
+      "sources": [
+        "https://docs.crossplane.io/latest/composition/compositions/",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      ]
+    },
+    {
+      "id": "cnpa-l15",
+      "domain": "idp",
+      "title": "Portal, catalog và AI",
+      "goal": "Phân biệt portal với platform, và vai trò của phản hồi rõ ràng.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Platform",
+              "Toàn bộ khả năng phía sau: CI, môi trường, database, quan sát."
+            ],
+            [
+              "Portal",
+              "**Một** giao diện để dùng nó, như Backstage. Còn có API, CLI, template."
+            ],
+            [
+              "Service catalog",
+              "Danh sách service: ai sở hữu, tài liệu ở đâu, phụ thuộc gì."
+            ]
+          ]
+        },
+        {
+          "h": "Phản hồi rõ ràng"
+        },
+        {
+          "p": "Tự phục vụ mà lỗi chỉ hiện \"error 500\" thì người ta lại đi mở ticket. Theo DORA, việc **cho biết rõ kết quả** gắn chặt nhất với trải nghiệm tốt."
+        },
+        {
+          "h": "AI và nền tảng"
+        },
+        {
+          "p": "DORA gọi AI là **bộ khuếch đại**: điểm mạnh thành mạnh hơn, điểm yếu cũng lộ ra hơn. Viết code nhanh hơn mà test, review, deploy vẫn chậm thì lợi ích kẹt ở đó. Nền tảng tốt mới thông được đoạn sau."
+        },
+        {
+          "note": "Cài một portal đẹp không có nghĩa là đã có platform. Phía sau nút bấm phải có tự động hóa thật."
+        }
+      ],
+      "questions": [
+        "cnpa-043",
+        "cnpa-044",
+        "cnpa-045",
+        "cnpa-046"
+      ],
+      "sources": [
+        "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+        "https://dora.dev/capabilities/platform-engineering/"
+      ]
+    },
+    {
+      "id": "cnpa-l16",
+      "domain": "measurement",
+      "title": "Đo lường bằng DORA và giá trị",
+      "goal": "Nhớ năm chỉ số DORA và tránh bẫy khi đo.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Change lead time",
+              "Từ lúc **commit** tới lúc chạy ở production."
+            ],
+            [
+              "Deployment frequency",
+              "Bao lâu deploy một lần."
+            ],
+            [
+              "Failed deployment recovery time",
+              "Deploy hỏng thì bao lâu phục hồi."
+            ],
+            [
+              "Change fail rate",
+              "Phần trăm deploy cần sửa gấp."
+            ],
+            [
+              "Deployment rework rate",
+              "Phần trăm deploy ngoài kế hoạch, do sự cố."
+            ]
+          ]
+        },
+        {
+          "p": "Ba cái đầu đo **tốc độ**, hai cái sau đo **độ bất ổn**. Đội giỏi thường tốt cả hai, không phải đánh đổi."
+        },
+        {
+          "code": "change fail rate\n50 lần deploy, 4 lần phải rollback\n4 / 50 = 8%"
+        },
+        {
+          "h": "Bẫy: biến chỉ số thành mục tiêu"
+        },
+        {
+          "p": "Ra lệnh \"mỗi ngày 10 lần deploy\" thì người ta chia nhỏ deploy cho đủ số. Đó là **luật Goodhart**. Dùng số để đội tự tiến bộ, không để thi đua."
+        },
+        {
+          "h": "Nền tảng có đáng tiền không?"
+        },
+        {
+          "p": "Nhìn từ phía người dùng: bao nhiêu người **tự nguyện dùng**, có **hài lòng** không, xin một thứ thì **chờ bao lâu**. Số ticket hay số cluster không nói lên giá trị."
+        },
+        {
+          "note": "Lead time tính từ commit, không phải từ lúc nảy ra ý tưởng."
+        }
+      ],
+      "questions": [
+        "cnpa-047",
+        "cnpa-048",
+        "cnpa-049",
+        "cnpa-050"
+      ],
+      "sources": [
+        "https://dora.dev/guides/dora-metrics/",
+        "https://tag-app-delivery.cncf.io/whitepapers/platforms/"
+      ]
+    }
+  ]
+}

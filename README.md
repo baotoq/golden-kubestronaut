@@ -42,7 +42,7 @@
 ## Luyện câu hỏi
 
 - [questions/](questions/): bộ câu hỏi tự soạn, mỗi cert một file.
-- [lessons/](lessons/): bài học ngắn, học trước khi làm câu hỏi. Hiện có OTCA, PCA và CGOA.
+- [lessons/](lessons/): bài học ngắn, học trước khi làm câu hỏi. Có đủ cho 8 cert trắc nghiệm.
 - [index.html](index.html): trang học và quiz bấm chọn, đọc từ hai thư mục trên. Chạy thử: `python3 -m http.server`.
 
 ## Làm ngay hôm nay

@@ -1,0 +1,771 @@
+{
+  "cert": "KCA",
+  "lessons": [
+    {
+      "id": "kca-l01",
+      "domain": "fundamentals",
+      "title": "Kyverno chạy ra sao",
+      "goal": "Biết request đi qua đâu và controller nào làm gì.",
+      "blocks": [
+        {
+          "p": "**Kyverno** là policy engine cho Kubernetes. Nó kiểm tra, sửa, sinh ra resource và kiểm tra chữ ký image. Policy cũng là YAML, không cần học ngôn ngữ riêng như Rego."
+        },
+        {
+          "flow": [
+            "kubectl apply",
+            "API server",
+            "Webhook gọi Kyverno",
+            "Cho qua hoặc chặn"
+          ]
+        },
+        {
+          "p": "Kyverno không tự rình cluster. **API server gọi nó** qua admission webhook mỗi khi có request."
+        },
+        {
+          "h": "Bốn controller"
+        },
+        {
+          "terms": [
+            [
+              "Admission",
+              "Trả lời webhook. **Bắt buộc phải có**."
+            ],
+            [
+              "Background",
+              "Làm các rule `generate` và sửa resource đã có sẵn."
+            ],
+            [
+              "Reports",
+              "Tạo policy report."
+            ],
+            [
+              "Cleanup",
+              "Xóa resource theo lịch hoặc theo TTL."
+            ]
+          ]
+        },
+        {
+          "h": "Chạy nhiều replica"
+        },
+        {
+          "terms": [
+            [
+              "Admission",
+              "Mọi replica **cùng xử lý** webhook. Thêm replica là chịu tải tốt hơn."
+            ],
+            [
+              "Reports",
+              "Có **leader election**: một replica làm, số còn lại chờ thay. Thêm replica chỉ tăng độ sẵn sàng."
+            ]
+          ]
+        },
+        {
+          "note": "Rule `generate` không chạy, hãy nhìn background controller trước, không phải admission controller."
+        }
+      ],
+      "questions": [
+        "kca-017",
+        "kca-021",
+        "kca-027",
+        "kca-028",
+        "kca-030"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/introduction/how-kyverno-works/",
+        "https://kyverno.io/docs/high-availability/"
+      ]
+    },
+    {
+      "id": "kca-l02",
+      "domain": "fundamentals",
+      "title": "Policy, rule và thứ tự xử lý",
+      "goal": "Đọc được một ClusterPolicy và biết các rule cộng lại ra sao.",
+      "blocks": [
+        {
+          "code": "apiVersion: kyverno.io/v1\nkind: ClusterPolicy\nmetadata:\n  name: require-team\nspec:\n  rules:\n    - name: check-team\n      match:\n        any:\n          - resources:\n              kinds: [Pod]\n      validate:\n        failureAction: Enforce\n        message: \"Thiếu label team\"\n        pattern:\n          metadata:\n            labels:\n              team: \"?*\""
+        },
+        {
+          "p": "Một policy có nhiều **rule**. Mỗi rule chỉ có **một** hành động: `validate`, `mutate`, `generate` hoặc `verifyImages`."
+        },
+        {
+          "terms": [
+            [
+              "ClusterPolicy",
+              "Áp cho cả cluster."
+            ],
+            [
+              "Policy",
+              "Chỉ trong một namespace."
+            ]
+          ]
+        },
+        {
+          "h": "Thứ tự"
+        },
+        {
+          "flow": [
+            "Mọi rule mutate",
+            "Mọi rule validate"
+          ]
+        },
+        {
+          "p": "Validate thấy resource **sau khi đã sửa**. Vì vậy mutate thêm label, rồi validate đòi label đó thì vẫn qua."
+        },
+        {
+          "h": "Audit và Enforce"
+        },
+        {
+          "terms": [
+            [
+              "`Audit`",
+              "Cho qua, ghi vào report."
+            ],
+            [
+              "`Enforce`",
+              "Từ chối request."
+            ]
+          ]
+        },
+        {
+          "h": "Các rule cộng dồn"
+        },
+        {
+          "p": "Rule không ghi đè nhau. Một rule cấm là cấm, dù rule khác có vẻ cho phép. Muốn mở ngoại lệ thì dùng `exclude` hoặc PolicyException."
+        },
+        {
+          "h": "Loại policy mới"
+        },
+        {
+          "p": "`ValidatingPolicy`, `MutatingPolicy` và các loại cùng nhóm dùng **CEL**, cùng ngôn ngữ với Kubernetes."
+        },
+        {
+          "note": "Từ bản 1.20, Kyverno không còn chạy ClusterPolicy. Đề cương thi vẫn nhắc tới nó, nên phải biết cả hai."
+        }
+      ],
+      "questions": [
+        "kca-018",
+        "kca-019",
+        "kca-020",
+        "kca-022",
+        "kca-025"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/overview/",
+        "https://kyverno.io/docs/policy-types/overview/"
+      ]
+    },
+    {
+      "id": "kca-l03",
+      "domain": "fundamentals",
+      "title": "Autogen và kiểm tra image",
+      "goal": "Hiểu hai việc Kyverno tự làm thêm cho mình.",
+      "blocks": [
+        {
+          "h": "Autogen"
+        },
+        {
+          "p": "Bạn viết policy cho **Pod**, nhưng người ta tạo **Deployment**. Kyverno tự sinh thêm rule cho Deployment, StatefulSet, DaemonSet, Job, CronJob."
+        },
+        {
+          "p": "Nhờ vậy lỗi hiện ngay lúc tạo Deployment, thay vì Deployment tạo xong mà pod không bao giờ lên."
+        },
+        {
+          "h": "verifyImages"
+        },
+        {
+          "flow": [
+            "Xem chữ ký",
+            "Hợp lệ",
+            "Đổi tag thành digest",
+            "Cho chạy"
+          ]
+        },
+        {
+          "p": "Kyverno kiểm tra chữ ký của Cosign hoặc Notary. Mặc định `mutateDigest: true`: tag như `app:1.2` được đổi thành `app@sha256:...`."
+        },
+        {
+          "p": "Lý do: tag có thể bị trỏ sang image khác sau khi kiểm tra. **Digest thì không đổi được**."
+        },
+        {
+          "note": "Policy chỉ ghi `kinds: [Pod]` mà Deployment bị chặn thì không phải lỗi. Đó là autogen."
+        }
+      ],
+      "questions": [
+        "kca-023",
+        "kca-024"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/autogen/",
+        "https://kyverno.io/docs/policy-types/cluster-policy/verify-images/overview/"
+      ]
+    },
+    {
+      "id": "kca-l04",
+      "domain": "writing",
+      "title": "Viết validate: pattern và CEL",
+      "goal": "Nói được resource phải trông thế nào.",
+      "blocks": [
+        {
+          "p": "Trong `pattern`, bạn viết lại đúng hình dạng resource và điền giá trị mong muốn."
+        },
+        {
+          "terms": [
+            [
+              "`\"?*\"`",
+              "Phải có và **không rỗng**. Ít nhất một ký tự."
+            ],
+            [
+              "`\"*\"`",
+              "Phải có, rỗng cũng được."
+            ],
+            [
+              "`\"!*:latest\"`",
+              "Không được khớp."
+            ],
+            [
+              "`\">=2\"`",
+              "So sánh số."
+            ],
+            [
+              "`\"nginx:* | redis:*\"`",
+              "Một trong hai."
+            ]
+          ]
+        },
+        {
+          "h": "Hoặc cái này, hoặc cái kia"
+        },
+        {
+          "p": "`anyPattern` nhận nhiều pattern, chỉ cần **một** cái khớp. Còn viết thành hai rule thì resource phải qua **cả hai**."
+        },
+        {
+          "h": "Kiểu mới: CEL"
+        },
+        {
+          "code": "apiVersion: policies.kyverno.io/v1\nkind: ValidatingPolicy\nmetadata:\n  name: max-replicas\nspec:\n  validationActions: [Deny]\n  matchConstraints:\n    resourceRules:\n      - apiGroups: [apps]\n        apiVersions: [v1]\n        operations: [CREATE, UPDATE]\n        resources: [deployments]\n  validations:\n    - expression: \"object.spec.replicas <= 10\"\n      message: \"Tối đa 10 replica\""
+        },
+        {
+          "p": "CEL đọc resource qua biến `object`. Biểu thức đúng thì cho qua."
+        },
+        {
+          "note": "Ba cú pháp dễ lẫn: `\">=2\"` là pattern, `{{ request.object... }}` là JMESPath, `object.spec...` là CEL."
+        }
+      ],
+      "questions": [
+        "kca-001",
+        "kca-006",
+        "kca-016"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/validate/",
+        "https://kyverno.io/docs/policy-types/validating-policy/"
+      ]
+    },
+    {
+      "id": "kca-l05",
+      "domain": "writing",
+      "title": "Anchor: nếu, có thì, ít nhất một",
+      "goal": "Nhớ sáu ký hiệu và tình huống của từng cái.",
+      "blocks": [
+        {
+          "p": "**Anchor** là dấu ngoặc quanh tên field, dùng để thêm logic vào pattern."
+        },
+        {
+          "terms": [
+            [
+              "`(x)` conditional",
+              "**Nếu** x khớp thì mới kiểm tra các field cùng cấp."
+            ],
+            [
+              "`=(x)` equality",
+              "**Có x thì** kiểm tra, không có thì bỏ qua."
+            ],
+            [
+              "`^(x)` existence",
+              "Danh sách phải có **ít nhất một** phần tử khớp."
+            ],
+            [
+              "`X(x)` negation",
+              "**Cấm** có x."
+            ],
+            [
+              "`<(x)` global",
+              "Không khớp thì **bỏ qua cả rule**."
+            ],
+            [
+              "`+(x)` add",
+              "Dùng trong **mutate**: chưa có thì thêm, có rồi thì giữ nguyên."
+            ]
+          ]
+        },
+        {
+          "code": "spec:\n  =(hostNetwork): false\n  containers:\n    - (name): \"web*\"\n      securityContext:\n        runAsNonRoot: true"
+        },
+        {
+          "p": "Đọc là: nếu có `hostNetwork` thì phải là false. Container nào tên bắt đầu bằng `web` thì phải chạy non-root."
+        },
+        {
+          "p": "Bình thường pattern cho danh sách áp vào **mọi** phần tử. Chỉ cần một phần tử thì mới dùng `^()`."
+        },
+        {
+          "note": "`(x)` chỉ ảnh hưởng những field cùng cấp. `<(x)` bỏ cả rule. Đề rất hay hỏi khác biệt này."
+        }
+      ],
+      "questions": [
+        "kca-002",
+        "kca-003",
+        "kca-004",
+        "kca-005",
+        "kca-009"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/validate/",
+        "https://kyverno.io/docs/policy-types/cluster-policy/mutate/"
+      ]
+    },
+    {
+      "id": "kca-l06",
+      "domain": "writing",
+      "title": "Preconditions và biến",
+      "goal": "Lọc sâu hơn match và dùng dữ liệu của request.",
+      "blocks": [
+        {
+          "p": "`match` chỉ lọc được theo kind, tên, namespace, label, người dùng... Muốn lọc theo **nội dung** như `spec.type` thì dùng **preconditions**:"
+        },
+        {
+          "code": "preconditions:\n  all:\n    - key: \"{{ request.object.spec.type }}\"\n      operator: Equals\n      value: LoadBalancer"
+        },
+        {
+          "flow": [
+            "match",
+            "exclude",
+            "preconditions",
+            "Hành động"
+          ]
+        },
+        {
+          "p": "Không thỏa preconditions thì report ghi **skip**. Bị `exclude` thì **không có kết quả** nào."
+        },
+        {
+          "h": "Biến"
+        },
+        {
+          "p": "Viết trong `{{ }}` bằng JMESPath. `request.object` là resource, `request.userInfo` là người gửi, `request.operation` là loại thao tác."
+        },
+        {
+          "h": "Background scan"
+        },
+        {
+          "p": "Kyverno quét định kỳ cả resource cũ. Lúc quét **không có request**, nên không biết ai đã tạo. Policy dùng `request.userInfo` phải đặt `background: false`."
+        },
+        {
+          "note": "Biến người dùng chỉ có lúc admission. Quên tắt background thì policy bị từ chối."
+        }
+      ],
+      "questions": [
+        "kca-007",
+        "kca-008",
+        "kca-014"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/preconditions/",
+        "https://kyverno.io/docs/policy-types/cluster-policy/variables/"
+      ]
+    },
+    {
+      "id": "kca-l07",
+      "domain": "writing",
+      "title": "Mutate: tự sửa resource",
+      "goal": "Chọn cách patch và viết đúng đường dẫn.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "`patchStrategicMerge`",
+              "Viết như một mẩu manifest. Dùng được anchor, dễ đọc."
+            ],
+            [
+              "`patchesJson6902`",
+              "Liệt kê thao tác `add`, `replace`, `remove` theo **đường dẫn chính xác**."
+            ]
+          ]
+        },
+        {
+          "code": "mutate:\n  patchStrategicMerge:\n    metadata:\n      labels:\n        +(env): dev"
+        },
+        {
+          "p": "Chưa có label `env` thì thêm `dev`. Có rồi thì để nguyên."
+        },
+        {
+          "h": "Hai điều về JSON Patch"
+        },
+        {
+          "p": "Đường dẫn cố định nên **không autogen** sang Deployment được, và không dùng được anchor. Pod trong Deployment nằm ở đường dẫn khác."
+        },
+        {
+          "p": "Key có dấu `/` phải viết khác đi:"
+        },
+        {
+          "terms": [
+            [
+              "`/` viết là `~1`",
+              "`example.com/team` thành `example.com~1team`."
+            ],
+            [
+              "`~` viết là `~0`",
+              "Vì `~` đã được dùng làm ký hiệu."
+            ]
+          ]
+        },
+        {
+          "note": "Policy cho Pod chạy tốt mà Deployment không ăn thua, hãy xem có đang dùng `patchesJson6902` không."
+        }
+      ],
+      "questions": [
+        "kca-010",
+        "kca-011"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/mutate/"
+      ]
+    },
+    {
+      "id": "kca-l08",
+      "domain": "writing",
+      "title": "Generate và tự dọn",
+      "goal": "Tự tạo resource kèm theo và tự xóa thứ hết hạn.",
+      "blocks": [
+        {
+          "p": "Có namespace mới thì tự có NetworkPolicy, quota, secret đi kèm. Đó là việc của **generate**."
+        },
+        {
+          "terms": [
+            [
+              "`data`",
+              "Viết thẳng nội dung trong policy."
+            ],
+            [
+              "`clone`",
+              "**Chép** từ một resource có sẵn, như Secret của registry."
+            ]
+          ]
+        },
+        {
+          "code": "generate:\n  apiVersion: v1\n  kind: Secret\n  name: regcred\n  namespace: \"{{ request.object.metadata.name }}\"\n  synchronize: true\n  clone:\n    namespace: platform\n    name: regcred"
+        },
+        {
+          "p": "`synchronize: true` giữ bản sinh ra **luôn khớp nguồn**: nguồn đổi thì nó đổi, ai sửa tay thì bị đưa về."
+        },
+        {
+          "h": "Tự dọn"
+        },
+        {
+          "terms": [
+            [
+              "Label TTL",
+              "Gắn `cleanup.kyverno.io/ttl: 24h` lên resource, hết 24 giờ là bị xóa. Không cần policy."
+            ],
+            [
+              "Policy dọn dẹp",
+              "Xóa theo lịch và điều kiện, cho cả nhóm resource."
+            ]
+          ]
+        },
+        {
+          "note": "Không có `synchronize` thì generate chỉ tạo một lần. Nguồn đổi sau đó, bản sao không đổi theo."
+        }
+      ],
+      "questions": [
+        "kca-012",
+        "kca-013",
+        "kca-015"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/generate/",
+        "https://kyverno.io/docs/policy-types/cleanup-policy/"
+      ]
+    },
+    {
+      "id": "kca-l09",
+      "domain": "applying",
+      "title": "Match, và đưa policy vào cluster an toàn",
+      "goal": "Chọn đúng đối tượng và bật policy từ từ.",
+      "blocks": [
+        {
+          "h": "Match"
+        },
+        {
+          "terms": [
+            [
+              "`any`",
+              "**Hoặc**: khớp một bộ lọc là đủ."
+            ],
+            [
+              "`all`",
+              "**Và**: phải khớp hết."
+            ],
+            [
+              "`exclude`",
+              "Trừ ra, sau khi đã match."
+            ],
+            [
+              "`operations`",
+              "Không ghi thì mặc định **CREATE và UPDATE**. Muốn bắt thao tác xóa thì phải ghi `DELETE`."
+            ]
+          ]
+        },
+        {
+          "h": "Mỗi nơi một mức"
+        },
+        {
+          "p": "`failureActionOverrides` cho phép chặn ở namespace này, chỉ báo ở namespace kia. Chỉ có trong ClusterPolicy."
+        },
+        {
+          "h": "applyRules"
+        },
+        {
+          "p": "Mặc định `All`: chạy mọi rule. `One` dừng sau rule đầu tiên được áp. Dùng khi các rule là những lựa chọn thay nhau."
+        },
+        {
+          "h": "Bật policy mới"
+        },
+        {
+          "flow": [
+            "Audit",
+            "Đọc report",
+            "Sửa resource vi phạm",
+            "Enforce"
+          ]
+        },
+        {
+          "p": "Bật Enforce ngay thì các đội không deploy được, kể cả khi họ chỉ sửa một dòng không liên quan."
+        },
+        {
+          "note": "Policy chặn xóa mà không có tác dụng thì gần như chắc là quên `operations: [DELETE]`."
+        }
+      ],
+      "questions": [
+        "kca-041",
+        "kca-042",
+        "kca-043",
+        "kca-044",
+        "kca-045"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-types/cluster-policy/match-exclude/",
+        "https://kyverno.io/docs/policy-types/cluster-policy/policy-settings/"
+      ]
+    },
+    {
+      "id": "kca-l10",
+      "domain": "install",
+      "title": "Cài đặt và webhook",
+      "goal": "Cài đúng cách và hiểu điều gì xảy ra khi Kyverno chết.",
+      "blocks": [
+        {
+          "p": "Production nên cài bằng **Helm chart**, với nhiều replica cho admission controller."
+        },
+        {
+          "h": "Chứng chỉ"
+        },
+        {
+          "p": "Webhook bắt buộc dùng TLS. Kyverno mặc định **tự tạo và tự gia hạn** chứng chỉ, không cần cert-manager. Có thể đưa chứng chỉ riêng vào."
+        },
+        {
+          "h": "Kyverno chết thì sao?"
+        },
+        {
+          "terms": [
+            [
+              "`failurePolicy: Fail`",
+              "Không gọi được Kyverno thì **từ chối**. An toàn, nhưng cluster có thể kẹt."
+            ],
+            [
+              "`failurePolicy: Ignore`",
+              "Không gọi được thì **cho qua**. Không kẹt, nhưng policy bị bỏ qua."
+            ]
+          ]
+        },
+        {
+          "p": "Vì vậy cần nhiều replica, và namespace `kyverno` được loại trừ sẵn để Kyverno còn tự khởi động lại được."
+        },
+        {
+          "h": "Bỏ qua resource"
+        },
+        {
+          "p": "`resourceFilters` trong ConfigMap của Kyverno là danh sách `[kind,namespace,name]` mà webhook không xét tới."
+        },
+        {
+          "note": "`resourceFilters` áp cho mọi policy. Chỉ muốn trừ ở một policy thì dùng `exclude`."
+        }
+      ],
+      "questions": [
+        "kca-026",
+        "kca-031",
+        "kca-032",
+        "kca-033"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/installation/methods/",
+        "https://kyverno.io/docs/installation/customization/"
+      ]
+    },
+    {
+      "id": "kca-l11",
+      "domain": "install",
+      "title": "Cấp quyền và nâng cấp",
+      "goal": "Thêm quyền đúng chỗ và không mất policy khi lên 1.20.",
+      "blocks": [
+        {
+          "h": "Kyverno thiếu quyền"
+        },
+        {
+          "p": "Muốn `generate` ra Deployment thì **background controller** phải có quyền tạo Deployment. Cách đúng là thêm một **ClusterRole mới** có label gộp quyền:"
+        },
+        {
+          "code": "kind: ClusterRole\nmetadata:\n  name: kyverno-create-deployments\n  labels:\n    rbac.kyverno.io/aggregate-to-background-controller: \"true\"\nrules:\n  - apiGroups: [apps]\n    resources: [deployments]\n    verbs: [create, update, delete, get, list, watch]"
+        },
+        {
+          "p": "Đừng sửa role có sẵn, vì nâng cấp sẽ ghi đè mất."
+        },
+        {
+          "h": "Lên bản 1.20"
+        },
+        {
+          "p": "Từ 1.20, `ClusterPolicy` và các loại cũ **không còn được chạy**. Cluster còn loại cũ thì Helm chart **chặn nâng cấp**, để bạn không lặng lẽ mất hết bảo vệ."
+        },
+        {
+          "flow": [
+            "Chuyển sang loại CEL",
+            "Thử",
+            "Nâng cấp"
+          ]
+        },
+        {
+          "note": "Cài bằng YAML thì không có bước chặn này. Policy cũ vẫn nằm đó nhưng không làm gì."
+        }
+      ],
+      "questions": [
+        "kca-029",
+        "kca-034"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/installation/customization/",
+        "https://kyverno.io/docs/installation/upgrading/"
+      ]
+    },
+    {
+      "id": "kca-l12",
+      "domain": "cli",
+      "title": "Kyverno CLI",
+      "goal": "Kiểm tra policy trước khi đưa lên cluster.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "`kyverno apply`",
+              "Chạy policy lên file manifest, xem **kết quả**. Không cần cluster."
+            ],
+            [
+              "`kyverno test`",
+              "So kết quả thật với kết quả **mong đợi**. Dùng để kiểm thử chính policy."
+            ],
+            [
+              "`kyverno jp`",
+              "Thử biểu thức JMESPath."
+            ]
+          ]
+        },
+        {
+          "code": "kyverno apply policy.yaml --resource pod.yaml\nkyverno apply policy.yaml --cluster\nkyverno test ./tests"
+        },
+        {
+          "p": "`test` tìm file tên **`kyverno-test.yaml`** trong thư mục, bên trong ghi policy nào, resource nào, mong đợi pass hay fail."
+        },
+        {
+          "h": "Biến chỉ có lúc admission"
+        },
+        {
+          "p": "Chạy trên máy thì không có request thật. Tự đưa giá trị vào bằng `--set` cho vài biến, hoặc `--values-file` cho nhiều biến."
+        },
+        {
+          "h": "Trong CI"
+        },
+        {
+          "p": "Policy Audit vi phạm mà không muốn làm hỏng pipeline thì thêm `--audit-warn`: lỗi thành **cảnh báo**, vẫn nhìn thấy."
+        },
+        {
+          "note": "Kiểm tra manifest của app là `apply`. Kiểm tra xem policy viết có đúng không là `test`."
+        }
+      ],
+      "questions": [
+        "kca-035",
+        "kca-036",
+        "kca-037",
+        "kca-038",
+        "kca-039",
+        "kca-040"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/kyverno-cli/reference/kyverno_apply/",
+        "https://kyverno.io/docs/kyverno-cli/reference/kyverno_test/"
+      ]
+    },
+    {
+      "id": "kca-l13",
+      "domain": "management",
+      "title": "Report, ngoại lệ và theo dõi",
+      "goal": "Đọc kết quả, mở ngoại lệ và quan sát Kyverno.",
+      "blocks": [
+        {
+          "h": "Policy report"
+        },
+        {
+          "terms": [
+            [
+              "PolicyReport",
+              "Kết quả của resource trong namespace. Nằm **cùng namespace** đó."
+            ],
+            [
+              "ClusterPolicyReport",
+              "Kết quả của resource cấp cluster, như Namespace."
+            ]
+          ]
+        },
+        {
+          "p": "Report nói về resource **đang tồn tại**. Request bị Enforce chặn thì resource không có, nên không có trong report. Tìm nó ở Events hoặc metrics."
+        },
+        {
+          "h": "PolicyException"
+        },
+        {
+          "p": "Một đội cần được miễn tạm thời thì tạo **PolicyException**, khỏi đụng vào policy. Nó là resource riêng nên duyệt riêng được."
+        },
+        {
+          "p": "Tính năng này **mặc định tắt**. Bật bằng `enablePolicyException`, và chỉ rõ namespace được phép qua `exceptionNamespace`."
+        },
+        {
+          "h": "Theo dõi"
+        },
+        {
+          "p": "Kyverno mở metric cho Prometheus ở cổng **8000**: độ trễ admission, số lần pass và fail. Report chỉ cho thấy hiện tại, metric mới cho thấy diễn biến."
+        },
+        {
+          "note": "Tạo exception rồi mà vẫn bị chặn: kiểm tra đã bật tính năng chưa, rồi tới đúng namespace chưa."
+        }
+      ],
+      "questions": [
+        "kca-046",
+        "kca-047",
+        "kca-048",
+        "kca-049",
+        "kca-050"
+      ],
+      "sources": [
+        "https://kyverno.io/docs/policy-reports/",
+        "https://kyverno.io/docs/exceptions/",
+        "https://kyverno.io/docs/guides/monitoring/"
+      ]
+    }
+  ]
+}

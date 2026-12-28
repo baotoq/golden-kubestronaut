@@ -1,0 +1,845 @@
+{
+  "cert": "CBA",
+  "lessons": [
+    {
+      "id": "cba-l01",
+      "domain": "development",
+      "title": "Backstage là gì, repo trông ra sao",
+      "goal": "Biết các mảnh của một Backstage app.",
+      "blocks": [
+        {
+          "p": "**Backstage** là bộ khung để dựng developer portal: một chỗ xem mọi service, tài liệu và tạo dự án mới. Nó không phải phần mềm cài xong là dùng. Bạn tạo **app của riêng mình** rồi ghép plugin vào."
+        },
+        {
+          "terms": [
+            [
+              "Software Catalog",
+              "Danh sách service, API, ai sở hữu."
+            ],
+            [
+              "Software Templates",
+              "Tạo dự án mới theo khuôn."
+            ],
+            [
+              "TechDocs",
+              "Tài liệu Markdown nằm cạnh code."
+            ]
+          ]
+        },
+        {
+          "code": "npx @backstage/create-app@latest\ncd my-portal\nyarn start"
+        },
+        {
+          "p": "Lệnh trên tạo một **monorepo** dùng Yarn workspaces:"
+        },
+        {
+          "code": "packages/app       # frontend, React\npackages/backend   # backend, Node.js\nplugins/           # plugin tự viết\napp-config.yaml    # cấu hình"
+        },
+        {
+          "p": "Tất cả viết bằng **TypeScript**, giao diện dùng **React**."
+        },
+        {
+          "h": "Cài thêm plugin"
+        },
+        {
+          "terms": [
+            [
+              "Plugin giao diện",
+              "Thêm vào `packages/app`."
+            ],
+            [
+              "Plugin backend",
+              "Thêm vào `packages/backend`."
+            ]
+          ]
+        },
+        {
+          "code": "yarn --cwd packages/app add <tên-plugin>"
+        },
+        {
+          "note": "Đừng thêm plugin vào `package.json` ở gốc. Gói nào dùng thì khai ở gói đó."
+        }
+      ],
+      "questions": [
+        "cba-016",
+        "cba-018",
+        "cba-019",
+        "cba-028"
+      ],
+      "sources": [
+        "https://backstage.io/docs/getting-started/",
+        "https://backstage.io/docs/getting-started/configure-app-with-plugins"
+      ]
+    },
+    {
+      "id": "cba-l02",
+      "domain": "development",
+      "title": "Làm việc hằng ngày với CLI",
+      "goal": "Tạo plugin, kiểm tra kiểu và cấu hình máy mình.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "`yarn new`",
+              "Tạo plugin hoặc package mới, có hỏi loại."
+            ],
+            [
+              "`yarn start`",
+              "Chạy app để phát triển, sửa là thấy ngay."
+            ],
+            [
+              "`yarn tsc`",
+              "Kiểm tra kiểu và ghi ra **type definition**."
+            ],
+            [
+              "`yarn test`",
+              "Chạy test."
+            ],
+            [
+              "`yarn build:backend`",
+              "Đóng gói backend."
+            ]
+          ]
+        },
+        {
+          "p": "`create-app` chỉ dùng **một lần** để tạo cả portal. `yarn new` dùng bên trong portal đó."
+        },
+        {
+          "h": "Package role"
+        },
+        {
+          "p": "Mỗi package khai vai của mình trong `package.json`, như `frontend`, `backend`, `frontend-plugin`, `backend-plugin`. CLI nhìn vào đó để biết phải build, test, lint **kiểu nào**."
+        },
+        {
+          "h": "Cấu hình riêng của máy mình"
+        },
+        {
+          "p": "Viết vào `app-config.local.yaml`. File này nằm sẵn trong `.gitignore` và ghi đè `app-config.yaml` khi chạy ở máy."
+        },
+        {
+          "note": "`yarn tsc` không chạy app và cũng không đóng gói. Nhưng bước build backend cần kết quả của nó."
+        }
+      ],
+      "questions": [
+        "cba-017",
+        "cba-023",
+        "cba-026",
+        "cba-027"
+      ],
+      "sources": [
+        "https://backstage.io/docs/tooling/cli/build-system",
+        "https://backstage.io/docs/conf/writing"
+      ]
+    },
+    {
+      "id": "cba-l03",
+      "domain": "development",
+      "title": "Đóng gói Docker",
+      "goal": "Nhớ thứ tự lệnh và lý do.",
+      "blocks": [
+        {
+          "h": "Host build: cách được khuyên"
+        },
+        {
+          "flow": [
+            "yarn install --immutable",
+            "yarn tsc",
+            "yarn build:backend",
+            "docker build"
+          ]
+        },
+        {
+          "p": "Ba bước đầu chạy **bên ngoài Docker**, trên máy hay CI. Docker chỉ chép kết quả vào. Cách này nhanh và cache tốt hơn."
+        },
+        {
+          "h": "Vì sao tsc đứng trước?"
+        },
+        {
+          "p": "`yarn tsc` tạo type definition, bước build cần tới chúng."
+        },
+        {
+          "h": "Multi-stage build"
+        },
+        {
+          "p": "Mọi bước nằm trong Dockerfile. Chậm hơn, nhưng tiện khi CI không có sẵn Node."
+        },
+        {
+          "h": "Cùng phiên bản Node"
+        },
+        {
+          "p": "Một số thư viện có phần **native** được biên dịch theo đúng phiên bản Node. Máy build dùng Node khác với image thì lúc chạy mới lỗi."
+        },
+        {
+          "note": "Build xong không lỗi chưa chắc chạy được. Lệch phiên bản Node chỉ lộ ra khi container khởi động."
+        }
+      ],
+      "questions": [
+        "cba-020",
+        "cba-021",
+        "cba-022"
+      ],
+      "sources": [
+        "https://backstage.io/docs/deployment/docker"
+      ]
+    },
+    {
+      "id": "cba-l04",
+      "domain": "development",
+      "title": "Nâng cấp Backstage",
+      "goal": "Nâng đúng cách và không bỏ sót thay đổi của template.",
+      "blocks": [
+        {
+          "p": "Backstage gồm rất nhiều gói `@backstage/*`, phát hành **cùng một đợt** và chỉ chắc chắn hợp nhau trong đợt đó."
+        },
+        {
+          "code": "yarn backstage-cli versions:bump"
+        },
+        {
+          "p": "Lệnh này nâng **tất cả** lên cùng một bản phát hành. Nâng lẻ từng gói dễ lệch nhau."
+        },
+        {
+          "h": "Phần lệnh không làm giúp"
+        },
+        {
+          "p": "Những file do `create-app` sinh ra lúc đầu, như `Dockerfile` hay code khởi động app, là **của bạn**. Template mới có thay đổi thì bạn tự áp vào."
+        },
+        {
+          "flow": [
+            "versions:bump",
+            "Đọc changelog",
+            "So bằng Upgrade Helper",
+            "Sửa file",
+            "Test"
+          ]
+        },
+        {
+          "p": "**Backstage Upgrade Helper** cho xem template đổi gì giữa hai bản."
+        },
+        {
+          "note": "Nâng cấp xong mà app lỗi lạ, hãy so file trong `packages/` với template mới trước khi nghi plugin."
+        }
+      ],
+      "questions": [
+        "cba-024",
+        "cba-025"
+      ],
+      "sources": [
+        "https://backstage.io/docs/getting-started/keeping-backstage-updated"
+      ]
+    },
+    {
+      "id": "cba-l05",
+      "domain": "customizing",
+      "title": "Backend: plugin và module",
+      "goal": "Đặt code đúng chỗ và mở rộng mà không fork.",
+      "blocks": [
+        {
+          "h": "Code này ở frontend hay backend?"
+        },
+        {
+          "p": "Frontend chạy trong **trình duyệt**, ai cũng đọc được. Token, mật khẩu và lời gọi API nội bộ phải ở **backend**, hoặc đi qua **proxy** của backend."
+        },
+        {
+          "code": "proxy:\n  endpoints:\n    /billing:\n      target: https://billing.internal\n      headers:\n        Authorization: Bearer ${BILLING_TOKEN}"
+        },
+        {
+          "h": "Backend gồm gì?"
+        },
+        {
+          "terms": [
+            [
+              "Plugin",
+              "Một tính năng, như catalog. Giống một microservice nhỏ."
+            ],
+            [
+              "Service",
+              "Tiện ích dùng chung: log, database, HTTP. Thay được bản khác."
+            ],
+            [
+              "Module",
+              "**Mở rộng** một plugin qua extension point của nó."
+            ]
+          ]
+        },
+        {
+          "p": "Hai plugin **không import code của nhau**. Chúng nói chuyện **qua mạng**, bằng API. Nhờ vậy tách ra chạy riêng được."
+        },
+        {
+          "h": "Module"
+        },
+        {
+          "p": "Thêm action cho Scaffolder hay nguồn dữ liệu cho catalog thì viết module. Module phải cài **cùng backend** với plugin mà nó mở rộng."
+        },
+        {
+          "note": "Muốn thêm tính năng cho plugin có sẵn thì tìm extension point trước. Fork là cách cuối cùng."
+        }
+      ],
+      "questions": [
+        "cba-001",
+        "cba-002",
+        "cba-003",
+        "cba-004"
+      ],
+      "sources": [
+        "https://backstage.io/docs/backend-system/architecture/index",
+        "https://backstage.io/docs/backend-system/building-plugins-and-modules/index",
+        "https://backstage.io/docs/plugins/proxying"
+      ]
+    },
+    {
+      "id": "cba-l06",
+      "domain": "customizing",
+      "title": "Frontend: extension và route",
+      "goal": "Hiểu cách app được ghép từ plugin.",
+      "blocks": [
+        {
+          "p": "Trong hệ frontend mới, app là một **cây extension**. Trang, mục menu, thẻ thông tin đều là extension, mỗi cái gắn vào một cái cha."
+        },
+        {
+          "flow": [
+            "Plugin đưa extension",
+            "App ghép thành cây",
+            "Người dùng thấy trang"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "Extension override",
+              "Thay một phần của plugin, ví dụ đổi một trang, mà **không fork**."
+            ],
+            [
+              "Utility API",
+              "Chức năng dùng chung giữa các plugin. Có **interface** TypeScript và một ref để gọi. App thay được phần thực hiện."
+            ],
+            [
+              "Route ref",
+              "Tên gọi của một trang, thay cho đường dẫn cứng."
+            ]
+          ]
+        },
+        {
+          "h": "Vì sao cần route ref?"
+        },
+        {
+          "p": "Đường dẫn thật do **app** quyết định. Plugin A muốn dẫn tới trang của plugin B thì dùng ref, không cần biết app đặt trang đó ở `/b` hay `/tools/b`."
+        },
+        {
+          "note": "Utility API nằm ở frontend, giữa các plugin giao diện. Đừng lẫn với service của backend."
+        }
+      ],
+      "questions": [
+        "cba-005",
+        "cba-006",
+        "cba-007",
+        "cba-008"
+      ],
+      "sources": [
+        "https://backstage.io/docs/frontend-system/architecture/index",
+        "https://backstage.io/docs/frontend-system/building-plugins/index"
+      ]
+    },
+    {
+      "id": "cba-l07",
+      "domain": "customizing",
+      "title": "Đổi giao diện: theme",
+      "goal": "Biết hai hệ UI và cách đổi màu từng hệ.",
+      "blocks": [
+        {
+          "p": "Backstage đang chuyển hệ giao diện, nên **hai hệ cùng tồn tại**:"
+        },
+        {
+          "terms": [
+            [
+              "Material UI",
+              "Hệ cũ. Đổi màu bằng theme, tạo với `createUnifiedTheme`."
+            ],
+            [
+              "Backstage UI (BUI)",
+              "Hệ mới, dùng CSS thường. Đổi màu bằng **biến CSS** bắt đầu bằng `--bui-`."
+            ]
+          ]
+        },
+        {
+          "code": ":root {\n  --bui-bg-app: #f4f7ff;\n}"
+        },
+        {
+          "p": "Trang có cả hai loại component thì phải chỉnh **cả hai** chỗ, nếu không màu sẽ lệch nhau."
+        },
+        {
+          "h": "Thêm theme riêng"
+        },
+        {
+          "p": "Danh sách theme bạn đưa vào **thay hẳn** danh sách mặc định. Vẫn muốn có Light và Dark thì phải thêm lại."
+        },
+        {
+          "note": "Đổi `palette` trong theme không ảnh hưởng tới component của Backstage UI."
+        }
+      ],
+      "questions": [
+        "cba-009",
+        "cba-010",
+        "cba-011"
+      ],
+      "sources": [
+        "https://backstage.io/docs/conf/user-interface/"
+      ]
+    },
+    {
+      "id": "cba-l08",
+      "domain": "customizing",
+      "title": "Software Templates và phân quyền",
+      "goal": "Đọc được một template và biết ai quyết định quyền.",
+      "blocks": [
+        {
+          "code": "apiVersion: scaffolder.backstage.io/v1beta3\nkind: Template\nmetadata:\n  name: new-service\nspec:\n  type: service\n  parameters:\n    - title: Thông tin\n      properties:\n        name: {type: string}\n  steps:\n    - id: fetch\n      action: fetch:template\n      input:\n        url: ./skeleton\n        values: {name: \"${{ parameters.name }}\"}\n    - id: publish\n      action: publish:github\n      input: {repoUrl: \"...\"}\n    - id: register\n      action: catalog:register\n      input: {repoContentsUrl: \"...\"}"
+        },
+        {
+          "terms": [
+            [
+              "`parameters`",
+              "Vẽ ra **form** cho người dùng điền."
+            ],
+            [
+              "`steps`",
+              "Các action chạy ở **backend**, lần lượt."
+            ],
+            [
+              "`output`",
+              "Đường dẫn hiện ra khi xong."
+            ]
+          ]
+        },
+        {
+          "flow": [
+            "fetch:template",
+            "publish:github",
+            "catalog:register"
+          ]
+        },
+        {
+          "p": "Thiếu bước `catalog:register` thì repo vẫn được tạo, nhưng **không hiện trong catalog**."
+        },
+        {
+          "p": "Lấy giá trị bằng `${{ parameters.name }}`. Đừng lẫn với `{{ .Values.name }}` của Helm."
+        },
+        {
+          "h": "Phân quyền"
+        },
+        {
+          "terms": [
+            [
+              "Policy",
+              "Do bên dựng portal viết. **Quyết định** cho hay không."
+            ],
+            [
+              "Plugin",
+              "Hỏi policy rồi **thực thi** câu trả lời."
+            ]
+          ]
+        },
+        {
+          "note": "Ẩn nút Xóa trên giao diện không phải là phân quyền. Backend phải kiểm tra thì mới thật sự chặn."
+        }
+      ],
+      "questions": [
+        "cba-012",
+        "cba-013",
+        "cba-014",
+        "cba-015"
+      ],
+      "sources": [
+        "https://backstage.io/docs/features/software-templates/writing-templates",
+        "https://backstage.io/docs/permissions/overview"
+      ]
+    },
+    {
+      "id": "cba-l09",
+      "domain": "infrastructure",
+      "title": "Cấu hình: file nào thắng",
+      "goal": "Đoán đúng giá trị cuối cùng.",
+      "blocks": [
+        {
+          "h": "Không có cờ gì"
+        },
+        {
+          "p": "Đọc `app-config.yaml`, rồi `app-config.local.yaml` ghi đè lên."
+        },
+        {
+          "h": "Có cờ --config"
+        },
+        {
+          "code": "node packages/backend \\\n  --config app-config.yaml \\\n  --config app-config.production.yaml"
+        },
+        {
+          "p": "Chỉ đọc **đúng những file đã ghi**. File mặc định không tự được đọc nữa. File **ghi sau thắng** file ghi trước."
+        },
+        {
+          "h": "Biến môi trường"
+        },
+        {
+          "p": "`APP_CONFIG_backend_baseUrl` thắng mọi file. Trong file cũng nhúng được biến bằng `${TEN_BIEN}`, hợp cho secret."
+        },
+        {
+          "h": "Trộn hai file"
+        },
+        {
+          "terms": [
+            [
+              "Object",
+              "Trộn sâu, từng key."
+            ],
+            [
+              "Array, chuỗi, số",
+              "**Thay hẳn**, không nối."
+            ]
+          ]
+        },
+        {
+          "h": "Ai đọc được?"
+        },
+        {
+          "terms": [
+            [
+              "`backend`",
+              "Mặc định. Chỉ backend thấy."
+            ],
+            [
+              "`frontend`",
+              "Gửi ra trình duyệt. Phải khai rõ trong schema."
+            ],
+            [
+              "`secret`",
+              "Chỉ backend, và bị che khi in log."
+            ]
+          ]
+        },
+        {
+          "note": "Production mất hết cấu hình chung thường là do chỉ ghi `--config app-config.production.yaml` mà quên file gốc."
+        }
+      ],
+      "questions": [
+        "cba-029",
+        "cba-030",
+        "cba-031",
+        "cba-032",
+        "cba-033"
+      ],
+      "sources": [
+        "https://backstage.io/docs/conf/writing",
+        "https://backstage.io/docs/conf/defining"
+      ]
+    },
+    {
+      "id": "cba-l10",
+      "domain": "infrastructure",
+      "title": "Chạy thật: database, scale, TechDocs",
+      "goal": "Biết cần gì khi nhiều người dùng.",
+      "blocks": [
+        {
+          "flow": [
+            "Trình duyệt",
+            "Frontend tĩnh",
+            "Backend",
+            "PostgreSQL"
+          ]
+        },
+        {
+          "h": "Database"
+        },
+        {
+          "p": "Production dùng **PostgreSQL**. SQLite trong bộ nhớ chỉ để thử, tắt là mất."
+        },
+        {
+          "h": "Scale: hai cách"
+        },
+        {
+          "terms": [
+            [
+              "Nhiều bản giống nhau",
+              "Đặt sau load balancer. Chúng phối hợp qua **chung một database**."
+            ],
+            [
+              "Tách theo plugin",
+              "Mỗi backend chạy vài plugin. Phải tùy biến **DiscoveryService** để plugin tìm được nhau."
+            ]
+          ]
+        },
+        {
+          "h": "TechDocs"
+        },
+        {
+          "flow": [
+            "CI build bằng MkDocs",
+            "Đẩy lên object storage",
+            "Backstage đọc và hiện"
+          ]
+        },
+        {
+          "p": "Cách mặc định build ngay trong backend chỉ hợp để thử. Production để **CI build** cho nhẹ backend."
+        },
+        {
+          "note": "Hai backend mà mỗi cái một database thì mỗi lần tải lại trang thấy một dữ liệu khác nhau."
+        }
+      ],
+      "questions": [
+        "cba-034",
+        "cba-035",
+        "cba-036",
+        "cba-039"
+      ],
+      "sources": [
+        "https://backstage.io/docs/deployment/scaling",
+        "https://backstage.io/docs/features/techdocs/architecture"
+      ]
+    },
+    {
+      "id": "cba-l11",
+      "domain": "infrastructure",
+      "title": "Đăng nhập và danh tính",
+      "goal": "Nối tài khoản công ty với người trong catalog.",
+      "blocks": [
+        {
+          "flow": [
+            "Đăng nhập GitHub, Entra ID...",
+            "Sign-in resolver",
+            "User trong catalog"
+          ]
+        },
+        {
+          "p": "Nhà cung cấp chỉ nói \"đây là an@example.com\". Backstage cần biết đó là **User nào** trong catalog, thuộc nhóm nào, sở hữu gì. **Sign-in resolver** làm việc ghép đó."
+        },
+        {
+          "p": "Đăng nhập được mà Backstage báo không nhận ra bạn thì xem hai chỗ:"
+        },
+        {
+          "terms": [
+            [
+              "Resolver",
+              "Đã cấu hình chưa, ghép theo email hay username?"
+            ],
+            [
+              "Catalog",
+              "Có entity User tương ứng chưa?"
+            ]
+          ]
+        },
+        {
+          "h": "Guest"
+        },
+        {
+          "p": "Provider `guest` cho vào không cần tài khoản, **mọi người chung một danh tính**. Chỉ để thử ở máy."
+        },
+        {
+          "note": "Xác thực trả lời \"bạn là ai\". Phân quyền trả lời \"bạn được làm gì\". Resolver thuộc phần đầu."
+        }
+      ],
+      "questions": [
+        "cba-037",
+        "cba-038"
+      ],
+      "sources": [
+        "https://backstage.io/docs/auth/identity-resolver"
+      ]
+    },
+    {
+      "id": "cba-l12",
+      "domain": "catalog",
+      "title": "Mô hình catalog",
+      "goal": "Chọn đúng kind, đọc được entity ref và annotation.",
+      "blocks": [
+        {
+          "code": "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: checkout\n  annotations:\n    backstage.io/techdocs-ref: dir:.\n    github.com/project-slug: acme/checkout\nspec:\n  type: service\n  lifecycle: production\n  owner: team-payments\n  system: shop"
+        },
+        {
+          "p": "File này tên `catalog-info.yaml`, nằm trong repo của service."
+        },
+        {
+          "terms": [
+            [
+              "Component",
+              "Phần mềm: service, website, thư viện."
+            ],
+            [
+              "API",
+              "Giao diện mà component cung cấp."
+            ],
+            [
+              "Resource",
+              "Hạ tầng mà component cần: database, bucket."
+            ],
+            [
+              "System, Domain",
+              "Gom các thứ liên quan lại."
+            ],
+            [
+              "Group, User",
+              "Đội và người."
+            ]
+          ]
+        },
+        {
+          "h": "Entity ref"
+        },
+        {
+          "p": "Dạng đầy đủ là `kind:namespace/name`, như `component:default/checkout`. Không ghi namespace thì hiểu là `default`."
+        },
+        {
+          "h": "Chủ sở hữu và annotation"
+        },
+        {
+          "p": "`spec.owner` tạo quan hệ **ownedBy**. **Annotation** cho plugin biết tìm dữ liệu ở đâu: `techdocs-ref` chỉ chỗ tài liệu, `project-slug` chỉ repo GitHub."
+        },
+        {
+          "note": "Database là Resource, không phải Component. Component là thứ đội mình viết code."
+        }
+      ],
+      "questions": [
+        "cba-040",
+        "cba-041",
+        "cba-042",
+        "cba-050"
+      ],
+      "sources": [
+        "https://backstage.io/docs/features/software-catalog/system-model",
+        "https://backstage.io/docs/features/software-catalog/descriptor-format",
+        "https://backstage.io/docs/features/software-catalog/well-known-annotations"
+      ]
+    },
+    {
+      "id": "cba-l13",
+      "domain": "catalog",
+      "title": "Đưa entity vào catalog",
+      "goal": "Hiểu đường đi của entity và vì sao bị từ chối.",
+      "blocks": [
+        {
+          "flow": [
+            "Ingestion",
+            "Processing",
+            "Stitching",
+            "Hiện ra"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "Ingestion",
+              "**Entity provider** đọc nguồn và đưa entity thô vào."
+            ],
+            [
+              "Processing",
+              "**Processor** kiểm tra, làm giàu, sinh thêm entity con."
+            ],
+            [
+              "Stitching",
+              "Ghép mọi mảnh và quan hệ thành bản cuối."
+            ]
+          ]
+        },
+        {
+          "h": "Ba cách đưa vào"
+        },
+        {
+          "terms": [
+            [
+              "Đăng ký tay",
+              "Dán URL file trên giao diện. Hợp cho vài cái."
+            ],
+            [
+              "Ghi trong config",
+              "`catalog.locations`. Không xóa được từ giao diện."
+            ],
+            [
+              "Tự tìm",
+              "Provider quét cả tổ chức GitHub. Hợp cho hàng trăm repo, repo mới tự có."
+            ]
+          ]
+        },
+        {
+          "h": "Bị từ chối?"
+        },
+        {
+          "p": "Mặc định catalog chỉ nhận **Component, API, Location**. Muốn nhận Group, User, Template thì khai `catalog.rules`:"
+        },
+        {
+          "code": "catalog:\n  rules:\n    - allow: [Component, API, Location, Group, User]"
+        },
+        {
+          "p": "Khai `rules` là **thay hẳn** mặc định, nên phải ghi lại cả những kind cũ."
+        },
+        {
+          "h": "Trùng tên"
+        },
+        {
+          "p": "Hai file cùng kind, namespace, tên thì chỉ **một** được dùng, cái kia bị bỏ qua và ghi vào log."
+        },
+        {
+          "note": "Thêm rule cho Group xong mà Component biến mất: bạn đã quên liệt kê Component."
+        }
+      ],
+      "questions": [
+        "cba-043",
+        "cba-044",
+        "cba-045",
+        "cba-048",
+        "cba-049"
+      ],
+      "sources": [
+        "https://backstage.io/docs/features/software-catalog/life-of-an-entity",
+        "https://backstage.io/docs/features/software-catalog/configuration",
+        "https://backstage.io/docs/integrations/github/discovery"
+      ]
+    },
+    {
+      "id": "cba-l14",
+      "domain": "catalog",
+      "title": "Xóa entity và entity mồ côi",
+      "goal": "Biết vì sao xóa rồi lại hiện, và khi nào tự mất.",
+      "blocks": [
+        {
+          "p": "Catalog **không phải nơi gốc**. Nó phản chiếu các file ở nguồn và đọc lại liên tục."
+        },
+        {
+          "h": "Xóa rồi lại hiện"
+        },
+        {
+          "flow": [
+            "Bấm xóa Component",
+            "Location cha vẫn còn",
+            "Lần đọc sau",
+            "Hiện lại"
+          ]
+        },
+        {
+          "p": "Muốn hết hẳn thì **bỏ đăng ký Location**, hoặc xóa ở file nguồn."
+        },
+        {
+          "h": "Entity mồ côi"
+        },
+        {
+          "p": "Location cha không còn nhắc tới nó nữa thì nó thành **orphan**. Mặc định catalog **tự xóa** orphan. Muốn giữ lại thì đặt:"
+        },
+        {
+          "code": "catalog:\n  orphanStrategy: keep"
+        },
+        {
+          "h": "File nguồn bị hỏng"
+        },
+        {
+          "p": "File viết sai cú pháp hay tạm thời không đọc được thì entity **không** bị xóa. Nó giữ bản cũ và hiện lỗi, để một sự cố mạng không xóa sạch catalog."
+        },
+        {
+          "note": "Mồ côi là khi cha không còn nhắc tới nữa. File bị lỗi thì chưa phải là mồ côi."
+        }
+      ],
+      "questions": [
+        "cba-046",
+        "cba-047"
+      ],
+      "sources": [
+        "https://backstage.io/docs/features/software-catalog/life-of-an-entity",
+        "https://backstage.io/docs/features/software-catalog/configuration"
+      ]
+    }
+  ]
+}

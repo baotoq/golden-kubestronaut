@@ -118,7 +118,8 @@
         "name": "Events",
         "weight": 12
       }
-    ]
+    ],
+    "lessons": "lessons/capa.json"
   },
   {
     "cert": "CNPA",
@@ -155,7 +156,8 @@
         "name": "Đo lường",
         "weight": 8
       }
-    ]
+    ],
+    "lessons": "lessons/cnpa.json"
   },
   {
     "cert": "KCA",
@@ -192,7 +194,8 @@
         "name": "Quản lý policy",
         "weight": 10
       }
-    ]
+    ],
+    "lessons": "lessons/kca.json"
   },
   {
     "cert": "CBA",
@@ -219,7 +222,8 @@
         "name": "Catalog",
         "weight": 22
       }
-    ]
+    ],
+    "lessons": "lessons/cba.json"
   },
   {
     "cert": "CCA",
@@ -266,7 +270,8 @@
         "name": "BGP và mạng ngoài",
         "weight": 6
       }
-    ]
+    ],
+    "lessons": "lessons/cca.json"
   },
   {
     "cert": "ICA",

@@ -1,0 +1,814 @@
+{
+  "cert": "CAPA",
+  "lessons": [
+    {
+      "id": "capa-l01",
+      "domain": "workflows",
+      "title": "Workflow, steps và DAG",
+      "goal": "Đọc được thứ tự chạy của một workflow.",
+      "blocks": [
+        {
+          "p": "Argo có bốn công cụ: **Workflows** chạy chuỗi việc, **CD** triển khai theo GitOps, **Rollouts** phát hành từ từ, **Events** bắt sự kiện để kích hoạt."
+        },
+        {
+          "p": "Workflow là một resource trong Kubernetes. Mỗi việc thường chạy trong **một pod**. Các việc được định nghĩa thành **template**, và `entrypoint` là template chạy đầu tiên."
+        },
+        {
+          "h": "Steps: đếm dấu gạch"
+        },
+        {
+          "code": "steps:\n  - - name: build        # nhóm 1\n  - - name: unit-test    # nhóm 2\n    - name: lint         # cùng nhóm 2\n  - - name: deploy       # nhóm 3"
+        },
+        {
+          "p": "**Hai gạch** mở nhóm mới, chạy sau nhóm trước. **Một gạch** là cùng nhóm, chạy song song."
+        },
+        {
+          "h": "DAG: nói rõ ai chờ ai"
+        },
+        {
+          "code": "dag:\n  tasks:\n    - name: test\n    - name: deploy\n      depends: \"test.Succeeded\"\n    - name: rollback\n      depends: \"test.Failed\""
+        },
+        {
+          "terms": [
+            [
+              "`depends`",
+              "Chọn được cả **kết quả**: `.Succeeded`, `.Failed`, `.Skipped`..."
+            ],
+            [
+              "`dependencies`",
+              "Kiểu cũ, chỉ ghi tên task."
+            ],
+            [
+              "Ghi mỗi tên",
+              "`depends: \"test\"` tính cả Succeeded lẫn **Skipped** là đạt."
+            ]
+          ]
+        },
+        {
+          "p": "Một nhánh lỗi thì mặc định DAG **không xếp thêm việc mới**, chờ việc đang chạy xong rồi báo lỗi. Muốn các nhánh khác chạy tiếp thì đặt `failFast: false`."
+        },
+        {
+          "note": "Task bị bỏ qua vì `when` sai vẫn được coi là đạt nếu chỉ ghi tên nó. Cần chắc chắn đã chạy thành công thì ghi rõ `.Succeeded`."
+        }
+      ],
+      "questions": [
+        "capa-001",
+        "capa-002",
+        "capa-003",
+        "capa-004"
+      ],
+      "sources": [
+        "https://argo-workflows.readthedocs.io/en/latest/walk-through/steps/",
+        "https://argo-workflows.readthedocs.io/en/latest/walk-through/dag/",
+        "https://argo-workflows.readthedocs.io/en/latest/enhanced-depends-logic/"
+      ]
+    },
+    {
+      "id": "capa-l02",
+      "domain": "workflows",
+      "title": "Các loại template và truyền dữ liệu",
+      "goal": "Chọn đúng loại template, đưa kết quả sang bước sau.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "`container`",
+              "Chạy một container."
+            ],
+            [
+              "`script`",
+              "Như container, nhưng viết code ngay trong YAML."
+            ],
+            [
+              "`resource`",
+              "Tạo, sửa, xóa object Kubernetes từ manifest."
+            ],
+            [
+              "`suspend`",
+              "Dừng chờ. Có `duration` thì tự chạy tiếp, không có thì chờ người bấm resume."
+            ],
+            [
+              "`steps`, `dag`",
+              "Điều phối các template khác."
+            ]
+          ]
+        },
+        {
+          "h": "Đưa kết quả sang bước sau"
+        },
+        {
+          "p": "Những gì `container` hay `script` in ra màn hình được giữ trong `outputs.result`:"
+        },
+        {
+          "code": "{{steps.list.outputs.result}}\n{{tasks.list.outputs.result}}   # trong DAG"
+        },
+        {
+          "p": "Giá trị nhỏ dùng **parameter**. File thì dùng **artifact**, cất ở kho như S3."
+        },
+        {
+          "h": "Lặp"
+        },
+        {
+          "terms": [
+            [
+              "`withItems`",
+              "Danh sách viết sẵn trong YAML."
+            ],
+            [
+              "`withParam`",
+              "Mảng JSON có lúc chạy, thường do bước trước in ra."
+            ]
+          ]
+        },
+        {
+          "h": "Database chạy nền cho nhiều bước"
+        },
+        {
+          "p": "Container đặt `daemon: true` chạy nền, các bước sau dùng được tới khi thoát phạm vi template. **Sidecar** thì chỉ sống cùng một pod."
+        },
+        {
+          "h": "Dùng lại"
+        },
+        {
+          "terms": [
+            [
+              "`templateRef`",
+              "Gọi **một** template nằm trong WorkflowTemplate."
+            ],
+            [
+              "`workflowTemplateRef`",
+              "Lấy **cả** WorkflowTemplate làm spec của Workflow."
+            ]
+          ]
+        },
+        {
+          "note": "Chờ người duyệt trước khi deploy thì dùng `suspend`, không cần tự viết vòng lặp chờ."
+        }
+      ],
+      "questions": [
+        "capa-007",
+        "capa-008",
+        "capa-009",
+        "capa-010",
+        "capa-016",
+        "capa-018"
+      ],
+      "sources": [
+        "https://argo-workflows.readthedocs.io/en/latest/workflow-concepts/",
+        "https://argo-workflows.readthedocs.io/en/latest/walk-through/loops/",
+        "https://argo-workflows.readthedocs.io/en/latest/workflow-templates/"
+      ]
+    },
+    {
+      "id": "capa-l03",
+      "domain": "workflows",
+      "title": "Retry, exit handler, cron và khóa",
+      "goal": "Xử lý lúc lỗi và lúc trùng giờ.",
+      "blocks": [
+        {
+          "h": "Retry"
+        },
+        {
+          "code": "retryStrategy:\n  limit: 5\n  backoff:\n    duration: \"10s\"\n    factor: 2"
+        },
+        {
+          "terms": [
+            [
+              "`OnFailure`",
+              "Mặc định. Thử lại khi container chính thoát với lỗi."
+            ],
+            [
+              "`OnError`",
+              "Thử lại khi lỗi đến từ phía Argo: controller, init container hay wait container."
+            ],
+            [
+              "`Always`",
+              "Cả hai."
+            ]
+          ]
+        },
+        {
+          "p": "Có `expression` mà không ghi `retryPolicy` thì mặc định thành **Always**, tức là để biểu thức tự quyết định."
+        },
+        {
+          "h": "Exit handler"
+        },
+        {
+          "p": "Template ghi ở `spec.onExit` **luôn chạy cuối cùng**, thành công hay thất bại đều chạy. Hợp để dọn dẹp và gửi thông báo. Xem `{{workflow.status}}` để biết kết quả."
+        },
+        {
+          "h": "CronWorkflow: lần trước chưa xong thì sao?"
+        },
+        {
+          "terms": [
+            [
+              "`Allow`",
+              "Mặc định, chạy chồng."
+            ],
+            [
+              "`Forbid`",
+              "Bỏ qua lần mới."
+            ],
+            [
+              "`Replace`",
+              "Dừng lần cũ, chạy lần mới."
+            ]
+          ]
+        },
+        {
+          "h": "Khóa"
+        },
+        {
+          "terms": [
+            [
+              "`parallelism`",
+              "Giới hạn số pod chạy cùng lúc **trong một** workflow."
+            ],
+            [
+              "Mutex",
+              "Khóa chung **giữa nhiều** workflow, mỗi lúc chỉ một người giữ."
+            ],
+            [
+              "Semaphore",
+              "Như mutex nhưng cho phép N người."
+            ]
+          ]
+        },
+        {
+          "note": "Hai workflow khác nhau không được deploy cùng lúc thì `parallelism` không giúp được. Cần mutex trong `synchronization`."
+        }
+      ],
+      "questions": [
+        "capa-005",
+        "capa-006",
+        "capa-011",
+        "capa-012",
+        "capa-015"
+      ],
+      "sources": [
+        "https://argo-workflows.readthedocs.io/en/latest/retries/",
+        "https://argo-workflows.readthedocs.io/en/latest/cron-workflows/",
+        "https://argo-workflows.readthedocs.io/en/latest/synchronization/"
+      ]
+    },
+    {
+      "id": "capa-l04",
+      "domain": "workflows",
+      "title": "Vận hành Workflows",
+      "goal": "Biết dữ liệu nằm đâu, quyền gì cần có, và giới hạn kích thước.",
+      "blocks": [
+        {
+          "flow": [
+            "Workflow",
+            "Controller tạo pod",
+            "Executor trong pod",
+            "Báo kết quả về"
+          ]
+        },
+        {
+          "h": "Quyền của pod"
+        },
+        {
+          "p": "Trong pod có thêm **executor**. Nó báo kết quả qua object `WorkflowTaskResult`, nên service account của pod cần quyền `create` và `patch` trên `workflowtaskresults`. Thiếu thì việc chạy rồi mà vẫn báo lỗi."
+        },
+        {
+          "h": "Workflow quá to"
+        },
+        {
+          "p": "Object trong etcd chỉ được khoảng 1 MB. Workflow vài nghìn node sẽ vượt. **Offload node status** chuyển phần trạng thái sang database SQL."
+        },
+        {
+          "h": "Giữ lại lịch sử"
+        },
+        {
+          "terms": [
+            [
+              "Workflow archive",
+              "Cất **trạng thái** workflow vào database, để xem lại sau khi object bị xóa."
+            ],
+            [
+              "Artifact repository",
+              "Cất **file và log**, như S3."
+            ]
+          ]
+        },
+        {
+          "note": "Archive không giữ log. Muốn đọc log của workflow tháng trước thì phải bật lưu log vào artifact repository."
+        }
+      ],
+      "questions": [
+        "capa-013",
+        "capa-014",
+        "capa-017"
+      ],
+      "sources": [
+        "https://argo-workflows.readthedocs.io/en/latest/workflow-archive/",
+        "https://argo-workflows.readthedocs.io/en/latest/offloading-large-workflows/",
+        "https://argo-workflows.readthedocs.io/en/latest/workflow-rbac/"
+      ]
+    },
+    {
+      "id": "capa-l05",
+      "domain": "argocd",
+      "title": "Argo CD chạy ra sao",
+      "goal": "Biết từng thành phần và cách nó xử lý Helm.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "API server",
+              "Phục vụ UI, CLI, đăng nhập, phân quyền."
+            ],
+            [
+              "Repository server",
+              "Kéo Git và **render** manifest từ Helm, Kustomize."
+            ],
+            [
+              "Application controller",
+              "**So sánh** cluster với Git và thực hiện sync."
+            ]
+          ]
+        },
+        {
+          "flow": [
+            "Git",
+            "Repo server render",
+            "Controller so sánh",
+            "Sync vào cluster"
+          ]
+        },
+        {
+          "p": "Argo CD tự hỏi Git khoảng **3 phút một lần**. Cài webhook thì biết ngay khi có commit."
+        },
+        {
+          "h": "Helm trong Argo CD"
+        },
+        {
+          "p": "Argo CD chỉ dùng Helm để **render**, giống `helm template`, rồi tự áp dụng kết quả. Vì vậy `helm ls` không thấy release nào."
+        },
+        {
+          "p": "Cùng một key khai nhiều chỗ thì thứ tự thắng là:"
+        },
+        {
+          "flow": [
+            "parameters",
+            "valuesObject",
+            "values",
+            "valueFiles",
+            "values.yaml của chart"
+          ]
+        },
+        {
+          "p": "Bên trái mạnh nhất."
+        },
+        {
+          "note": "Rollback app Argo CD bằng `helm rollback` là không được, vì không có release nào để quay lại."
+        }
+      ],
+      "questions": [
+        "capa-019",
+        "capa-020",
+        "capa-030",
+        "capa-031",
+        "capa-032"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/helm/"
+      ]
+    },
+    {
+      "id": "capa-l06",
+      "domain": "argocd",
+      "title": "Sync: các lựa chọn hay hỏi",
+      "goal": "Xử lý drift, HPA, resource lớn và resource cần giữ.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "`automated`",
+              "Có commit mới thì tự sync."
+            ],
+            [
+              "`selfHeal`",
+              "Sửa tay trên cluster thì đưa về."
+            ],
+            [
+              "`prune`",
+              "Xóa khỏi Git thì xóa khỏi cluster."
+            ]
+          ]
+        },
+        {
+          "p": "Ba công tắc này riêng nhau. Bật `prune` mà không bật `selfHeal` thì sửa tay chỉ bị báo OutOfSync."
+        },
+        {
+          "h": "HPA giành số replica"
+        },
+        {
+          "p": "HPA đổi `replicas`, Argo CD lại thấy khác Git. Cách sạch nhất là **bỏ hẳn `replicas`** khỏi manifest. Không bỏ được thì dùng `ignoreDifferences`."
+        },
+        {
+          "h": "Sync options"
+        },
+        {
+          "terms": [
+            [
+              "`ServerSideApply=true`",
+              "Resource quá lớn, không nhét vừa annotation `last-applied-configuration`."
+            ],
+            [
+              "`Prune=false`",
+              "Gắn lên resource để nó không bao giờ bị prune, như Namespace hay ổ đĩa."
+            ],
+            [
+              "`Replace=true`",
+              "Thay nguyên object. Mạnh tay, có thể làm gián đoạn."
+            ]
+          ]
+        },
+        {
+          "note": "Resource có `Prune=false` bị xóa khỏi Git thì vẫn sống, và app hiện OutOfSync. Đó là đúng ý, không phải lỗi."
+        }
+      ],
+      "questions": [
+        "capa-021",
+        "capa-026",
+        "capa-033",
+        "capa-034"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+      ]
+    },
+    {
+      "id": "capa-l07",
+      "domain": "argocd",
+      "title": "Hook và sync wave",
+      "goal": "Xếp đúng thứ tự: migrate trước, test sau.",
+      "blocks": [
+        {
+          "flow": [
+            "PreSync",
+            "Sync",
+            "PostSync"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "`PreSync`",
+              "Chạy **trước** khi áp manifest. Migrate database. Lỗi thì sync dừng, bản mới không lên."
+            ],
+            [
+              "`Sync`",
+              "Chạy cùng lúc áp manifest."
+            ],
+            [
+              "`PostSync`",
+              "Chạy khi mọi thứ đã áp xong **và Healthy**. Smoke test, thông báo."
+            ],
+            [
+              "`SyncFail`",
+              "Chạy khi sync thất bại."
+            ]
+          ]
+        },
+        {
+          "code": "metadata:\n  annotations:\n    argocd.argoproj.io/hook: PreSync\n    argocd.argoproj.io/sync-wave: \"-1\""
+        },
+        {
+          "h": "Sync wave: thứ tự trong một pha"
+        },
+        {
+          "p": "Mỗi resource có một số, mặc định là 0. Argo CD đi từ **nhỏ tới lớn** và chờ wave hiện tại Healthy rồi mới qua wave sau."
+        },
+        {
+          "p": "Wave trước không bao giờ Healthy thì wave sau **không được áp**, sync đứng chờ ở đó."
+        },
+        {
+          "note": "Hook chọn **pha**, wave chọn **thứ tự trong pha**. Việc phải xong trước cả app thì dùng PreSync."
+        }
+      ],
+      "questions": [
+        "capa-022",
+        "capa-023",
+        "capa-024"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/"
+      ]
+    },
+    {
+      "id": "capa-l08",
+      "domain": "argocd",
+      "title": "Nhiều app: Project, ApplicationSet, xóa app",
+      "goal": "Quản lý nhiều đội, nhiều cluster an toàn.",
+      "blocks": [
+        {
+          "h": "AppProject: hàng rào"
+        },
+        {
+          "p": "Giới hạn app được lấy từ **repo nào**, cài vào **cluster và namespace nào**, tạo **loại resource nào**. Có role riêng cho từng đội."
+        },
+        {
+          "h": "ApplicationSet: sinh app hàng loạt"
+        },
+        {
+          "terms": [
+            [
+              "List",
+              "Danh sách viết tay."
+            ],
+            [
+              "Cluster",
+              "Mỗi cluster đã đăng ký một app."
+            ],
+            [
+              "Git",
+              "Mỗi thư mục hoặc file một app."
+            ],
+            [
+              "Matrix",
+              "**Nhân** hai generator: mọi thư mục với mọi cluster."
+            ]
+          ]
+        },
+        {
+          "h": "App of apps và wave"
+        },
+        {
+          "p": "Đặt wave cho Application con mà Argo CD không chờ con Healthy? Vì health check cho loại Application **không có sẵn**. Phải tự khai trong ConfigMap `argocd-cm`."
+        },
+        {
+          "h": "Xóa Application"
+        },
+        {
+          "p": "`kubectl delete` chỉ kéo theo resource đã cài khi Application có finalizer `resources-finalizer.argocd.argoproj.io`. Không có thì chỉ mất Application, đồ đã cài vẫn chạy."
+        },
+        {
+          "h": "Một app nhiều nguồn"
+        },
+        {
+          "p": "Hai nguồn cùng sinh ra một resource thì **nguồn cuối thắng**, kèm cảnh báo."
+        },
+        {
+          "note": "AppProject là quyền của app khi cài đặt. Quyền của người dùng trong UI là RBAC, hai chuyện khác nhau."
+        }
+      ],
+      "questions": [
+        "capa-025",
+        "capa-027",
+        "capa-028",
+        "capa-029",
+        "capa-035"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/projects/",
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-Matrix/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/app_deletion/"
+      ]
+    },
+    {
+      "id": "capa-l09",
+      "domain": "rollouts",
+      "title": "Canary với Argo Rollouts",
+      "goal": "Đọc được các bước canary và biết abort làm gì.",
+      "blocks": [
+        {
+          "p": "**Rollout** thay cho Deployment, thêm hai chiến lược canary và blue-green."
+        },
+        {
+          "code": "strategy:\n  canary:\n    steps:\n      - setWeight: 20\n      - pause: {duration: 10m}\n      - setWeight: 50\n      - pause: {}"
+        },
+        {
+          "p": "`pause` có `duration` thì tự đi tiếp. `pause: {}` chờ **vô hạn** tới khi có người promote."
+        },
+        {
+          "h": "Tỷ lệ chính xác tới đâu?"
+        },
+        {
+          "terms": [
+            [
+              "Không có traffic router",
+              "Chia theo **số pod**. 5 pod, đặt 20% là 1 pod mới, 4 pod cũ. Số lẻ thì làm tròn."
+            ],
+            [
+              "Có traffic router",
+              "Istio, NGINX... chia đúng phần trăm, không phụ thuộc số pod."
+            ]
+          ]
+        },
+        {
+          "p": "Có router thì bản cũ mặc định **vẫn giữ đủ pod**, để abort là quay về ngay. Muốn tiết kiệm thì bật `dynamicStableScale`."
+        },
+        {
+          "h": "Abort"
+        },
+        {
+          "p": "Traffic về hết bản cũ, nhưng spec vẫn ghi image mới nên trạng thái là **Degraded**. Muốn Healthy thì đưa Git về bản cũ hoặc thử lại."
+        },
+        {
+          "h": "Chuyển từ Deployment sang"
+        },
+        {
+          "p": "Dùng `workloadRef` trỏ tới Deployment có sẵn, khỏi chép lại pod template."
+        },
+        {
+          "note": "Abort không sửa Git. Quên revert thì lần sync sau vẫn đang đòi bản lỗi."
+        }
+      ],
+      "questions": [
+        "capa-036",
+        "capa-037",
+        "capa-038",
+        "capa-043",
+        "capa-044"
+      ],
+      "sources": [
+        "https://argo-rollouts.readthedocs.io/en/stable/features/canary/",
+        "https://argo-rollouts.readthedocs.io/en/stable/migrating/"
+      ]
+    },
+    {
+      "id": "capa-l10",
+      "domain": "rollouts",
+      "title": "Blue-green và Analysis",
+      "goal": "Chuyển traffic một lần và để số liệu quyết định.",
+      "blocks": [
+        {
+          "h": "Blue-green"
+        },
+        {
+          "terms": [
+            [
+              "`activeService`",
+              "Service người dùng đang vào."
+            ],
+            [
+              "`previewService`",
+              "Service để thử bản mới trước."
+            ]
+          ]
+        },
+        {
+          "p": "Khi promote, Rollouts sửa **selector của active Service** sang ReplicaSet mới. Mọi traffic chuyển một lượt."
+        },
+        {
+          "p": "`autoPromotionEnabled: false` thì bản mới chạy sẵn nhưng chờ người bấm promote."
+        },
+        {
+          "h": "Analysis: để máy tự quyết"
+        },
+        {
+          "p": "**AnalysisTemplate** ghi cách đo, ví dụ hỏi Prometheus tỷ lệ lỗi. Mỗi lần chạy là một **AnalysisRun**."
+        },
+        {
+          "terms": [
+            [
+              "Successful",
+              "Đi tiếp."
+            ],
+            [
+              "Failed",
+              "**Abort**, quay về bản cũ."
+            ],
+            [
+              "Inconclusive",
+              "**Tạm dừng**, chờ người quyết định."
+            ]
+          ]
+        },
+        {
+          "h": "Chạy lúc nào?"
+        },
+        {
+          "terms": [
+            [
+              "Trong step",
+              "Chặn lại, xong mới qua bước sau."
+            ],
+            [
+              "Background",
+              "Chạy song song suốt các bước. Xấu lúc nào abort lúc đó."
+            ]
+          ]
+        },
+        {
+          "note": "Inconclusive không phải là Failed. Đề hay cài: không rõ kết quả thì dừng, không abort."
+        }
+      ],
+      "questions": [
+        "capa-039",
+        "capa-040",
+        "capa-041",
+        "capa-042"
+      ],
+      "sources": [
+        "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/",
+        "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+      ]
+    },
+    {
+      "id": "capa-l11",
+      "domain": "events",
+      "title": "Argo Events: ba mảnh ghép",
+      "goal": "Biết sự kiện đi đường nào và vì sao không tới.",
+      "blocks": [
+        {
+          "flow": [
+            "Nguồn ngoài",
+            "EventSource",
+            "EventBus",
+            "Sensor",
+            "Trigger"
+          ]
+        },
+        {
+          "terms": [
+            [
+              "EventSource",
+              "**Nhận** sự kiện từ ngoài: webhook, S3, Kafka, lịch."
+            ],
+            [
+              "EventBus",
+              "**Chuyển** sự kiện. Dựa trên NATS, JetStream hoặc Kafka."
+            ],
+            [
+              "Sensor",
+              "**Quyết định**: chờ sự kiện nào, rồi kích hoạt gì."
+            ],
+            [
+              "Trigger",
+              "**Việc làm**: tạo Workflow, gọi HTTP, tạo object Kubernetes..."
+            ]
+          ]
+        },
+        {
+          "h": "EventBus thuộc từng namespace"
+        },
+        {
+          "p": "EventSource và Sensor không ghi `eventBusName` thì tìm EventBus tên **`default`** trong namespace của mình. Namespace mới mà chưa tạo thì sự kiện không đi đâu cả."
+        },
+        {
+          "note": "EventSource chỉ nhận và đẩy đi, không biết sẽ làm gì. Muốn sửa điều kiện hay hành động thì sửa Sensor."
+        }
+      ],
+      "questions": [
+        "capa-045",
+        "capa-046",
+        "capa-049"
+      ],
+      "sources": [
+        "https://argoproj.github.io/argo-events/concepts/architecture/",
+        "https://argoproj.github.io/argo-events/concepts/eventbus/"
+      ]
+    },
+    {
+      "id": "capa-l12",
+      "domain": "events",
+      "title": "Sensor: điều kiện và tham số",
+      "goal": "Biết khi nào trigger chạy và lấy dữ liệu từ payload.",
+      "blocks": [
+        {
+          "p": "Sensor liệt kê các **dependency**, mỗi cái là một sự kiện cần chờ. Trigger không ghi `conditions` thì phải chờ **đủ tất cả**."
+        },
+        {
+          "code": "dependencies:\n  - name: push\n  - name: approve\ntriggers:\n  - template:\n      name: deploy\n      conditions: \"push && approve\""
+        },
+        {
+          "p": "`conditions` dùng được `&&`, `||` và ngoặc. Ví dụ `push || approve` thì cái nào tới cũng chạy."
+        },
+        {
+          "h": "Nhiều sự kiện dồn lại"
+        },
+        {
+          "p": "Đang chờ `approve` mà `push` tới năm lần thì Sensor chỉ giữ **lần mới nhất** của `push`. Đủ điều kiện thì chạy một lần."
+        },
+        {
+          "h": "Lấy dữ liệu từ payload"
+        },
+        {
+          "code": "parameters:\n  - src:\n      dependencyName: push\n      dataKey: body.tag\n    dest: spec.arguments.parameters.0.value"
+        },
+        {
+          "p": "`src` là lấy ở đâu trong sự kiện, `dest` là ghi vào đâu trong object sắp tạo."
+        },
+        {
+          "note": "Sự kiện cũ không được xếp hàng để chạy bù. Cần xử lý từng sự kiện thì đừng ghép nó với dependency khác."
+        }
+      ],
+      "questions": [
+        "capa-047",
+        "capa-048",
+        "capa-050"
+      ],
+      "sources": [
+        "https://argoproj.github.io/argo-events/sensors/trigger-conditions/",
+        "https://argoproj.github.io/argo-events/tutorials/02-parameterization/"
+      ]
+    }
+  ]
+}
