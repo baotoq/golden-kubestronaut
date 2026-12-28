@@ -1,0 +1,886 @@
+{
+  "cert": "CGOA",
+  "lessons": [
+    {
+      "id": "cgoa-l01",
+      "domain": "principles",
+      "title": "GitOps là gì, bốn nguyên tắc",
+      "goal": "Thuộc bốn nguyên tắc và nhìn một hệ thống biết nó thiếu gì.",
+      "blocks": [
+        {
+          "p": "GitOps là cách vận hành: viết ra hệ thống **phải trông như thế nào**, cất ở một chỗ có lịch sử, rồi để một agent tự giữ cho hệ thống đúng như vậy."
+        },
+        {
+          "terms": [
+            [
+              "1. Declarative",
+              "Trạng thái mong muốn được viết theo kiểu khai báo."
+            ],
+            [
+              "2. Versioned and Immutable",
+              "Được lưu có phiên bản, không sửa đè, giữ đủ lịch sử."
+            ],
+            [
+              "3. Pulled Automatically",
+              "Agent **tự kéo** về từ nguồn."
+            ],
+            [
+              "4. Continuously Reconciled",
+              "Agent **liên tục** so với hệ thống thật và cố đưa về cho khớp."
+            ]
+          ]
+        },
+        {
+          "h": "Khai báo khác ra lệnh"
+        },
+        {
+          "terms": [
+            [
+              "Khai báo",
+              "\"Phải có 3 bản chạy.\" Nói kết quả, như manifest Kubernetes."
+            ],
+            [
+              "Ra lệnh",
+              "\"Chạy thêm 1 bản nữa.\" Nói các bước, như shell script."
+            ]
+          ]
+        },
+        {
+          "h": "Thử chấm một hệ thống"
+        },
+        {
+          "p": "Manifest nằm trong Git, và một pipeline chạy `kubectl apply` sau mỗi lần merge. Nguyên tắc 1 và 2 đạt. Nhưng pipeline **đẩy** vào, chạy xong là thôi, nên thiếu 3 và 4. Đây là CI/CD thường, chưa phải GitOps."
+        },
+        {
+          "p": "Bốn nguyên tắc nói về hệ thống phần mềm nói chung, **không chỉ Kubernetes**."
+        },
+        {
+          "note": "Có Git không có nghĩa là có GitOps. Hãy tìm xem có agent tự kéo và tự sửa lệch hay không."
+        }
+      ],
+      "questions": [
+        "cgoa-001",
+        "cgoa-007",
+        "cgoa-011"
+      ],
+      "sources": [
+        "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md",
+        "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+      ]
+    },
+    {
+      "id": "cgoa-l02",
+      "domain": "principles",
+      "title": "Nơi cất trạng thái mong muốn",
+      "goal": "Biết thế nào là có phiên bản và không sửa đè.",
+      "blocks": [
+        {
+          "p": "Nơi cất gọi là **state store**. Nó phải làm được ba việc:"
+        },
+        {
+          "terms": [
+            [
+              "Giữ bản không đổi",
+              "Mỗi phiên bản cất rồi thì nội dung cố định, bản cũ vẫn còn."
+            ],
+            [
+              "Phân quyền",
+              "Ai được đọc, ai được sửa."
+            ],
+            [
+              "Kiểm toán",
+              "Ai đổi gì, lúc nào."
+            ]
+          ]
+        },
+        {
+          "p": "Git là ví dụ tiêu biểu nhưng **không bắt buộc**. Kho khác đủ ba điều trên, như OCI registry cấu hình đúng, cũng được. Còn một bucket mà file mới ghi đè file cũ thì không."
+        },
+        {
+          "h": "Tên phiên bản phải chỉ một nội dung"
+        },
+        {
+          "terms": [
+            [
+              "Commit SHA",
+              "Luôn cố định. Chắc chắn nhất."
+            ],
+            [
+              "Tag",
+              "Ổn nếu không ai dời nó sang commit khác."
+            ],
+            [
+              "Branch, `HEAD`",
+              "Di động. Hôm nay một nội dung, mai nội dung khác."
+            ]
+          ]
+        },
+        {
+          "p": "Kustomize trỏ tới base ở repo khác mà để `HEAD` cũng dính bẫy này. Người ta sửa repo đó thì hệ thống của bạn đổi theo, dù **repo của bạn không có commit nào**."
+        },
+        {
+          "h": "Được thêm gì?"
+        },
+        {
+          "p": "Muốn biết ai đổi production tuần trước thì xem lịch sử là ra. Muốn quay lại thì bản cũ vẫn còn đó."
+        },
+        {
+          "note": "Force-push làm mất lịch sử, nên trái với nguyên tắc 2 dù vẫn đang dùng Git."
+        }
+      ],
+      "questions": [
+        "cgoa-002",
+        "cgoa-003",
+        "cgoa-010",
+        "cgoa-013",
+        "cgoa-014"
+      ],
+      "sources": [
+        "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md",
+        "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/"
+      ]
+    },
+    {
+      "id": "cgoa-l03",
+      "domain": "principles",
+      "title": "Vì sao phải kéo, không đẩy",
+      "goal": "Giải thích được lợi ích của pull và vai trò của webhook.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Push",
+              "CI cầm chìa khóa cluster và đẩy vào, mỗi khi có sự kiện."
+            ],
+            [
+              "Pull",
+              "Agent nằm trong cluster, tự lấy từ nguồn về."
+            ]
+          ]
+        },
+        {
+          "h": "Lý do chính"
+        },
+        {
+          "p": "Hệ thống có thể lệch **bất cứ lúc nào**, kể cả khi không ai commit. Agent phải đọc được trạng thái mong muốn lúc nào cũng được thì mới sửa nổi. Kiểu đẩy chỉ chạy khi có sự kiện nên không thấy."
+        },
+        {
+          "h": "Lợi về bảo mật"
+        },
+        {
+          "p": "CI chỉ cần quyền ghi vào Git và registry, **không giữ chìa khóa production**. CI bị chiếm thì kẻ gian cũng không vào thẳng cluster được."
+        },
+        {
+          "h": "Webhook có phá luật không?"
+        },
+        {
+          "flow": [
+            "Có commit",
+            "Webhook báo agent",
+            "Agent tự kéo về"
+          ]
+        },
+        {
+          "p": "Không. Webhook chỉ là tiếng chuông gọi agent dậy sớm. Agent vẫn tự kéo, và vẫn kiểm tra định kỳ nếu chuông không reo."
+        },
+        {
+          "note": "Hỏi ai là người áp dụng thay đổi. Agent áp dụng là pull, pipeline áp dụng là push."
+        }
+      ],
+      "questions": [
+        "cgoa-004",
+        "cgoa-006",
+        "cgoa-015"
+      ],
+      "sources": [
+        "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md",
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/"
+      ]
+    },
+    {
+      "id": "cgoa-l04",
+      "domain": "principles",
+      "title": "Liên tục đối chiếu và rollback",
+      "goal": "Hiểu vòng lặp của agent và cách quay lại bản cũ.",
+      "blocks": [
+        {
+          "flow": [
+            "Đọc trạng thái mong muốn",
+            "Nhìn hệ thống thật",
+            "Lệch thì sửa",
+            "Lặp lại"
+          ]
+        },
+        {
+          "p": "Vòng lặp này gọi là **reconciliation**. Ai đó xóa tay một Service, agent thấy thiếu và tạo lại, không cần commit nào."
+        },
+        {
+          "h": "\"Liên tục\" không phải là tức thì"
+        },
+        {
+          "p": "Chữ continuous nghĩa là việc này **cứ tiếp diễn**. Vài phút kiểm tra một lần vẫn đạt."
+        },
+        {
+          "h": "Sửa không được thì sao?"
+        },
+        {
+          "p": "Nguyên tắc chỉ đòi agent **cố gắng** áp dụng. Cluster hết chỗ nên pod không chạy được thì vẫn đúng GitOps, miễn là agent còn theo dõi và thử lại."
+        },
+        {
+          "h": "Rollback"
+        },
+        {
+          "code": "git revert <commit lỗi>\ngit push"
+        },
+        {
+          "p": "`git revert` tạo một commit **mới** đưa nội dung về như trước. Lịch sử vẫn đủ và agent tự áp dụng."
+        },
+        {
+          "terms": [
+            [
+              "`kubectl rollout undo`",
+              "Chỉ sửa cluster. Git vẫn ghi bản lỗi nên agent có thể đưa bản lỗi trở lại."
+            ],
+            [
+              "`git push --force`",
+              "Xóa lịch sử, mất dấu vết."
+            ]
+          ]
+        },
+        {
+          "note": "Trong GitOps, muốn đổi hệ thống thì đổi trạng thái mong muốn, không đổi thẳng cluster."
+        }
+      ],
+      "questions": [
+        "cgoa-005",
+        "cgoa-008",
+        "cgoa-009",
+        "cgoa-012"
+      ],
+      "sources": [
+        "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md",
+        "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+      ]
+    },
+    {
+      "id": "cgoa-l05",
+      "domain": "terminology",
+      "title": "Bộ từ vựng OpenGitOps",
+      "goal": "Phân biệt các thuật ngữ mà đề hay tráo nhau.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "Desired state",
+              "Toàn bộ cấu hình **đủ để dựng lại** hệ thống giống hệt."
+            ],
+            [
+              "Actual state",
+              "Hệ thống đang chạy thật."
+            ],
+            [
+              "Drift",
+              "Hệ thống thật **rời khỏi** trạng thái mong muốn."
+            ],
+            [
+              "Reconciliation",
+              "Quá trình **đưa về** cho khớp."
+            ],
+            [
+              "State store",
+              "Nơi cất desired state: bản không đổi, phân quyền, kiểm toán."
+            ],
+            [
+              "Feedback",
+              "Thông tin lần áp dụng trước đã ảnh hưởng ra sao. Agent dựa vào đó để thử lại, rollback hay báo người."
+            ]
+          ]
+        },
+        {
+          "h": "Desired state gồm gì?"
+        },
+        {
+          "terms": [
+            [
+              "Có",
+              "Manifest, cấu hình, thường cả thông tin đăng nhập và cấu hình sao lưu."
+            ],
+            [
+              "Thường không",
+              "Dữ liệu lưu bền, như các dòng trong database."
+            ]
+          ]
+        },
+        {
+          "h": "Software system gồm gì?"
+        },
+        {
+          "p": "Ba phần: **môi trường chạy**, **agent quản lý** trong từng môi trường, và các **chính sách** về quyền truy cập và quản lý."
+        },
+        {
+          "h": "Cái gì kích hoạt?"
+        },
+        {
+          "terms": [
+            [
+              "CI/CD thường",
+              "Sự kiện định trước, như push hay merge."
+            ],
+            [
+              "GitOps",
+              "**Mọi sai lệch**, dù do commit mới hay do ai đó sửa tay."
+            ]
+          ]
+        },
+        {
+          "note": "Drift là tình trạng, reconciliation là hành động. GitOps không cứu dữ liệu trong database, việc đó vẫn cần sao lưu."
+        }
+      ],
+      "questions": [
+        "cgoa-016",
+        "cgoa-017",
+        "cgoa-018",
+        "cgoa-019",
+        "cgoa-020",
+        "cgoa-021",
+        "cgoa-022"
+      ],
+      "sources": [
+        "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+      ]
+    },
+    {
+      "id": "cgoa-l06",
+      "domain": "terminology",
+      "title": "Sync, health và hai chữ CD",
+      "goal": "Đọc được trạng thái Argo CD và phân biệt delivery với deployment.",
+      "blocks": [
+        {
+          "h": "Refresh và sync"
+        },
+        {
+          "terms": [
+            [
+              "Refresh",
+              "Chỉ **so sánh** Git với cluster. Không đổi gì."
+            ],
+            [
+              "Sync",
+              "**Áp dụng** thay đổi vào cluster."
+            ]
+          ]
+        },
+        {
+          "h": "Hai trạng thái độc lập"
+        },
+        {
+          "terms": [
+            [
+              "Sync status",
+              "Cluster có **giống Git** không? Synced hoặc OutOfSync."
+            ],
+            [
+              "Health",
+              "App có **chạy ổn** không? Healthy, Progressing, Degraded..."
+            ]
+          ]
+        },
+        {
+          "p": "Bốn cách kết hợp đều có thể xảy ra. Ví dụ trong Git ghi sai tên image: cluster đúng y như Git nên Synced, nhưng pod không chạy được nên Degraded. Ngược lại, ai đó tăng replica bằng tay thì OutOfSync mà vẫn Healthy."
+        },
+        {
+          "h": "Delivery và deployment"
+        },
+        {
+          "terms": [
+            [
+              "Continuous delivery",
+              "Luôn **sẵn sàng** phát hành. Lên production có thể chờ người bấm nút."
+            ],
+            [
+              "Continuous deployment",
+              "Qua hết kiểm thử là **tự lên** production."
+            ]
+          ]
+        },
+        {
+          "note": "Synced không có nghĩa là app chạy tốt. Nó chỉ nói đã giống Git."
+        }
+      ],
+      "questions": [
+        "cgoa-023",
+        "cgoa-024",
+        "cgoa-025"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/core_concepts/",
+        "https://fluxcd.io/flux/concepts/"
+      ]
+    },
+    {
+      "id": "cgoa-l07",
+      "domain": "patterns",
+      "title": "Tổ chức repo và promote",
+      "goal": "Chia repo, chia môi trường và đưa bản mới lên production.",
+      "blocks": [
+        {
+          "h": "Code và cấu hình: hai repo"
+        },
+        {
+          "terms": [
+            [
+              "Khỏi build thừa",
+              "Đổi số replica không phải build lại app."
+            ],
+            [
+              "Lịch sử gọn",
+              "Xem lịch sử cấu hình không lẫn với code."
+            ],
+            [
+              "Tách quyền",
+              "Người viết code chưa chắc được sửa production."
+            ],
+            [
+              "Tránh vòng lặp",
+              "CI ghi tag mới vào chính repo kích hoạt nó thì commit gọi CI, CI lại commit, mãi không dừng."
+            ]
+          ]
+        },
+        {
+          "h": "Nhiều môi trường: một base, nhiều overlay"
+        },
+        {
+          "code": "apps/\n  base/          # phần chung\n  staging/       # chỉ ghi chỗ khác\n  production/    # chỉ ghi chỗ khác"
+        },
+        {
+          "p": "Tất cả nằm trên **cùng một nhánh**. Mỗi môi trường một thư mục thì dễ thấy khác nhau chỗ nào."
+        },
+        {
+          "h": "Monorepo hay tách repo production?"
+        },
+        {
+          "terms": [
+            [
+              "Monorepo",
+              "Thấy hết ở một chỗ, promote dễ."
+            ],
+            [
+              "Repo riêng",
+              "Siết được cả quyền **đọc** lẫn ghi của production, vì Git không giới hạn quyền đọc theo thư mục. Đổi lại promote tốn công hơn."
+            ]
+          ]
+        },
+        {
+          "h": "Promote"
+        },
+        {
+          "flow": [
+            "Bản mới chạy ở staging",
+            "Kiểm tra ổn",
+            "Pull request đổi production",
+            "Merge"
+          ]
+        },
+        {
+          "p": "Production dùng **đúng phiên bản đã thử**, cùng một image."
+        },
+        {
+          "note": "Đừng build lại cho production. Build hai lần có thể ra hai image khác nhau, và cái bạn thử không còn là cái bạn chạy."
+        }
+      ],
+      "questions": [
+        "cgoa-026",
+        "cgoa-027",
+        "cgoa-028",
+        "cgoa-029",
+        "cgoa-035"
+      ],
+      "sources": [
+        "https://fluxcd.io/flux/guides/repository-structure/",
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+      ]
+    },
+    {
+      "id": "cgoa-l08",
+      "domain": "patterns",
+      "title": "Quản lý nhiều app, nhiều cluster",
+      "goal": "Dùng app of apps, ApplicationSet và rendered manifests.",
+      "blocks": [
+        {
+          "p": "Trong Argo CD, mỗi app được mô tả bằng một resource tên **Application**: lấy manifest ở đâu, cài vào cluster nào."
+        },
+        {
+          "h": "App of apps"
+        },
+        {
+          "flow": [
+            "Application cha",
+            "Thư mục chứa các Application con",
+            "Các app thật"
+          ]
+        },
+        {
+          "p": "Tạo một Application cha là kéo theo tất cả. Hợp để dựng cả cluster từ một điểm."
+        },
+        {
+          "h": "ApplicationSet"
+        },
+        {
+          "p": "Tự **sinh ra** Application theo khuôn. Generator cung cấp danh sách:"
+        },
+        {
+          "terms": [
+            [
+              "Cluster generator",
+              "Mỗi cluster đã đăng ký một app. Lọc được bằng label, nên cluster mới có đúng label là tự nhận."
+            ],
+            [
+              "Git generator",
+              "Mỗi thư mục hay file trong repo một app."
+            ]
+          ]
+        },
+        {
+          "h": "Rendered manifests"
+        },
+        {
+          "p": "Helm hay Kustomize chỉ ra YAML cuối cùng lúc render. Người review nhìn template khó đoán kết quả. Cách này để CI render sẵn rồi **commit YAML thật** vào Git, nên pull request cho thấy đúng thứ sẽ chạy."
+        },
+        {
+          "note": "Danh sách cố định thì app of apps là đủ. Danh sách tự dài ra theo cluster hay thư mục thì dùng ApplicationSet. Còn rendered manifests thì đừng nhét secret vào, vì YAML nằm lộ trong Git."
+        }
+      ],
+      "questions": [
+        "cgoa-030",
+        "cgoa-031",
+        "cgoa-034"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/",
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-Cluster/"
+      ]
+    },
+    {
+      "id": "cgoa-l09",
+      "domain": "patterns",
+      "title": "Blue-green, canary và đo phục hồi",
+      "goal": "Chọn kiểu phát hành và biết đo cái gì.",
+      "blocks": [
+        {
+          "p": "GitOps đưa bản mới vào cluster. **Progressive delivery** lo việc cho người dùng gặp bản mới từ từ."
+        },
+        {
+          "terms": [
+            [
+              "Rolling update",
+              "Thay pod cũ bằng pod mới dần dần. Có sẵn trong Deployment."
+            ],
+            [
+              "Blue-green",
+              "Chạy **hai bản đầy đủ**, thử xong chuyển hết traffic một lần. Quay lại rất nhanh, nhưng tốn gấp đôi tài nguyên."
+            ],
+            [
+              "Canary",
+              "Cho **một phần nhỏ** người dùng gặp bản mới, ổn thì tăng dần. Ít người bị ảnh hưởng, nhưng cần chia traffic và theo dõi số liệu."
+            ]
+          ]
+        },
+        {
+          "flow": [
+            "5%",
+            "Xem số liệu",
+            "25%",
+            "Xem số liệu",
+            "100%"
+          ]
+        },
+        {
+          "p": "Argo Rollouts và Flagger làm việc này. Tỷ lệ và các bước cũng khai báo trong Git."
+        },
+        {
+          "h": "GitOps có giúp phục hồi nhanh không?"
+        },
+        {
+          "p": "Nhìn chỉ số DORA tên **failed deployment recovery time**: từ lúc bản phát hành hỏng tới lúc phục hồi mất bao lâu. Quay lại chỉ là revert một commit nên số này thường giảm."
+        },
+        {
+          "note": "Từ khóa trong đề: \"một phần nhỏ người dùng\" là canary, \"hai môi trường\" hay \"chuyển một lần\" là blue-green."
+        }
+      ],
+      "questions": [
+        "cgoa-032",
+        "cgoa-033",
+        "cgoa-043"
+      ],
+      "sources": [
+        "https://argo-rollouts.readthedocs.io/en/stable/concepts/",
+        "https://dora.dev/guides/dora-metrics/"
+      ]
+    },
+    {
+      "id": "cgoa-l10",
+      "domain": "practices",
+      "title": "IaC, CI, DevOps và lúc khẩn cấp",
+      "goal": "Biết GitOps đứng ở đâu cạnh các cách làm khác.",
+      "blocks": [
+        {
+          "terms": [
+            [
+              "IaC",
+              "Viết hạ tầng thành file khai báo, có phiên bản. Đó là phần đầu của GitOps."
+            ],
+            [
+              "GitOps",
+              "IaC **cộng thêm** agent tự kéo và liên tục đối chiếu."
+            ],
+            [
+              "DevOps",
+              "Văn hóa hai bên cùng làm. GitOps góp vào bằng một quy trình chung: đổi gì cũng qua commit và review."
+            ]
+          ]
+        },
+        {
+          "h": "CI dừng ở đâu?"
+        },
+        {
+          "flow": [
+            "Build, test",
+            "Đẩy image",
+            "Đổi tag trong repo cấu hình",
+            "Agent lo tiếp"
+          ]
+        },
+        {
+          "p": "CI xong việc khi đã **cập nhật desired state**. Nó không chạm vào cluster."
+        },
+        {
+          "h": "Sự cố lúc nửa đêm"
+        },
+        {
+          "p": "Phải sửa tay ngay, nhưng agent cứ đưa về như cũ. Cách sạch nhất:"
+        },
+        {
+          "terms": [
+            [
+              "1. Tạm dừng",
+              "Chỉ dừng đối chiếu của **đúng app đó**."
+            ],
+            [
+              "2. Sửa",
+              "Xử lý sự cố trên cluster."
+            ],
+            [
+              "3. Ghi lại",
+              "Commit thay đổi vào Git."
+            ],
+            [
+              "4. Bật lại",
+              "Lúc này Git và cluster đã khớp."
+            ]
+          ]
+        },
+        {
+          "note": "Bật lại mà quên commit thì agent xóa mất bản sửa và sự cố quay lại."
+        }
+      ],
+      "questions": [
+        "cgoa-036",
+        "cgoa-037",
+        "cgoa-041",
+        "cgoa-042"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "https://fluxcd.io/flux/components/kustomize/kustomizations/"
+      ]
+    },
+    {
+      "id": "cgoa-l11",
+      "domain": "practices",
+      "title": "Secret và policy",
+      "goal": "Giữ secret an toàn trong Git và chặn manifest nguy hiểm.",
+      "blocks": [
+        {
+          "p": "Git giữ mọi thứ mãi mãi, nên không được để secret thật vào đó. **Base64 không phải mã hóa**, ai cũng giải ra được."
+        },
+        {
+          "terms": [
+            [
+              "Mã hóa rồi commit",
+              "Sealed Secrets, SOPS. Trong Git chỉ có bản mã hóa."
+            ],
+            [
+              "Chỉ commit tham chiếu",
+              "External Secrets. Trong Git ghi \"lấy secret tên X\", giá trị nằm ở kho như Vault."
+            ]
+          ]
+        },
+        {
+          "h": "Giải mã ở đâu?"
+        },
+        {
+          "p": "Argo CD khuyên để **operator trên cluster đích** tạo secret, không chèn lúc render manifest. Lý do là manifest đã render được cache trong Redis dạng đọc được. Để operator làm thì Argo CD không bao giờ thấy giá trị."
+        },
+        {
+          "h": "Chặn manifest nguy hiểm: hai lớp"
+        },
+        {
+          "terms": [
+            [
+              "Ở pull request",
+              "Kiểm tra policy trong CI. Báo sớm, sửa rẻ."
+            ],
+            [
+              "Ở cluster",
+              "**Admission controller** như Kyverno hay Gatekeeper. Chặn cả thứ không đi qua Git."
+            ]
+          ]
+        },
+        {
+          "note": "Chỉ kiểm tra ở pull request là chưa đủ, vì ai có quyền kubectl vẫn đi vòng được."
+        }
+      ],
+      "questions": [
+        "cgoa-038",
+        "cgoa-039",
+        "cgoa-040"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/",
+        "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/"
+      ]
+    },
+    {
+      "id": "cgoa-l12",
+      "domain": "tooling",
+      "title": "Argo CD: auto-sync, selfHeal, prune",
+      "goal": "Nhớ các mặc định mà đề hay hỏi.",
+      "blocks": [
+        {
+          "h": "Công cụ nào là agent GitOps?"
+        },
+        {
+          "terms": [
+            [
+              "Argo CD, Flux",
+              "**Agent**: chạy trong cluster, liên tục đối chiếu."
+            ],
+            [
+              "Helm, Kustomize",
+              "Tạo ra manifest. Không tự theo dõi."
+            ],
+            [
+              "Jenkins, Tekton, GitHub Actions",
+              "CI: build và test theo sự kiện."
+            ]
+          ]
+        },
+        {
+          "h": "Bật tự động trong Argo CD"
+        },
+        {
+          "code": "syncPolicy:\n  automated:\n    prune: true\n    selfHeal: true"
+        },
+        {
+          "p": "Chỉ bật `automated` thì mới xử lý **commit mới**. Hai việc sau phải bật riêng, vì mặc định đều **tắt**:"
+        },
+        {
+          "terms": [
+            [
+              "`selfHeal`",
+              "Ai đó sửa thẳng cluster thì tự đưa về như Git. Tắt thì chỉ báo OutOfSync."
+            ],
+            [
+              "`prune`",
+              "Xóa file khỏi Git thì xóa luôn trên cluster. Tắt thì resource vẫn nằm đó."
+            ]
+          ]
+        },
+        {
+          "p": "Mặc định tắt là để an toàn, tránh một commit nhầm xóa mất đồ thật."
+        },
+        {
+          "note": "Đề ghi \"default settings\" thì phải nhớ: không tự sửa drift và không tự xóa. Flux thì khác, mỗi chu kỳ nó tự sửa drift."
+        }
+      ],
+      "questions": [
+        "cgoa-046",
+        "cgoa-047",
+        "cgoa-049"
+      ],
+      "sources": [
+        "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "https://fluxcd.io/flux/concepts/"
+      ]
+    },
+    {
+      "id": "cgoa-l13",
+      "domain": "tooling",
+      "title": "Flux: Kustomization và image automation",
+      "goal": "Đọc được cấu hình Flux và biết bootstrap làm gì.",
+      "blocks": [
+        {
+          "p": "Flux gồm nhiều controller nhỏ. Hai resource gặp nhiều nhất là **source**, như GitRepository, nói lấy ở đâu, và **Kustomization**, nói áp dụng thế nào."
+        },
+        {
+          "code": "apiVersion: kustomize.toolkit.fluxcd.io/v1\nkind: Kustomization\nmetadata:\n  name: apps\n  namespace: flux-system\nspec:\n  interval: 10m\n  sourceRef:\n    kind: GitRepository\n    name: flux-system\n  path: ./apps/production\n  prune: true\n  dependsOn:\n    - name: infrastructure"
+        },
+        {
+          "terms": [
+            [
+              "`interval`",
+              "Bao lâu đối chiếu một lần."
+            ],
+            [
+              "`prune`",
+              "`true` thì xóa khỏi Git là xóa khỏi cluster."
+            ],
+            [
+              "`dependsOn`",
+              "Chờ Kustomization kia **ready** rồi mới chạy."
+            ],
+            [
+              "`suspend`",
+              "`true` là tạm dừng, dùng lúc sự cố."
+            ]
+          ]
+        },
+        {
+          "h": "Bootstrap"
+        },
+        {
+          "p": "`flux bootstrap` cài Flux vào cluster **và** đẩy manifest của chính Flux lên Git. Từ đó Flux tự quản lý mình, nâng cấp Flux cũng bằng commit."
+        },
+        {
+          "h": "Image automation"
+        },
+        {
+          "flow": [
+            "Thấy tag mới",
+            "Khớp policy",
+            "Commit tag vào Git",
+            "Áp dụng từ Git"
+          ]
+        },
+        {
+          "p": "Flux sửa **Git trước**, không sửa thẳng cluster. Nhờ vậy Git vẫn là nguồn đúng và có lịch sử."
+        },
+        {
+          "note": "Kustomization của Flux khác `kustomization.yaml` của Kustomize. Một cái là resource trong cluster, một cái là file cho công cụ render."
+        }
+      ],
+      "questions": [
+        "cgoa-044",
+        "cgoa-045",
+        "cgoa-048",
+        "cgoa-050"
+      ],
+      "sources": [
+        "https://fluxcd.io/flux/components/kustomize/kustomizations/",
+        "https://fluxcd.io/flux/guides/image-update/",
+        "https://fluxcd.io/flux/concepts/"
+      ]
+    }
+  ]
+}

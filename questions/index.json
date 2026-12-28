@@ -90,7 +90,8 @@
         "name": "Công cụ",
         "weight": 14
       }
-    ]
+    ],
+    "lessons": "lessons/cgoa.json"
   },
   {
     "cert": "CAPA",
