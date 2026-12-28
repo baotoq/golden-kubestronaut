@@ -1,0 +1,905 @@
+{
+  "cert": "CAPA",
+  "questions": [
+    {
+      "id": "capa-m01",
+      "domain": "workflows",
+      "level": "medium",
+      "question": "What does the entrypoint field of a Workflow define?",
+      "options": [
+        "The name of the template that runs first",
+        "The command of the main container image",
+        "The URL at which the workflow is triggered",
+        "The namespace in which the pods will run"
+      ],
+      "answer": 0,
+      "explanation": "entrypoint là tên template chạy đầu tiên.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/workflow-concepts/"
+    },
+    {
+      "id": "capa-m02",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Completed workflows fill up etcd. Which field deletes a Workflow object some time after it has finished?",
+      "options": [
+        "podGC",
+        "ttlStrategy",
+        "activeDeadlineSeconds",
+        "archiveLogs"
+      ],
+      "answer": 1,
+      "explanation": "ttlStrategy xóa chính đối tượng Workflow. podGC chỉ xóa pod.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/cost-optimisation/"
+    },
+    {
+      "id": "capa-m03",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Which setting removes the pods of a workflow as soon as each of them has completed?",
+      "options": [
+        "podGC with strategy OnPodCompletion",
+        "synchronization with a mutex per pod",
+        "retryStrategy with a limit of zero",
+        "ttlStrategy with secondsAfterCompletion: 0"
+      ],
+      "answer": 0,
+      "explanation": "podGC quyết định lúc nào dọn pod: OnPodCompletion, OnPodSuccess, OnWorkflowCompletion...",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/cost-optimisation/"
+    },
+    {
+      "id": "capa-m04",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A workflow must be stopped if it runs for more than one hour in total. What do you set?",
+      "options": [
+        "spec.parallelism: 3600",
+        "spec.podGC.deleteDelayDuration: 3600",
+        "spec.activeDeadlineSeconds: 3600",
+        "spec.ttlStrategy.secondsAfterFailure: 3600"
+      ],
+      "answer": 2,
+      "explanation": "activeDeadlineSeconds giới hạn thời gian chạy, đặt được ở cả workflow và từng template.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/timeouts/"
+    },
+    {
+      "id": "capa-m05",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "What does spec.parallelism: 5 in a Workflow limit?",
+      "options": [
+        "The number of workflows that run in the namespace",
+        "The number of CPU cores that each pod can use",
+        "The number of its pods that run at the same time",
+        "The number of retries that each step can have"
+      ],
+      "answer": 2,
+      "explanation": "parallelism trong spec giới hạn số pod của chính workflow đó. Giới hạn số workflow nằm ở cấu hình controller.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/fields/"
+    },
+    {
+      "id": "capa-m06",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Several workflows call the same external API, which accepts three connections. Which feature limits the total use across workflows?",
+      "options": [
+        "The field withSequence with a count of 3",
+        "A mutex with the name of the external API",
+        "The field parallelism: 3 in each workflow",
+        "A semaphore with the size 3 in a ConfigMap"
+      ],
+      "answer": 3,
+      "explanation": "Semaphore cho phép N người giữ cùng lúc trên nhiều workflow. Mutex chỉ cho một.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/synchronization/"
+    },
+    {
+      "id": "capa-m07",
+      "domain": "workflows",
+      "level": "medium",
+      "question": "How does a template read a workflow argument named env from any place in the workflow?",
+      "options": [
+        "{{steps.env.outputs.result}}",
+        "{{workflow.parameters.env}}",
+        "{{inputs.artifacts.env}}",
+        "{{template.arguments.env}}"
+      ],
+      "answer": 1,
+      "explanation": "Argument của workflow là toàn cục, đọc bằng workflow.parameters.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/parameters/"
+    },
+    {
+      "id": "capa-m08",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "What is the difference between a parameter and an artifact?",
+      "options": [
+        "A parameter is stored in S3, an artifact is stored in etcd",
+        "A parameter needs a volume, an artifact needs a Secret",
+        "A parameter is an output only, an artifact is an input only",
+        "A parameter is a string value, an artifact is a file or folder"
+      ],
+      "answer": 3,
+      "explanation": "Parameter là chuỗi ngắn nằm trong object Workflow. Artifact là file, thường ở kho như S3.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/workflow-concepts/"
+    },
+    {
+      "id": "capa-m09",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A step writes a value to /tmp/version.txt and a later step needs it as a parameter. How is it exported?",
+      "options": [
+        "An output artifact with archive: none",
+        "An input parameter with a default value",
+        "An environment variable with a file name",
+        "An output parameter with valueFrom.path"
+      ],
+      "answer": 3,
+      "explanation": "Output parameter lấy nội dung file qua valueFrom.path.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/output-parameters/"
+    },
+    {
+      "id": "capa-m10",
+      "domain": "workflows",
+      "level": "medium",
+      "question": "What do you need so that steps can pass artifacts to each other?",
+      "options": [
+        "A PostgreSQL database for the workflow archive",
+        "A configured artifact repository, for example S3",
+        "A Git repository with write access for the pods",
+        "A PersistentVolume that is mounted on every node"
+      ],
+      "answer": 1,
+      "explanation": "Artifact được đẩy lên kho rồi bước sau tải về, nên phải có artifact repository.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/artifacts/"
+    },
+    {
+      "id": "capa-m11",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "How does a script template differ from a container template?",
+      "options": [
+        "It lets you write the source code directly in the YAML",
+        "It can be used only as the last step of a workflow",
+        "It runs without a container image inside the controller",
+        "It cannot receive any input parameters or artifacts"
+      ],
+      "answer": 0,
+      "explanation": "Script là container cộng thêm trường source, và stdout thành outputs.result.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/workflow-concepts/"
+    },
+    {
+      "id": "capa-m12",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Which loop runs a template exactly ten times with an index from 0 to 9?",
+      "options": [
+        "retryStrategy with limit: 10",
+        "withSequence with count: \"10\"",
+        "withParam with a limit of 10",
+        "withItems with the value: 10"
+      ],
+      "answer": 1,
+      "explanation": "withSequence sinh dãy số. withItems cần danh sách, withParam cần JSON.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/loops/"
+    },
+    {
+      "id": "capa-m13",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A step should run only when an earlier step has printed \"heads\". Which field do you add to the step?",
+      "options": [
+        "hooks",
+        "when",
+        "depends",
+        "onExit"
+      ],
+      "answer": 1,
+      "explanation": "when nhận biểu thức, ví dụ {{steps.flip.outputs.result}} == heads.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/conditionals/"
+    },
+    {
+      "id": "capa-m14",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A step is expensive and always gives the same output for the same input. What can avoid running it again?",
+      "options": [
+        "suspend with a short duration",
+        "podGC with a label selector",
+        "daemon: true on the template",
+        "memoize with a key and a cache"
+      ],
+      "answer": 3,
+      "explanation": "Memoization lưu output theo key, lần sau trùng key thì lấy lại kết quả.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/memoization/"
+    },
+    {
+      "id": "capa-m15",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A team wants to use the same WorkflowTemplate in all namespaces. Which resource is made for this?",
+      "options": [
+        "CronWorkflow",
+        "ClusterWorkflowTemplate",
+        "WorkflowEventBinding",
+        "WorkflowArtifactGCTask"
+      ],
+      "answer": 1,
+      "explanation": "ClusterWorkflowTemplate có phạm vi cả cluster. Khi gọi bằng templateRef thì thêm clusterScope: true.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/cluster-workflow-templates/"
+    },
+    {
+      "id": "capa-m16",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A CronWorkflow should run at 8 AM in Berlin, also when daylight saving time changes. What do you set?",
+      "options": [
+        "concurrencyPolicy: Replace",
+        "timezone: Europe/Berlin",
+        "startingDeadlineSeconds: 3600",
+        "schedule with two different hours"
+      ],
+      "answer": 1,
+      "explanation": "Lịch cron tính theo timezone khai trong spec, tự xử lý giờ mùa hè.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/cron-workflows/"
+    },
+    {
+      "id": "capa-m17",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "The controller was down when a CronWorkflow was due and came back 20 seconds later. Which field lets the missed run start?",
+      "options": [
+        "successfulJobsHistoryLimit",
+        "stopStrategy",
+        "startingDeadlineSeconds",
+        "activeDeadlineSeconds"
+      ],
+      "answer": 2,
+      "explanation": "Trong khoảng startingDeadlineSeconds tính từ giờ đã lỡ, controller vẫn chạy bù.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/cron-workflows/"
+    },
+    {
+      "id": "capa-m18",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "What is the purpose of a sidecar in a template?",
+      "options": [
+        "It runs on another node as a backup of the main pod",
+        "It runs before the main container to pull its image",
+        "It runs after the main container to clean up its files",
+        "It runs next to the main container in the same pod"
+      ],
+      "answer": 3,
+      "explanation": "Sidecar chạy song song trong cùng pod, ví dụ một database nhỏ để test. Xong việc chính thì bị tắt.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/sidecars/"
+    },
+    {
+      "id": "capa-m19",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Two steps of a workflow must share a large folder without an artifact repository. What can you use?",
+      "options": [
+        "An emptyDir volume in both of the templates",
+        "volumeClaimTemplates in the workflow spec",
+        "An output parameter with a default value",
+        "A ConfigMap that is created by the first step"
+      ],
+      "answer": 1,
+      "explanation": "PVC tạo cho workflow được mount ở nhiều bước. emptyDir chỉ sống trong một pod.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/volumes/"
+    },
+    {
+      "id": "capa-m20",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "Which statement about the emissary executor is correct?",
+      "options": [
+        "It needs access to the Docker socket of the node",
+        "It must be installed as a DaemonSet on the nodes",
+        "It is used only for workflows without artifacts",
+        "It is the only executor that is available today"
+      ],
+      "answer": 3,
+      "explanation": "Các executor cũ đã bị bỏ. Emissary không cần Docker socket hay quyền đặc biệt.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/workflow-executors/"
+    },
+    {
+      "id": "capa-m21",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "A workflow should call a REST endpoint without starting a full container for it. Which template type fits?",
+      "options": [
+        "suspend",
+        "container",
+        "http",
+        "resource"
+      ],
+      "answer": 2,
+      "explanation": "HTTP template do agent thực hiện, kết quả body vào outputs.result.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/http-template/"
+    },
+    {
+      "id": "capa-m22",
+      "domain": "workflows",
+      "level": "hard",
+      "question": "In a DAG, tasks B and C depend on A, and D depends on B and C. What is the maximum number of tasks at one time?",
+      "options": [
+        "Two",
+        "Three",
+        "One",
+        "Four"
+      ],
+      "answer": 0,
+      "explanation": "A chạy trước, rồi B và C song song, cuối cùng là D.",
+      "source": "https://argo-workflows.readthedocs.io/en/latest/walk-through/dag/"
+    },
+    {
+      "id": "capa-m23",
+      "domain": "argocd",
+      "level": "medium",
+      "question": "Which two properties of an Application say where the manifests come from and where they go?",
+      "options": [
+        "project and syncPolicy",
+        "metadata and status",
+        "source and destination",
+        "operation and history"
+      ],
+      "answer": 2,
+      "explanation": "source gồm repo, path, revision. destination gồm cluster và namespace.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "id": "capa-m24",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "The destination namespace does not exist yet. Which sync option lets Argo CD create it?",
+      "options": [
+        "ApplyOutOfSyncOnly=true",
+        "CreateNamespace=true",
+        "PruneLast=true",
+        "Replace=true"
+      ],
+      "answer": 1,
+      "explanation": "Không có tùy chọn này thì sync lỗi vì namespace chưa tồn tại.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/"
+    },
+    {
+      "id": "capa-m25",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "An app has 2,000 objects, and each sync puts a high load on the API server. Which option applies only what has changed?",
+      "options": [
+        "PruneLast=true",
+        "ApplyOutOfSyncOnly=true",
+        "ServerSideApply=true",
+        "Validate=false"
+      ],
+      "answer": 1,
+      "explanation": "Chỉ áp những object đang OutOfSync thay vì toàn bộ.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/"
+    },
+    {
+      "id": "capa-m26",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "What does Argo CD use by default to know which resources belong to an Application?",
+      "options": [
+        "A label with the name of the Git branch",
+        "An owner reference to the Application",
+        "A tracking annotation on each resource",
+        "A list that is stored in the Redis cache"
+      ],
+      "answer": 2,
+      "explanation": "Mặc định hiện nay là annotation argocd.argoproj.io/tracking-id. Trước đây là label instance.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/resource_tracking/"
+    },
+    {
+      "id": "capa-m27",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "A webhook injects a sidecar into a Deployment, so the app is OutOfSync. How do you tell Argo CD to ignore only this part?",
+      "options": [
+        "The annotation argocd.argoproj.io/hook: Skip",
+        "ignoreDifferences with a jqPathExpressions entry",
+        "A sync window that denies all syncs of the app",
+        "selfHeal: true in the automated sync policy"
+      ],
+      "answer": 1,
+      "explanation": "ignoreDifferences bỏ qua đúng đường dẫn đã chỉ, các khác biệt khác vẫn hiện.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/diffing/"
+    },
+    {
+      "id": "capa-m28",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "What happens when automated sync renders zero resources because of a wrong path, and allowEmpty is not set?",
+      "options": [
+        "Argo CD changes the path to the last one",
+        "Argo CD deletes all of the live resources",
+        "Argo CD removes the Application object",
+        "Argo CD refuses to prune everything"
+      ],
+      "answer": 3,
+      "explanation": "Đây là chốt an toàn: không cho xóa sạch vì nguồn bỗng rỗng, trừ khi đặt allowEmpty.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
+    },
+    {
+      "id": "capa-m29",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Which custom resource generates many Applications from one template?",
+      "options": [
+        "AppProject",
+        "Application",
+        "ApplicationSet",
+        "ConfigManagementPlugin"
+      ],
+      "answer": 2,
+      "explanation": "ApplicationSet dùng generator để sinh tham số rồi điền vào template.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/"
+    },
+    {
+      "id": "capa-m30",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Which ApplicationSet generator fits a fixed list of three environments with different values?",
+      "options": [
+        "cluster",
+        "list",
+        "pullRequest",
+        "scmProvider"
+      ],
+      "answer": 1,
+      "explanation": "List generator lấy các phần tử viết thẳng trong YAML.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-List/"
+    },
+    {
+      "id": "capa-m31",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "In the RBAC of Argo CD, what does the line \"g, dev-team, role:deployer\" do?",
+      "options": [
+        "It gives the role to all members of the group",
+        "It denies the group the access to all applications",
+        "It defines which actions the role is able to do",
+        "It creates a new project for the development team"
+      ],
+      "answer": 0,
+      "explanation": "Dòng g gán nhóm hoặc người vào role. Dòng p mới định nghĩa quyền của role.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"
+    },
+    {
+      "id": "capa-m32",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Which ConfigMap holds the RBAC policies of Argo CD?",
+      "options": [
+        "argocd-ssh-known-hosts-cm",
+        "argocd-cmd-params-cm",
+        "argocd-cm",
+        "argocd-rbac-cm"
+      ],
+      "answer": 3,
+      "explanation": "RBAC ở argocd-rbac-cm, cấu hình chung ở argocd-cm.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/"
+    },
+    {
+      "id": "capa-m33",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Users should log in with the company's OIDC provider through a bundled service. Which component does Argo CD ship for this?",
+      "options": [
+        "Vault",
+        "Keycloak",
+        "Dex",
+        "Redis"
+      ],
+      "answer": 2,
+      "explanation": "Dex đi kèm để nối với GitHub, LDAP, SAML... Cũng cấu hình OIDC trực tiếp được.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/"
+    },
+    {
+      "id": "capa-m34",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "How does Argo CD store the credentials of a private Git repository in a declarative setup?",
+      "options": [
+        "In a ConfigMap with the name argocd-repositories",
+        "In an annotation on the namespace of Argo CD",
+        "In a Secret with the label secret-type: repository",
+        "In the spec.source field of each Application object"
+      ],
+      "answer": 2,
+      "explanation": "Secret trong namespace của Argo CD, có label argocd.argoproj.io/secret-type: repository.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "id": "capa-m35",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "What should happen to a hook Job from the last sync before the same hook runs again?",
+      "options": [
+        "With PruneLast it is moved to the last wave",
+        "With BeforeHookCreation it is deleted first",
+        "With selfHeal it is started again as it is",
+        "With HookFailed it is copied to a new name"
+      ],
+      "answer": 1,
+      "explanation": "BeforeHookCreation là chính sách mặc định: xóa hook cũ trước khi tạo hook mới.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/"
+    },
+    {
+      "id": "capa-m36",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Which hook runs when a sync operation has failed, for example to send a message?",
+      "options": [
+        "PostDelete",
+        "PreSync",
+        "Skip",
+        "SyncFail"
+      ],
+      "answer": 3,
+      "explanation": "SyncFail chạy khi sync thất bại, hợp để dọn dẹp hoặc báo tin.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/"
+    },
+    {
+      "id": "capa-m37",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "What is the effect of a deny sync window on Friday evening?",
+      "options": [
+        "Matching applications are shown as Degraded there",
+        "Matching applications cannot be synced in that time",
+        "Matching applications are deleted during that time",
+        "Matching applications are rolled back to Thursday"
+      ],
+      "answer": 1,
+      "explanation": "Sync window đặt trong AppProject, cho phép hoặc cấm sync theo lịch.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/"
+    },
+    {
+      "id": "capa-m38",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "How do you teach Argo CD the health of a custom resource that it does not know?",
+      "options": [
+        "Add a Lua health check in argocd-cm",
+        "Add the resource to the project whitelist",
+        "Add a readiness probe to the CRD object",
+        "Add a PostSync hook for each resource"
+      ],
+      "answer": 0,
+      "explanation": "Script Lua đọc status rồi trả về Healthy, Progressing, Degraded hoặc Suspended.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/health/"
+    },
+    {
+      "id": "capa-m39",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "An Application uses targetRevision: HEAD in production. What is the risk?",
+      "options": [
+        "The application can no longer be rolled back with Git",
+        "The repository server cannot render this revision type",
+        "The sync works only when a user has clicked the button",
+        "Each commit to the default branch reaches production"
+      ],
+      "answer": 3,
+      "explanation": "HEAD đi theo nhánh mặc định. Production nên ghim tag hoặc commit SHA.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/"
+    },
+    {
+      "id": "capa-m40",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "With default settings, a user starts a rollback in Argo CD for an app that has automated sync. What happens?",
+      "options": [
+        "The rollback creates a second Application object",
+        "The rollback is rejected while auto sync is on",
+        "The rollback works, and auto sync ignores the app",
+        "The rollback is saved to Git as a new commit"
+      ],
+      "answer": 1,
+      "explanation": "Auto sync sẽ đưa về Git ngay, nên phải tắt auto sync trước, revert trong Git, hoặc bật rollbackAware ở bản mới.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
+    },
+    {
+      "id": "capa-m41",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "What does the retry section of an Application's syncPolicy control?",
+      "options": [
+        "How often a user may enter a wrong password in the interface",
+        "How often the Git repository is checked for a new commit",
+        "How often a Degraded resource is restarted by the controller",
+        "How often a failed sync is tried again, and with which backoff"
+      ],
+      "answer": 3,
+      "explanation": "retry đặt limit và backoff cho sync thất bại, không liên quan tới việc hỏi Git.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
+    },
+    {
+      "id": "capa-m42",
+      "domain": "argocd",
+      "level": "hard",
+      "question": "Argo CD runs in cluster A and must deploy to cluster B. What does it need?",
+      "options": [
+        "A Secret with the API address and credentials of cluster B",
+        "A second Argo CD server in cluster B that accepts pushes",
+        "A VPN between the pods of the two clusters for each app",
+        "A shared etcd database that is used by both of the clusters"
+      ],
+      "answer": 0,
+      "explanation": "argocd cluster add tạo service account ở cluster B rồi lưu thông tin vào Secret trong cluster A.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "id": "capa-m43",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "You change only spec.template of a Rollout. What does the controller create?",
+      "options": [
+        "A new ReplicaSet for the new version",
+        "A new namespace for the canary pods",
+        "A new Service for each of the pods",
+        "A new Deployment with the same name"
+      ],
+      "answer": 0,
+      "explanation": "Rollout quản lý ReplicaSet giống Deployment, mỗi phiên bản pod template một ReplicaSet.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/concepts/"
+    },
+    {
+      "id": "capa-m44",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "What does the command kubectl argo rollouts promote --full do?",
+      "options": [
+        "It scales the stable ReplicaSet to its full size",
+        "It skips all remaining steps, pauses and analysis",
+        "It restarts all pods of the Rollout at one time",
+        "It moves to the next step and waits there again"
+      ],
+      "answer": 1,
+      "explanation": "Không có --full thì chỉ qua bước pause hiện tại.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/generated/kubectl-argo-rollouts/kubectl-argo-rollouts_promote/"
+    },
+    {
+      "id": "capa-m45",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "In a blue-green Rollout, what is the previewService for?",
+      "options": [
+        "It keeps the old version reachable after the switch",
+        "It lets testers reach the new version before the switch",
+        "It splits live traffic between both of the versions",
+        "It sends a copy of live traffic to the old version"
+      ],
+      "answer": 1,
+      "explanation": "Preview Service trỏ vào bản mới trong khi active Service vẫn trỏ bản cũ.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/"
+    },
+    {
+      "id": "capa-m46",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "After a blue-green switch, why does the controller wait before it scales down the old ReplicaSet?",
+      "options": [
+        "The analysis needs both versions with the same weight",
+        "Nodes need time to update their routing to the new pods",
+        "The new pods have to copy the memory of the old pods",
+        "The old pods must send their logs to the Git repository"
+      ],
+      "answer": 1,
+      "explanation": "scaleDownDelaySeconds mặc định 30 giây, để iptables trên các node kịp cập nhật.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/"
+    },
+    {
+      "id": "capa-m47",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "Which resource holds a reusable definition of metrics, intervals and success conditions?",
+      "options": [
+        "Rollout",
+        "AnalysisTemplate",
+        "Experiment",
+        "AnalysisRun"
+      ],
+      "answer": 1,
+      "explanation": "AnalysisTemplate là khuôn. AnalysisRun là một lần chạy cụ thể từ khuôn đó.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+    },
+    {
+      "id": "capa-m48",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "An analysis metric has failureLimit: 2. When is the metric considered as failed?",
+      "options": [
+        "After the second failed measurement",
+        "After the third failed measurement",
+        "After the first failed measurement",
+        "After two minutes without any data"
+      ],
+      "answer": 1,
+      "explanation": "failureLimit là số lần thất bại được phép. Vượt quá mới tính là Failed. Mặc định là 0.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+    },
+    {
+      "id": "capa-m49",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "An AnalysisRun fails during a canary. What does the controller do?",
+      "options": [
+        "It deletes the Rollout and creates a Deployment",
+        "It continues, but marks the version as unsafe",
+        "It aborts the rollout and sends traffic to stable",
+        "It repeats all steps with a smaller traffic share"
+      ],
+      "answer": 2,
+      "explanation": "Failed thì abort, traffic quay về stable. Inconclusive thì chỉ tạm dừng.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+    },
+    {
+      "id": "capa-m50",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "What is an Experiment in Argo Rollouts?",
+      "options": [
+        "A test of the Rollout YAML without a cluster",
+        "A permanent copy of production in a separate cluster",
+        "A list of feature flags for the canary version",
+        "A short run of one or more ReplicaSets for comparison"
+      ],
+      "answer": 3,
+      "explanation": "Experiment chạy tạm nhiều phiên bản cạnh nhau, kèm AnalysisRun để so sánh.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/experiment/"
+    },
+    {
+      "id": "capa-m51",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "Why is a traffic router such as Istio or an ingress controller useful for a canary with 3 replicas?",
+      "options": [
+        "It allows a small share such as 1% without more pods",
+        "It removes the need for a stable version in the cluster",
+        "It replaces the readiness probes of the canary pods",
+        "It makes the canary pods start faster than usual"
+      ],
+      "answer": 0,
+      "explanation": "Không có router thì tỉ lệ phụ thuộc số pod: 3 pod thì nhỏ nhất đã là khoảng 33%.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/traffic-management/"
+    },
+    {
+      "id": "capa-m52",
+      "domain": "rollouts",
+      "level": "medium",
+      "question": "Which command shows the live progress of a Rollout in the terminal?",
+      "options": [
+        "kubectl argo rollouts get rollout web --watch",
+        "kubectl describe deployment web --follow",
+        "kubectl rollout status rollout/web --live",
+        "argocd app wait web --rollout --watch"
+      ],
+      "answer": 0,
+      "explanation": "Plugin kubectl argo rollouts vẽ cây ReplicaSet, pod và bước hiện tại.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/kubectl-plugin/"
+    },
+    {
+      "id": "capa-m53",
+      "domain": "rollouts",
+      "level": "hard",
+      "question": "An HPA should scale a Rollout. What does its scaleTargetRef point to?",
+      "options": [
+        "The stable ReplicaSet",
+        "The Rollout object",
+        "The AnalysisTemplate",
+        "The canary Service"
+      ],
+      "answer": 1,
+      "explanation": "Rollout có scale subresource nên HPA trỏ thẳng vào nó.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/hpa-support/"
+    },
+    {
+      "id": "capa-m54",
+      "domain": "events",
+      "level": "medium",
+      "question": "In which order do events flow through Argo Events?",
+      "options": [
+        "Sensor, EventBus, EventSource, trigger",
+        "EventBus, Sensor, trigger, EventSource",
+        "Trigger, EventSource, Sensor, EventBus",
+        "EventSource, EventBus, Sensor, trigger"
+      ],
+      "answer": 3,
+      "explanation": "EventSource nhận từ ngoài, đẩy vào EventBus, Sensor đọc rồi chạy trigger.",
+      "source": "https://argoproj.github.io/argo-events/concepts/architecture/"
+    },
+    {
+      "id": "capa-m55",
+      "domain": "events",
+      "level": "medium",
+      "question": "Which component connects to external systems such as S3, Kafka or a webhook?",
+      "options": [
+        "Sensor",
+        "EventSource",
+        "EventBus",
+        "Trigger"
+      ],
+      "answer": 1,
+      "explanation": "EventSource biến sự kiện bên ngoài thành CloudEvents.",
+      "source": "https://argoproj.github.io/argo-events/concepts/event_source/"
+    },
+    {
+      "id": "capa-m56",
+      "domain": "events",
+      "level": "hard",
+      "question": "A Sensor should react only to push events on the branch main. What do you add to the dependency?",
+      "options": [
+        "A second EventBus for the main branch",
+        "A retry strategy with one attempt only",
+        "A data filter on the body of the event",
+        "A mutex with the name of the branch"
+      ],
+      "answer": 2,
+      "explanation": "Filter kiểm tra nội dung sự kiện. Không khớp thì trigger không chạy.",
+      "source": "https://argoproj.github.io/argo-events/sensors/filters/data/"
+    },
+    {
+      "id": "capa-m57",
+      "domain": "events",
+      "level": "hard",
+      "question": "A Sensor must create a Workflow, but the trigger fails with \"forbidden\". What should you check?",
+      "options": [
+        "The number of replicas of the EventBus pods",
+        "The TLS certificate of the webhook endpoint",
+        "The labels of the namespace of the EventSource",
+        "The RBAC of the service account of the Sensor"
+      ],
+      "answer": 3,
+      "explanation": "Sensor tạo đối tượng bằng service account của nó, cần quyền create workflows.",
+      "source": "https://argoproj.github.io/argo-events/service-accounts/"
+    },
+    {
+      "id": "capa-m58",
+      "domain": "events",
+      "level": "hard",
+      "question": "Which technologies can the EventBus use?",
+      "options": [
+        "etcd or Consul",
+        "NATS JetStream or Kafka",
+        "PostgreSQL or MySQL",
+        "RabbitMQ or Redis"
+      ],
+      "answer": 1,
+      "explanation": "EventBus hỗ trợ NATS Streaming (cũ), JetStream và Kafka.",
+      "source": "https://argoproj.github.io/argo-events/concepts/eventbus/"
+    },
+    {
+      "id": "capa-m59",
+      "domain": "events",
+      "level": "hard",
+      "question": "Which trigger is the simplest one to debug if events arrive at a Sensor at all?",
+      "options": [
+        "The Lambda trigger",
+        "The Slack trigger",
+        "The Kafka trigger",
+        "The log trigger"
+      ],
+      "answer": 3,
+      "explanation": "Log trigger in sự kiện ra log của Sensor, không cần quyền hay hệ thống ngoài.",
+      "source": "https://argoproj.github.io/argo-events/sensors/triggers/log/"
+    },
+    {
+      "id": "capa-m60",
+      "domain": "events",
+      "level": "hard",
+      "question": "What format do events have inside Argo Events?",
+      "options": [
+        "Protobuf text",
+        "CloudEvents",
+        "OpenMetrics",
+        "JUnit XML"
+      ],
+      "answer": 1,
+      "explanation": "Mọi sự kiện được gói theo chuẩn CloudEvents: context và data.",
+      "source": "https://argoproj.github.io/argo-events/concepts/architecture/"
+    }
+  ]
+}

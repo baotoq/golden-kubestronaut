@@ -1,0 +1,905 @@
+{
+  "cert": "CCA",
+  "questions": [
+    {
+      "id": "cca-m01",
+      "domain": "architecture",
+      "level": "medium",
+      "question": "Which component does the kubelet call when a new pod needs a network interface?",
+      "options": [
+        "The Cilium CNI plugin",
+        "The Cilium operator",
+        "Hubble Relay",
+        "The Envoy proxy"
+      ],
+      "answer": 0,
+      "explanation": "CNI plugin được gọi lúc tạo pod, rồi nó nhờ agent nối mạng.",
+      "source": "https://docs.cilium.io/en/stable/overview/component-overview/"
+    },
+    {
+      "id": "cca-m02",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "In which way are the Cilium agent and the Cilium operator usually deployed?",
+      "options": [
+        "Agent as a Deployment, operator as a DaemonSet",
+        "Agent as a DaemonSet, operator as a Deployment",
+        "Both of them as sidecars of the application pods",
+        "Both of them as static pods on the control plane"
+      ],
+      "answer": 1,
+      "explanation": "Agent cần có ở mọi node. Operator chỉ lo việc chung cho cả cluster.",
+      "source": "https://docs.cilium.io/en/stable/overview/component-overview/"
+    },
+    {
+      "id": "cca-m03",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "What is a Cilium endpoint?",
+      "options": [
+        "A pod or other workload that Cilium gives networking",
+        "A remote cluster that is connected to the local one",
+        "A port of the agent that serves its metrics and API",
+        "A public address that is announced by the BGP router"
+      ],
+      "answer": 0,
+      "explanation": "Mỗi pod do Cilium quản lý là một endpoint, có đối tượng CiliumEndpoint tương ứng.",
+      "source": "https://docs.cilium.io/en/stable/gettingstarted/terminology/"
+    },
+    {
+      "id": "cca-m04",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "Two pods in the same namespace have exactly the same labels. What about their security identities?",
+      "options": [
+        "They get none until a policy exists",
+        "Their identity depends on the node",
+        "They share one identity",
+        "Each has its own identity"
+      ],
+      "answer": 2,
+      "explanation": "Identity gắn với bộ label, không gắn với từng pod.",
+      "source": "https://docs.cilium.io/en/stable/security/network/identity/"
+    },
+    {
+      "id": "cca-m05",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "What is the identity world used for?",
+      "options": [
+        "Traffic between all of the clusters in a mesh",
+        "Traffic of the agent to the Kubernetes API",
+        "Traffic from or to hosts outside of the cluster",
+        "Traffic between the pods of one single node"
+      ],
+      "answer": 2,
+      "explanation": "world là mọi địa chỉ bên ngoài không có identity riêng.",
+      "source": "https://docs.cilium.io/en/stable/gettingstarted/terminology/"
+    },
+    {
+      "id": "cca-m06",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "How does the receiving node learn the identity of the sender when a tunnel is used?",
+      "options": [
+        "The identity is written into the HTTP header by Envoy",
+        "The identity is looked up in the DNS of the cluster",
+        "The identity is sent in an extra packet before the data",
+        "The identity is carried in the header of the tunnel"
+      ],
+      "answer": 3,
+      "explanation": "VXLAN và Geneve có chỗ mang metadata, Cilium để identity nguồn ở đó.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/routing/"
+    },
+    {
+      "id": "cca-m07",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "A firewall between the nodes blocks UDP port 8472. Which Cilium setup stops working?",
+      "options": [
+        "Native routing with BGP on the nodes",
+        "VXLAN tunneling between the nodes",
+        "Hubble Relay with its connections",
+        "The API server with its webhooks"
+      ],
+      "answer": 1,
+      "explanation": "VXLAN dùng UDP 8472, Geneve dùng UDP 6081.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/routing/"
+    },
+    {
+      "id": "cca-m08",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "All nodes are in the same L2 network, and you want native routing without a router that knows the pods. Which option helps?",
+      "options": [
+        "encapsulation: geneve",
+        "l7Proxy.enabled",
+        "egressGateway.enabled",
+        "autoDirectNodeRoutes"
+      ],
+      "answer": 3,
+      "explanation": "Mỗi node tự thêm route tới PodCIDR của node khác, chỉ dùng được khi cùng L2.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/routing/"
+    },
+    {
+      "id": "cca-m09",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "What does the setting ipv4NativeRoutingCIDR define?",
+      "options": [
+        "The range from which node IPs are assigned",
+        "The range that is blocked for all of the pods",
+        "The range for Services of the type NodePort",
+        "The range where traffic is not masqueraded"
+      ],
+      "answer": 3,
+      "explanation": "Đích nằm trong dải này được coi là định tuyến trực tiếp được nên giữ nguyên IP pod.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/masquerading/"
+    },
+    {
+      "id": "cca-m10",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "With IPAM mode kubernetes, where does the PodCIDR of a node come from?",
+      "options": [
+        "From the peers of the BGP session",
+        "From the Kubernetes Node object",
+        "From the CiliumEndpoint of the pod",
+        "From a DHCP server in the network"
+      ],
+      "answer": 1,
+      "explanation": "kube-controller-manager cấp PodCIDR vào Node, Cilium đọc từ đó.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/ipam/kubernetes/"
+    },
+    {
+      "id": "cca-m11",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "What is a benefit of the ENI mode for IPAM on AWS?",
+      "options": [
+        "Pods get IP addresses that the VPC can route directly",
+        "Pods can use more than one container runtime at a time",
+        "Pods get public addresses that never change their value",
+        "Pods no longer need any security identity in Cilium"
+      ],
+      "answer": 0,
+      "explanation": "Pod dùng IP của VPC qua network interface, không cần tunnel.",
+      "source": "https://docs.cilium.io/en/stable/network/concepts/ipam/eni/"
+    },
+    {
+      "id": "cca-m12",
+      "domain": "architecture",
+      "level": "hard",
+      "question": "The Cilium agent restarts on a node. What happens to L3/L4 traffic of the running pods there?",
+      "options": [
+        "It is allowed without any policy until the restart ends",
+        "It continues, because the eBPF programs stay loaded",
+        "It is sent through the agent of a neighbor node",
+        "It stops until the agent has compiled the programs"
+      ],
+      "answer": 1,
+      "explanation": "Chương trình eBPF và map nằm trong kernel, không phụ thuộc tiến trình agent.",
+      "source": "https://docs.cilium.io/en/stable/overview/component-overview/"
+    },
+    {
+      "id": "cca-m13",
+      "domain": "policy",
+      "level": "hard",
+      "question": "Which entity in a policy stands for the Kubernetes API server?",
+      "options": [
+        "kube-system",
+        "kube-apiserver",
+        "control-plane",
+        "cluster-admin"
+      ],
+      "answer": 1,
+      "explanation": "toEntities: kube-apiserver dùng được cả khi API server nằm ngoài cluster.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/layer3/"
+    },
+    {
+      "id": "cca-m14",
+      "domain": "policy",
+      "level": "hard",
+      "question": "A pod must reach the fixed external network 203.0.113.0/24. Which field allows this?",
+      "options": [
+        "fromEntities",
+        "toServices",
+        "toEndpoints",
+        "toCIDR"
+      ],
+      "answer": 3,
+      "explanation": "toCIDR dành cho địa chỉ ngoài cluster. Pod thì nên chọn bằng label.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/layer3/"
+    },
+    {
+      "id": "cca-m15",
+      "domain": "policy",
+      "level": "hard",
+      "question": "Why should you not use toCIDR rules to allow traffic between pods?",
+      "options": [
+        "Pods have only IPv6 addresses inside of the cluster",
+        "Pods are matched by identity, not by their IP address",
+        "Pods change their labels each time that they restart",
+        "Pods cannot be the destination of any egress rule"
+      ],
+      "answer": 1,
+      "explanation": "IP của pod do Cilium quản lý được nhận diện bằng identity, nên hãy dùng toEndpoints.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/layer3/"
+    },
+    {
+      "id": "cca-m16",
+      "domain": "policy",
+      "level": "hard",
+      "question": "What does this egress section do: toEndpoints with app=db and toPorts with 5432/TCP in the same rule?",
+      "options": [
+        "Allows port 5432 only from pods with app=db",
+        "Allows only port 5432 on pods with app=db",
+        "Allows all ports on app=db, and 5432 to anyone",
+        "Denies port 5432 on all pods except app=db"
+      ],
+      "answer": 1,
+      "explanation": "Trong cùng một rule, hai điều kiện phải cùng đúng.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/layer4/"
+    },
+    {
+      "id": "cca-m17",
+      "domain": "policy",
+      "level": "hard",
+      "question": "Rule one allows egress to app=db, rule two allows egress on port 53. They are separate list items. What is the result?",
+      "options": [
+        "Traffic must match both rules at the same time",
+        "The second rule replaces the first one",
+        "Traffic that matches either rule is allowed",
+        "Only the first rule in the list has an effect"
+      ],
+      "answer": 2,
+      "explanation": "Hai mục trong danh sách là hoặc. Đây là chỗ dễ viết hở quyền.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/intro/"
+    },
+    {
+      "id": "cca-m18",
+      "domain": "policy",
+      "level": "hard",
+      "question": "In an L7 HTTP rule, how is the path field interpreted?",
+      "options": [
+        "As a prefix of the requested path",
+        "As a plain text without any pattern",
+        "As a shell wildcard such as /items/*",
+        "As an extended regular expression"
+      ],
+      "answer": 3,
+      "explanation": "path và method là regex. Muốn cho mọi thứ dưới /items thì viết /items/.*",
+      "source": "https://docs.cilium.io/en/stable/security/policy/layer7/"
+    },
+    {
+      "id": "cca-m19",
+      "domain": "policy",
+      "level": "hard",
+      "question": "Can one policy with an ingressDeny rule be overruled by an allow rule of another policy?",
+      "options": [
+        "No, unless both are in one namespace",
+        "No, a deny rule always has priority",
+        "Yes, if the allow rule was created later",
+        "Yes, if the allow rule is more specific"
+      ],
+      "answer": 1,
+      "explanation": "Deny thắng mọi allow, không xét thứ tự hay độ cụ thể.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/deny/"
+    },
+    {
+      "id": "cca-m20",
+      "domain": "policy",
+      "level": "hard",
+      "question": "What does the policy enforcement mode never do?",
+      "options": [
+        "It enforces policy only on endpoints with a rule",
+        "It enforces only the clusterwide policies",
+        "It blocks all traffic that no policy has allowed",
+        "It disables policy enforcement for all endpoints"
+      ],
+      "answer": 3,
+      "explanation": "never tắt hẳn, chỉ hợp để tìm lỗi.",
+      "source": "https://docs.cilium.io/en/stable/security/policy/intro/"
+    },
+    {
+      "id": "cca-m21",
+      "domain": "policy",
+      "level": "hard",
+      "question": "Which selector in a CiliumClusterwideNetworkPolicy applies the policy to nodes instead of pods?",
+      "options": [
+        "namespaceSelector",
+        "hostSelector",
+        "nodeSelector",
+        "endpointSelector"
+      ],
+      "answer": 2,
+      "explanation": "nodeSelector dùng cho host firewall. Cần bật hostFirewall.enabled.",
+      "source": "https://docs.cilium.io/en/stable/security/host-firewall/"
+    },
+    {
+      "id": "cca-m22",
+      "domain": "policy",
+      "level": "hard",
+      "question": "You are not sure if a new policy blocks valid traffic. What allows you to see verdicts without dropping packets?",
+      "options": [
+        "Policy audit mode",
+        "The verifier log level",
+        "Hubble Relay mode",
+        "The mode always"
+      ],
+      "answer": 0,
+      "explanation": "Audit mode ghi nhận mà không chặn. Tắt đi trước khi vào production.",
+      "source": "https://docs.cilium.io/en/stable/security/policy-creation/"
+    },
+    {
+      "id": "cca-m23",
+      "domain": "policy",
+      "level": "hard",
+      "question": "A Kubernetes NetworkPolicy and a CiliumNetworkPolicy both select the same pod. How does Cilium treat them?",
+      "options": [
+        "Only the CiliumNetworkPolicy is used",
+        "Only the older one of the two is used",
+        "The allow rules of both are combined",
+        "The pod is isolated because of a conflict"
+      ],
+      "answer": 2,
+      "explanation": "Cilium thực thi cả hai loại, luật cho phép được cộng lại. Nên tránh trộn vì khó đọc.",
+      "source": "https://docs.cilium.io/en/stable/network/kubernetes/policy/"
+    },
+    {
+      "id": "cca-m24",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "Which traffic does Cilium handle in eBPF, and which does it send to Envoy?",
+      "options": [
+        "Ingress in eBPF, egress in Envoy",
+        "L3/L4 in eBPF, L7 in Envoy",
+        "L7 in eBPF, L3/L4 in Envoy",
+        "TCP in eBPF, UDP in Envoy"
+      ],
+      "answer": 1,
+      "explanation": "Chỉ khi cần hiểu HTTP, gRPC... mới chuyển qua Envoy.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/"
+    },
+    {
+      "id": "cca-m25",
+      "domain": "servicemesh",
+      "level": "medium",
+      "question": "Which Gateway API resource defines the listener, such as port 443 with a TLS certificate?",
+      "options": [
+        "ReferenceGrant",
+        "Gateway",
+        "HTTPRoute",
+        "GatewayClass"
+      ],
+      "answer": 1,
+      "explanation": "Gateway khai cổng, giao thức, chứng chỉ. HTTPRoute khai đường đi tới Service.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/"
+    },
+    {
+      "id": "cca-m26",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "How do you send 10% of the HTTP traffic to a new version with the Gateway API?",
+      "options": [
+        "Create ten Gateways and point one of them to the new pods",
+        "Set the affinity annotation of the Service to ten percent",
+        "Give the backendRefs of an HTTPRoute different weights",
+        "Add a CiliumNetworkPolicy that blocks 90% of the requests"
+      ],
+      "answer": 2,
+      "explanation": "backendRefs có weight, ví dụ 90 và 10.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/splitting/"
+    },
+    {
+      "id": "cca-m27",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "Which GatewayClass name do you reference to use the implementation of Cilium?",
+      "options": [
+        "ebpf",
+        "cilium",
+        "default",
+        "envoy"
+      ],
+      "answer": 1,
+      "explanation": "gatewayClassName: cilium. Tương tự, Ingress dùng ingressClassName: cilium.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/"
+    },
+    {
+      "id": "cca-m28",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "What must be installed in the cluster before the Gateway API support of Cilium can work?",
+      "options": [
+        "The NGINX ingress controller",
+        "The Istio control plane",
+        "The Prometheus operator",
+        "The CRDs of the Gateway API"
+      ],
+      "answer": 3,
+      "explanation": "CRD của Gateway API không có sẵn trong Kubernetes, phải cài đúng version Cilium hỗ trợ.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/"
+    },
+    {
+      "id": "cca-m29",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "What is a typical disadvantage of a sidecar-based mesh compared with a per-node proxy?",
+      "options": [
+        "Every pod must run with a public IP address of its own",
+        "The traffic between the pods can never be encrypted",
+        "Every pod needs extra memory and CPU for its proxy",
+        "The proxy cannot understand protocols such as HTTP"
+      ],
+      "answer": 2,
+      "explanation": "Mỗi pod thêm một proxy, tổng cộng tốn nhiều hơn và nâng cấp phải khởi động lại pod.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/"
+    },
+    {
+      "id": "cca-m30",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "With transparent encryption, what must be changed in the applications?",
+      "options": [
+        "The TLS library of each application",
+        "Nothing, the nodes encrypt the traffic",
+        "The port on which the app is listening",
+        "The base image of all the containers"
+      ],
+      "answer": 1,
+      "explanation": "Mã hóa ở tầng mạng giữa các node nên ứng dụng không biết.",
+      "source": "https://docs.cilium.io/en/stable/security/network/encryption/"
+    },
+    {
+      "id": "cca-m31",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "IPsec encryption is used. How is the key given to Cilium?",
+      "options": [
+        "As a Kubernetes Secret in the namespace of Cilium",
+        "As a file in the image of the Cilium agent container",
+        "As a value that Envoy creates for each connection",
+        "As an annotation on each node that takes part in it"
+      ],
+      "answer": 0,
+      "explanation": "Secret tên cilium-ipsec-keys. Xoay khóa là việc của người quản trị.",
+      "source": "https://docs.cilium.io/en/stable/security/network/encryption-ipsec/"
+    },
+    {
+      "id": "cca-m32",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "Which custom resource lets you write a low-level Envoy configuration in Cilium?",
+      "options": [
+        "CiliumCIDRGroup",
+        "CiliumNodeConfig",
+        "CiliumLocalRedirectPolicy",
+        "CiliumEnvoyConfig"
+      ],
+      "answer": 3,
+      "explanation": "Dành cho người rành Envoy: ít kiểm tra lỗi, nên ưu tiên Gateway API khi đủ dùng.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/l7-traffic-management/"
+    },
+    {
+      "id": "cca-m33",
+      "domain": "servicemesh",
+      "level": "hard",
+      "question": "What does the dedicated load balancer mode of Cilium Ingress do?",
+      "options": [
+        "It creates one load balancer for each node",
+        "It creates no load balancer, only NodePorts",
+        "It creates one load balancer for each Ingress",
+        "It creates one load balancer for the cluster"
+      ],
+      "answer": 2,
+      "explanation": "dedicated tránh đụng đường dẫn giữa các Ingress nhưng tốn IP hơn shared.",
+      "source": "https://docs.cilium.io/en/stable/network/servicemesh/ingress/"
+    },
+    {
+      "id": "cca-m34",
+      "domain": "hubble",
+      "level": "medium",
+      "question": "What is Hubble?",
+      "options": [
+        "The package manager of Cilium",
+        "The test suite of Cilium",
+        "The observability layer of Cilium",
+        "The BGP router of Cilium"
+      ],
+      "answer": 2,
+      "explanation": "Hubble hiển thị luồng mạng, service nào gọi service nào, và gói bị thả.",
+      "source": "https://docs.cilium.io/en/stable/overview/intro/"
+    },
+    {
+      "id": "cca-m35",
+      "domain": "hubble",
+      "level": "hard",
+      "question": "Which command enables Hubble with its web interface in an existing Cilium installation?",
+      "options": [
+        "cilium-dbg hubble start --ui",
+        "cilium hubble enable --ui",
+        "kubectl enable hubble-ui",
+        "hubble install --with-ui"
+      ],
+      "answer": 1,
+      "explanation": "Lệnh cilium chạy trên máy bạn, còn hubble là công cụ xem luồng.",
+      "source": "https://docs.cilium.io/en/stable/observability/hubble/hubble-ui/"
+    },
+    {
+      "id": "cca-m36",
+      "domain": "hubble",
+      "level": "hard",
+      "question": "hubble observe on your laptop returns a connection error, but Relay is running. What is probably missing?",
+      "options": [
+        "A policy with a rule for HTTP",
+        "A second replica of the operator",
+        "A route to the PodCIDR of the node",
+        "A port-forward to Hubble Relay"
+      ],
+      "answer": 3,
+      "explanation": "Dùng cilium hubble port-forward, hoặc thêm cờ -P cho lệnh hubble.",
+      "source": "https://docs.cilium.io/en/stable/observability/hubble/setup/"
+    },
+    {
+      "id": "cca-m37",
+      "domain": "hubble",
+      "level": "hard",
+      "question": "Which command shows the flows from the pod web in the namespace shop as they happen?",
+      "options": [
+        "cilium connectivity test --pod shop/web",
+        "hubble observe --from-pod shop/web --follow",
+        "hubble status --pod shop/web --live",
+        "cilium-dbg endpoint list --pod shop/web"
+      ],
+      "answer": 1,
+      "explanation": "--from-pod lọc theo nguồn, --follow xem liên tục.",
+      "source": "https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/"
+    },
+    {
+      "id": "cca-m38",
+      "domain": "hubble",
+      "level": "hard",
+      "question": "How can you alert on a high number of dropped packets over the last days?",
+      "options": [
+        "Export Hubble metrics to Prometheus",
+        "Read the CiliumEndpoint of each pod",
+        "Run hubble observe in a terminal",
+        "Increase the log level of the agent"
+      ],
+      "answer": 0,
+      "explanation": "Hubble chỉ giữ luồng gần đây trong bộ nhớ. Metric mới theo dõi được lâu dài.",
+      "source": "https://docs.cilium.io/en/stable/observability/metrics/"
+    },
+    {
+      "id": "cca-m39",
+      "domain": "hubble",
+      "level": "hard",
+      "question": "A flow is shown with the verdict DROPPED and the reason \"Policy denied\". What is the next step?",
+      "options": [
+        "Restart the kubelet on the node of the pod",
+        "Increase the MTU of the network interface",
+        "Add a second DNS server to the cluster",
+        "Check which policies select both of the pods"
+      ],
+      "answer": 3,
+      "explanation": "Lý do đã nói là policy, nên xem egress của bên gửi và ingress của bên nhận.",
+      "source": "https://docs.cilium.io/en/stable/operations/troubleshooting/"
+    },
+    {
+      "id": "cca-m40",
+      "domain": "install",
+      "level": "medium",
+      "question": "Which package manager is commonly used to install Cilium with custom values?",
+      "options": [
+        "Kustomize",
+        "Helm",
+        "apt",
+        "Krew"
+      ],
+      "answer": 1,
+      "explanation": "Cài bằng Helm, hoặc cilium install (bên trong cũng dùng chart).",
+      "source": "https://docs.cilium.io/en/stable/gettingstarted/k8s-install-default/"
+    },
+    {
+      "id": "cca-m41",
+      "domain": "install",
+      "level": "hard",
+      "question": "You want to change one setting of a running installation. Which command keeps the other values?",
+      "options": [
+        "kubectl set env ds/cilium KEY=value --all",
+        "cilium install --reset-values --set key=value",
+        "helm install cilium cilium/cilium --set key=value",
+        "cilium upgrade --reuse-values --set key=value"
+      ],
+      "answer": 3,
+      "explanation": "--reuse-values giữ giá trị cũ. Nâng version thì nên dùng file values đầy đủ thay vì cờ này.",
+      "source": "https://docs.cilium.io/en/stable/operations/upgrade/"
+    },
+    {
+      "id": "cca-m42",
+      "domain": "install",
+      "level": "hard",
+      "question": "Which command collects logs and states of a cluster so that others can help with a problem?",
+      "options": [
+        "cilium sysdump",
+        "cilium export",
+        "cilium-dbg cleanup",
+        "hubble record"
+      ],
+      "answer": 0,
+      "explanation": "sysdump gói log, cấu hình và trạng thái thành một file zip. Xem lại dữ liệu nhạy cảm trước khi gửi.",
+      "source": "https://docs.cilium.io/en/stable/operations/troubleshooting/"
+    },
+    {
+      "id": "cca-m43",
+      "domain": "install",
+      "level": "hard",
+      "question": "How do you see if the kube-proxy replacement is active on a node?",
+      "options": [
+        "Run cilium-dbg status in the agent pod there",
+        "Check the PodCIDR of the node with kubectl",
+        "Read the annotations of the kube-proxy pod",
+        "Run hubble observe with the name of this node"
+      ],
+      "answer": 0,
+      "explanation": "Dòng KubeProxyReplacement cho biết trạng thái, thêm --verbose để xem chi tiết.",
+      "source": "https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/"
+    },
+    {
+      "id": "cca-m44",
+      "domain": "install",
+      "level": "hard",
+      "question": "A node stays NotReady with the message that the CNI plugin is not initialized. What should you check first?",
+      "options": [
+        "If Hubble Relay can reach all of the agents",
+        "If the Cilium agent pod runs on this node",
+        "If the Services have at least two endpoints",
+        "If the Ingress has a valid TLS certificate"
+      ],
+      "answer": 1,
+      "explanation": "Agent ghi file cấu hình CNI lên node. Agent chưa chạy thì node chưa sẵn sàng.",
+      "source": "https://docs.cilium.io/en/stable/operations/troubleshooting/"
+    },
+    {
+      "id": "cca-m45",
+      "domain": "install",
+      "level": "hard",
+      "question": "Which basic requirement does Cilium have for the nodes?",
+      "options": [
+        "A graphics card with eBPF",
+        "A recent enough Linux kernel",
+        "The iptables mode of kube-proxy",
+        "The Docker container runtime"
+      ],
+      "answer": 1,
+      "explanation": "Cilium dựa vào tính năng eBPF của kernel. Bản hiện nay cần 5.10 trở lên, hoặc 4.18 của RHEL 8.10.",
+      "source": "https://docs.cilium.io/en/stable/operations/system_requirements/"
+    },
+    {
+      "id": "cca-m46",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "Which two values must be unique for every cluster in a Cluster Mesh?",
+      "options": [
+        "The API server port and the DNS name",
+        "cluster.name and cluster.id",
+        "The Helm release and its namespace",
+        "cluster.region and cluster.zone"
+      ],
+      "answer": 1,
+      "explanation": "ID từ 1 tới 255 theo mặc định, dùng để phân biệt identity của từng cluster.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/setup/"
+    },
+    {
+      "id": "cca-m47",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "By default, how many clusters can be connected in one Cluster Mesh?",
+      "options": [
+        "1024",
+        "255",
+        "64",
+        "16"
+      ],
+      "answer": 1,
+      "explanation": "Tăng được lên 511 bằng maxConnectedClusters, đổi lại ít identity hơn cho mỗi cluster.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/setup/"
+    },
+    {
+      "id": "cca-m48",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "How does traffic flow between pods of two clusters in a mesh?",
+      "options": [
+        "Through Hubble Relay in the first cluster",
+        "Directly between the nodes of the clusters",
+        "Through the clustermesh-apiserver of each one",
+        "Through the Kubernetes API of both clusters"
+      ],
+      "answer": 1,
+      "explanation": "clustermesh-apiserver chỉ chia sẻ trạng thái, dữ liệu đi thẳng giữa các node.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/intro/"
+    },
+    {
+      "id": "cca-m49",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "Which command shows if the connection between two clusters works?",
+      "options": [
+        "cilium-dbg mesh list --remote",
+        "hubble clustermesh observe --all",
+        "cilium clustermesh status --wait",
+        "kubectl get clustermesh -o wide"
+      ],
+      "answer": 2,
+      "explanation": "Lệnh báo số node đã nối và số global service.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/setup/"
+    },
+    {
+      "id": "cca-m50",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "Cluster A should use the pods of cluster B, but offer none of its own pods for the global service. What do you set in cluster A?",
+      "options": [
+        "service.cilium.io/global: \"false\"",
+        "service.cilium.io/affinity: \"none\"",
+        "cluster.id: 0 in the Helm values",
+        "service.cilium.io/shared: \"false\""
+      ],
+      "answer": 3,
+      "explanation": "shared: false giữ Service là global nhưng không chia sẻ backend của cluster này.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/global-services/"
+    },
+    {
+      "id": "cca-m51",
+      "domain": "clustermesh",
+      "level": "hard",
+      "question": "Which label can a policy use to allow only the pods of the cluster named west?",
+      "options": [
+        "io.cilium.k8s.policy.cluster: west",
+        "topology.kubernetes.io/region: west",
+        "service.cilium.io/global: west",
+        "kubernetes.io/metadata.name: west"
+      ],
+      "answer": 0,
+      "explanation": "Label này gắn với identity theo cluster.name, dùng trong matchLabels.",
+      "source": "https://docs.cilium.io/en/stable/network/clustermesh/policy/"
+    },
+    {
+      "id": "cca-m52",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "Which advantage does eBPF have over a classic kernel module?",
+      "options": [
+        "The kernel verifies programs before they run",
+        "The programs replace the kernel at boot time",
+        "The programs can use all functions of the kernel",
+        "The programs are written directly in YAML"
+      ],
+      "answer": 0,
+      "explanation": "Verifier và tập helper giới hạn giúp nạp code an toàn, không phải khởi động lại.",
+      "source": "https://docs.cilium.io/en/stable/reference-guides/bpf/architecture/"
+    },
+    {
+      "id": "cca-m53",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "What happens to eBPF bytecode after it has passed the verifier?",
+      "options": [
+        "The agent sends it to all of the other nodes",
+        "The JIT compiler turns it into machine code",
+        "The kubelet starts it in its own container",
+        "The kernel stores it as a file in the image"
+      ],
+      "answer": 1,
+      "explanation": "JIT dịch bytecode sang lệnh của CPU nên chạy gần như code gốc.",
+      "source": "https://docs.cilium.io/en/stable/reference-guides/bpf/architecture/"
+    },
+    {
+      "id": "cca-m54",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "At which hook does Cilium attach programs to handle packets of a pod's veth interface?",
+      "options": [
+        "The syslog hook",
+        "The cron hook",
+        "The init hook",
+        "Traffic control (tc)"
+      ],
+      "answer": 3,
+      "explanation": "Chương trình gắn ở tc của interface phía host, thấy đủ metadata của gói tin.",
+      "source": "https://docs.cilium.io/en/stable/network/ebpf/intro/"
+    },
+    {
+      "id": "cca-m55",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "What does socket-based load balancing do for a connection to a ClusterIP?",
+      "options": [
+        "It sends each packet to a load balancer node first",
+        "It picks a backend when the application connects",
+        "It asks the DNS server for the IP of each packet",
+        "It opens connections to all of the backends at once"
+      ],
+      "answer": 1,
+      "explanation": "Địa chỉ được đổi ngay lúc connect, nên không phải đổi trên từng gói tin.",
+      "source": "https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/"
+    },
+    {
+      "id": "cca-m56",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "What limits the size of an eBPF map?",
+      "options": [
+        "The number of pods that have ever been running",
+        "The bandwidth of the network interface card",
+        "The maximum number of entries set at creation",
+        "The size of the etcd database of the cluster"
+      ],
+      "answer": 2,
+      "explanation": "Map có số phần tử tối đa cố định. Đầy thì không thêm được, nên cần theo dõi bpf map pressure.",
+      "source": "https://docs.cilium.io/en/stable/network/ebpf/maps/"
+    },
+    {
+      "id": "cca-m57",
+      "domain": "ebpf",
+      "level": "hard",
+      "question": "Why is XDP a good place to block a DDoS attack?",
+      "options": [
+        "Packets are stored so that they can be analyzed later",
+        "Packets are decrypted before they reach the firewall",
+        "Packets are sent back to the sender with an HTTP error",
+        "Packets are dropped before the kernel does more work"
+      ],
+      "answer": 3,
+      "explanation": "XDP chạy ngay ở driver nên thả gói tốn rất ít CPU.",
+      "source": "https://docs.cilium.io/en/stable/network/ebpf/intro/"
+    },
+    {
+      "id": "cca-m58",
+      "domain": "external",
+      "level": "hard",
+      "question": "With L2 announcements, how does traffic for a LoadBalancer IP find the cluster?",
+      "options": [
+        "The DNS server returns the IP of a pod",
+        "One node answers ARP requests for this IP",
+        "All nodes send the IP to a BGP router",
+        "The cloud provider creates a load balancer"
+      ],
+      "answer": 1,
+      "explanation": "Một node được bầu trả lời ARP. Đơn giản nhưng mọi traffic của IP đó vào một node.",
+      "source": "https://docs.cilium.io/en/stable/network/l2-announcements/"
+    },
+    {
+      "id": "cca-m59",
+      "domain": "external",
+      "level": "hard",
+      "question": "What does a CiliumLoadBalancerIPPool define?",
+      "options": [
+        "The ranges from which the pods get their IPs",
+        "The nodes that may run a load balancer pod",
+        "The ports that are open on every single node",
+        "The ranges from which Services get external IPs"
+      ],
+      "answer": 3,
+      "explanation": "LB IPAM lấy IP từ pool này. Việc quảng bá là của BGP hoặc L2.",
+      "source": "https://docs.cilium.io/en/stable/network/lb-ipam/"
+    },
+    {
+      "id": "cca-m60",
+      "domain": "external",
+      "level": "hard",
+      "question": "Which part of a CiliumEgressGatewayPolicy chooses the node through which the traffic leaves?",
+      "options": [
+        "excludedCIDRs",
+        "egressGateway.nodeSelector",
+        "selectors.podSelector",
+        "destinationCIDRs"
+      ],
+      "answer": 1,
+      "explanation": "podSelector chọn pod nguồn, destinationCIDRs chọn đích, nodeSelector chọn node ra.",
+      "source": "https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/"
+    }
+  ]
+}

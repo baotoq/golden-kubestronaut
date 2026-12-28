@@ -63,7 +63,12 @@
         "weight": 16
       }
     ],
-    "lessons": "lessons/pca.json"
+    "lessons": "lessons/pca.json",
+    "exam": {
+      "file": "exams/pca.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "CGOA",
@@ -96,7 +101,12 @@
         "weight": 14
       }
     ],
-    "lessons": "lessons/cgoa.json"
+    "lessons": "lessons/cgoa.json",
+    "exam": {
+      "file": "exams/cgoa.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "CAPA",
@@ -124,7 +134,12 @@
         "weight": 12
       }
     ],
-    "lessons": "lessons/capa.json"
+    "lessons": "lessons/capa.json",
+    "exam": {
+      "file": "exams/capa.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "CNPA",
@@ -162,7 +177,12 @@
         "weight": 8
       }
     ],
-    "lessons": "lessons/cnpa.json"
+    "lessons": "lessons/cnpa.json",
+    "exam": {
+      "file": "exams/cnpa.json",
+      "minutes": 120,
+      "pass": 75
+    }
   },
   {
     "cert": "KCA",
@@ -200,7 +220,12 @@
         "weight": 10
       }
     ],
-    "lessons": "lessons/kca.json"
+    "lessons": "lessons/kca.json",
+    "exam": {
+      "file": "exams/kca.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "CBA",
@@ -228,7 +253,12 @@
         "weight": 22
       }
     ],
-    "lessons": "lessons/cba.json"
+    "lessons": "lessons/cba.json",
+    "exam": {
+      "file": "exams/cba.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "CCA",
@@ -276,7 +306,12 @@
         "weight": 6
       }
     ],
-    "lessons": "lessons/cca.json"
+    "lessons": "lessons/cca.json",
+    "exam": {
+      "file": "exams/cca.json",
+      "minutes": 90,
+      "pass": 75
+    }
   },
   {
     "cert": "ICA",

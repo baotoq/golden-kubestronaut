@@ -1,0 +1,905 @@
+{
+  "cert": "CBA",
+  "questions": [
+    {
+      "id": "cba-m01",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which function is the starting point of a frontend plugin in the new frontend system?",
+      "options": [
+        "createFrontendPlugin",
+        "createBackendModule",
+        "createServiceFactory",
+        "createUnifiedTheme"
+      ],
+      "answer": 0,
+      "explanation": "createFrontendPlugin nhận pluginId và danh sách extension.",
+      "source": "https://backstage.io/docs/frontend-system/building-plugins/index"
+    },
+    {
+      "id": "cba-m02",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "What does PageBlueprint help you to create?",
+      "options": [
+        "A database table that stores the content of a page",
+        "An extension that adds a page with a route to the app",
+        "A template that generates a new Backstage plugin",
+        "A test that opens each page of the app in a browser"
+      ],
+      "answer": 1,
+      "explanation": "Blueprint là khuôn tạo extension quen thuộc. PageBlueprint tạo trang có path và loader.",
+      "source": "https://backstage.io/docs/frontend-system/building-plugins/index"
+    },
+    {
+      "id": "cba-m03",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A backend plugin needs to write log lines and read the configuration. How does it get these functions?",
+      "options": [
+        "It declares core services as its dependencies",
+        "It opens its own config files from the disk",
+        "It asks the frontend app for a shared instance",
+        "It imports the code of another backend plugin"
+      ],
+      "answer": 0,
+      "explanation": "Khai deps với coreServices.logger, coreServices.rootConfig rồi nhận trong init.",
+      "source": "https://backstage.io/docs/backend-system/core-services/index"
+    },
+    {
+      "id": "cba-m04",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which core service gives a backend plugin its own logical database?",
+      "options": [
+        "The scheduler service",
+        "The URL reader service",
+        "The database service",
+        "The cache service"
+      ],
+      "answer": 2,
+      "explanation": "Database service cấp kết nối Knex riêng cho từng plugin.",
+      "source": "https://backstage.io/docs/backend-system/core-services/index"
+    },
+    {
+      "id": "cba-m05",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A backend task must run every hour, but only on one of three backend instances. What should you use?",
+      "options": [
+        "A timer in the plugin code",
+        "The lifecycle service",
+        "The scheduler service",
+        "A CronJob for each instance"
+      ],
+      "answer": 2,
+      "explanation": "Scheduler dùng database chung để phối hợp nên mỗi lượt chỉ một instance chạy.",
+      "source": "https://backstage.io/docs/backend-system/core-services/index"
+    },
+    {
+      "id": "cba-m06",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "How do you add an installed backend plugin to the backend?",
+      "options": [
+        "Register it in the frontend with a route reference",
+        "List it under plugins in the app-config.yaml only",
+        "Copy its source code to the folder of the backend",
+        "Call backend.add with the import of the plugin"
+      ],
+      "answer": 3,
+      "explanation": "Trong packages/backend/src/index.ts: backend.add(import('...')).",
+      "source": "https://backstage.io/docs/backend-system/building-plugins-and-modules/index"
+    },
+    {
+      "id": "cba-m07",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "What is an extension point in the backend system?",
+      "options": [
+        "A URL path that is open to users without a login",
+        "An interface that a plugin offers to its modules",
+        "A place in the user interface for a new button",
+        "A file in which the plugin saves its settings"
+      ],
+      "answer": 1,
+      "explanation": "Plugin đăng ký extension point, module nhận nó làm dependency để thêm tính năng.",
+      "source": "https://backstage.io/docs/backend-system/architecture/index"
+    },
+    {
+      "id": "cba-m08",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which of these belongs in a frontend plugin?",
+      "options": [
+        "A job that reads all repositories every hour",
+        "A check of the permission before a deletion",
+        "A database migration for a new plugin table",
+        "A React component that shows data from an API"
+      ],
+      "answer": 3,
+      "explanation": "Frontend lo hiển thị. Job, database và kiểm tra quyền thuộc backend.",
+      "source": "https://backstage.io/docs/frontend-system/architecture/index"
+    },
+    {
+      "id": "cba-m09",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "What is the purpose of the ref in a Utility API?",
+      "options": [
+        "The ref stores the password that the API needs to work",
+        "The ref is the URL of the backend that serves the API",
+        "The ref counts how many components are using the API",
+        "Code asks for the API by its ref, not by a fixed class"
+      ],
+      "answer": 3,
+      "explanation": "Nhờ ref, app thay được phần thực hiện mà component không phải sửa.",
+      "source": "https://backstage.io/docs/frontend-system/utility-apis/index"
+    },
+    {
+      "id": "cba-m10",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A template must create files from a folder and fill in the values of the user. Which action does this?",
+      "options": [
+        "catalog:write",
+        "fetch:template",
+        "publish:github",
+        "fetch:plain"
+      ],
+      "answer": 1,
+      "explanation": "fetch:template chép skeleton và thay biến. fetch:plain chỉ chép, không thay.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m11",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which form field in a template lets the user choose an existing Group as the owner?",
+      "options": [
+        "ui:field: OwnerPicker",
+        "ui:widget: textarea",
+        "ui:field: RepoUrlPicker",
+        "ui:field: Secret"
+      ],
+      "answer": 0,
+      "explanation": "OwnerPicker lấy danh sách từ catalog. RepoUrlPicker để chọn nơi tạo repo.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m12",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "A user enters an API token in a template form. How do you keep it out of the stored parameters?",
+      "options": [
+        "Delete the parameter in the last template step",
+        "Use ui:field: Secret and read it from secrets",
+        "Encode the value with base64 in the first step",
+        "Use a parameter with the type of password"
+      ],
+      "answer": 1,
+      "explanation": "Trường Secret không vào parameters, đọc bằng ${{ secrets.ten }}.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m13",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "How can a template step run only when the user has ticked a checkbox?",
+      "options": [
+        "Add a retry strategy to the step",
+        "Add an if condition to the step",
+        "Add the step to the output block",
+        "Add a second template for this case"
+      ],
+      "answer": 1,
+      "explanation": "if nhận biểu thức như ${{ parameters.withDocs }}, sai thì bỏ qua bước.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m14",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "How does a later template step use the URL that the step with the id publish has returned?",
+      "options": [
+        "${{ publish.result.remoteUrl }}",
+        "${{ outputs.publish.remoteUrl }}",
+        "${{ parameters.publish.remoteUrl }}",
+        "${{ steps.publish.output.remoteUrl }}"
+      ],
+      "answer": 3,
+      "explanation": "Kết quả của bước nằm trong steps.<id>.output.",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m15",
+      "domain": "customizing",
+      "level": "medium",
+      "question": "Where can you try out a template and its form while you write it?",
+      "options": [
+        "In the network tab of the browser",
+        "In the Template Editor of Backstage",
+        "In the API docs page of the catalog",
+        "In the settings page of the user"
+      ],
+      "answer": 1,
+      "explanation": "Template Editor xem trước form và chạy thử (dry run).",
+      "source": "https://backstage.io/docs/features/software-templates/writing-templates"
+    },
+    {
+      "id": "cba-m16",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Users should be able to delete only the entities that their own team owns. What kind of permission decision is this?",
+      "options": [
+        "An anonymous decision",
+        "A conditional decision",
+        "A global allow decision",
+        "A global deny decision"
+      ],
+      "answer": 1,
+      "explanation": "Kết quả phụ thuộc vào entity cụ thể, nên policy trả về điều kiện như isEntityOwner.",
+      "source": "https://backstage.io/docs/permissions/concepts"
+    },
+    {
+      "id": "cba-m17",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "What happens in a Backstage app if the permission framework is not enabled?",
+      "options": [
+        "No user is able to open the catalog pages",
+        "All entities are shown without their owners",
+        "Every signed-in user may perform all actions",
+        "Only the members of the admin group can log in"
+      ],
+      "answer": 2,
+      "explanation": "Mặc định không giới hạn quyền. Phải bật và viết policy.",
+      "source": "https://backstage.io/docs/permissions/overview"
+    },
+    {
+      "id": "cba-m18",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "Which statement about Material UI and Backstage UI is right?",
+      "options": [
+        "Material UI can be used only in the backend part of the app",
+        "Backstage UI takes all of its colors from the Material theme",
+        "Backstage UI needs a paid license for the use in production",
+        "Changing the Material UI theme does not restyle Backstage UI"
+      ],
+      "answer": 3,
+      "explanation": "Hai hệ có cách đổi màu riêng, muốn đồng bộ phải chỉnh cả hai.",
+      "source": "https://backstage.io/docs/conf/user-interface/"
+    },
+    {
+      "id": "cba-m19",
+      "domain": "customizing",
+      "level": "hard",
+      "question": "You want to replace the default sign-in page with your own providers. How do you do this in the new frontend system?",
+      "options": [
+        "Create an entity of the kind User for the page",
+        "Provide a sign-in page extension for the app",
+        "Edit the source of the core package in node_modules",
+        "Set the theme of the app to an empty object"
+      ],
+      "answer": 1,
+      "explanation": "Dùng SignInPageBlueprint tạo extension thay trang mặc định.",
+      "source": "https://backstage.io/docs/auth/"
+    },
+    {
+      "id": "cba-m20",
+      "domain": "development",
+      "level": "medium",
+      "question": "Which command starts the frontend and the backend for local development?",
+      "options": [
+        "yarn build",
+        "yarn dev:all",
+        "yarn new",
+        "yarn start"
+      ],
+      "answer": 3,
+      "explanation": "Chạy ở gốc repo, frontend cổng 3000 và backend cổng 7007.",
+      "source": "https://backstage.io/docs/getting-started/"
+    },
+    {
+      "id": "cba-m21",
+      "domain": "development",
+      "level": "hard",
+      "question": "On which ports do the frontend and the backend listen during local development by default?",
+      "options": [
+        "5000 and 5432",
+        "80 and 443",
+        "3000 and 7007",
+        "8080 and 9090"
+      ],
+      "answer": 2,
+      "explanation": "Frontend 3000, backend 7007. Trong image đóng gói thì backend phục vụ cả frontend ở 7007.",
+      "source": "https://backstage.io/docs/getting-started/"
+    },
+    {
+      "id": "cba-m22",
+      "domain": "development",
+      "level": "hard",
+      "question": "In a standard Docker image of Backstage, how does the browser get the frontend files?",
+      "options": [
+        "The backend serves them with the app-backend plugin",
+        "The browser downloads them from the npm registry",
+        "A second container with Nginx is always required",
+        "The database sends them as part of each request"
+      ],
+      "answer": 0,
+      "explanation": "Plugin app-backend phục vụ bundle frontend, nên một container là đủ.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-m23",
+      "domain": "development",
+      "level": "hard",
+      "question": "You want to serve the frontend from a CDN instead of the backend. Is this possible?",
+      "options": [
+        "No, the frontend must run in the backend process",
+        "Yes, but then the catalog can no longer be used",
+        "Yes, build it separately and host the static files",
+        "No, because the frontend needs a Node.js server"
+      ],
+      "answer": 2,
+      "explanation": "Frontend là file tĩnh nên đặt ở đâu cũng được, chỉ cần trỏ backend.baseUrl đúng.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-m24",
+      "domain": "development",
+      "level": "hard",
+      "question": "What does the --immutable flag do in yarn install --immutable?",
+      "options": [
+        "It installs only the production packages",
+        "It fails if the lockfile would have to change",
+        "It installs all packages as read-only files",
+        "It skips packages with native dependencies"
+      ],
+      "answer": 1,
+      "explanation": "Bảo đảm CI cài đúng các phiên bản đã khóa trong yarn.lock.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-m25",
+      "domain": "development",
+      "level": "hard",
+      "question": "Why is the Docker build context of the host build the root of the repository?",
+      "options": [
+        "The backend reads the source code of all plugins when it runs",
+        "The Dockerfile copies the bundles and the lockfile from there",
+        "The Dockerfile can only be stored in the root of a repository",
+        "The image must contain the full Git history of the repository"
+      ],
+      "answer": 1,
+      "explanation": "Lệnh: docker image build . -f packages/backend/Dockerfile, để lấy được yarn.lock và packages/backend/dist.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-m26",
+      "domain": "development",
+      "level": "medium",
+      "question": "Which file at the root of a Backstage repository lists the workspaces and the common scripts?",
+      "options": [
+        "catalog-info.yaml",
+        "app-config.yaml",
+        "package.json",
+        "tsconfig.json"
+      ],
+      "answer": 2,
+      "explanation": "package.json gốc khai workspaces và các script như start, tsc, test.",
+      "source": "https://backstage.io/docs/tooling/cli/build-system"
+    },
+    {
+      "id": "cba-m27",
+      "domain": "development",
+      "level": "hard",
+      "question": "A team writes a small library of functions that only backend plugins use. Which package role fits?",
+      "options": [
+        "cli",
+        "node-library",
+        "frontend-plugin",
+        "web-library"
+      ],
+      "answer": 1,
+      "explanation": "node-library cho code chạy ở Node, web-library cho trình duyệt, common-library cho cả hai.",
+      "source": "https://backstage.io/docs/tooling/cli/build-system"
+    },
+    {
+      "id": "cba-m28",
+      "domain": "development",
+      "level": "hard",
+      "question": "Code must be shared by a frontend plugin and its backend plugin, for example types. Where should it go?",
+      "options": [
+        "In the backend plugin, imported by the frontend",
+        "In the frontend plugin, imported by the backend",
+        "In a copy that is kept in both of the packages",
+        "In a common library package of the plugin"
+      ],
+      "answer": 3,
+      "explanation": "Gói -common với role common-library, không phụ thuộc React hay Node.",
+      "source": "https://backstage.io/docs/tooling/cli/build-system"
+    },
+    {
+      "id": "cba-m29",
+      "domain": "development",
+      "level": "hard",
+      "question": "What do backstage-cli repo lint and repo test work on?",
+      "options": [
+        "Only the backend package",
+        "Only the changed lines",
+        "All packages of the repository",
+        "Only the root package.json"
+      ],
+      "answer": 2,
+      "explanation": "Lệnh repo chạy cho cả repo, lệnh package chạy cho một gói. Thêm --since để giới hạn theo thay đổi.",
+      "source": "https://backstage.io/docs/tooling/cli/commands"
+    },
+    {
+      "id": "cba-m30",
+      "domain": "development",
+      "level": "hard",
+      "question": "Which tool shows what changed in the create-app template between two Backstage releases?",
+      "options": [
+        "Backstage Template Editor",
+        "Backstage Upgrade Helper",
+        "TechDocs preview server",
+        "Software Catalog graph"
+      ],
+      "answer": 1,
+      "explanation": "Công cụ này so hai bản và cho thấy các file cần tự sửa.",
+      "source": "https://backstage.io/docs/getting-started/keeping-backstage-updated"
+    },
+    {
+      "id": "cba-m31",
+      "domain": "development",
+      "level": "hard",
+      "question": "The backend builds a file called bundle.tar.gz. What does it contain?",
+      "options": [
+        "The built backend with its local package dependencies",
+        "A backup of the PostgreSQL database of the backend",
+        "The documentation pages that TechDocs has generated",
+        "The complete node_modules folder of the repository"
+      ],
+      "answer": 0,
+      "explanation": "bundle.tar.gz chứa code đã build. Dependency từ npm được cài trong image theo yarn.lock.",
+      "source": "https://backstage.io/docs/deployment/docker"
+    },
+    {
+      "id": "cba-m32",
+      "domain": "development",
+      "level": "hard",
+      "question": "Where does the API server code of your own Backstage instance live?",
+      "options": [
+        "node_modules/.cache",
+        "plugins/common",
+        "packages/app",
+        "packages/backend"
+      ],
+      "answer": 3,
+      "explanation": "packages/backend là app backend, nơi ghép các plugin backend lại.",
+      "source": "https://backstage.io/docs/getting-started/"
+    },
+    {
+      "id": "cba-m33",
+      "domain": "development",
+      "level": "hard",
+      "question": "Which TypeScript check should run in CI for every pull request in a Backstage repository?",
+      "options": [
+        "yarn new",
+        "yarn versions:bump",
+        "yarn tsc",
+        "yarn start"
+      ],
+      "answer": 2,
+      "explanation": "yarn tsc bắt lỗi kiểu trước khi build, thường đi cùng lint và test.",
+      "source": "https://backstage.io/docs/tooling/cli/build-system"
+    },
+    {
+      "id": "cba-m34",
+      "domain": "development",
+      "level": "hard",
+      "question": "A pull request upgrades only @backstage/core-components by hand. What is the risk?",
+      "options": [
+        "It changes the license of all of the other packages",
+        "It forces the use of a different database in production",
+        "It may not work with the versions of the other packages",
+        "It deletes the custom plugins in the plugins folder"
+      ],
+      "answer": 2,
+      "explanation": "Các gói cùng bản phát hành mới chắc chắn hợp nhau, nên dùng versions:bump.",
+      "source": "https://backstage.io/docs/getting-started/keeping-backstage-updated"
+    },
+    {
+      "id": "cba-m35",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "In app-config.yaml, how do you insert the environment variable POSTGRES_HOST?",
+      "options": [
+        "$(POSTGRES_HOST)",
+        "${POSTGRES_HOST}",
+        "%POSTGRES_HOST%",
+        "{{ POSTGRES_HOST }}"
+      ],
+      "answer": 1,
+      "explanation": "Backstage thay ${TEN} khi nạp cấu hình. Muốn viết ký tự $ thật thì dùng $$.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-m36",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "What does the $file key do in a Backstage configuration?",
+      "options": [
+        "It writes the configuration into a new file",
+        "It checks that a file with this name exists",
+        "It sends the file to the frontend as an asset",
+        "It reads the value from the content of a file"
+      ],
+      "answer": 3,
+      "explanation": "Hợp để đọc secret được mount thành file. $include thì nạp cấu trúc từ JSON hoặc YAML.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-m37",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Which config key tells the frontend where to find the backend?",
+      "options": [
+        "backend.listen",
+        "backend.baseUrl",
+        "app.title",
+        "organization.name"
+      ],
+      "answer": 1,
+      "explanation": "backend.baseUrl là địa chỉ công khai mà trình duyệt gọi. backend.listen là cổng lắng nghe.",
+      "source": "https://backstage.io/docs/conf/writing"
+    },
+    {
+      "id": "cba-m38",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "The browser blocks requests from the app to the backend on another domain. Which setting do you check?",
+      "options": [
+        "backend.cors.origin",
+        "techdocs.builder",
+        "backend.database.client",
+        "app.support.url"
+      ],
+      "answer": 0,
+      "explanation": "Khác domain thì phải khai CORS với đúng origin của app.",
+      "source": "https://backstage.io/docs/getting-started/config/authentication"
+    },
+    {
+      "id": "cba-m39",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "How are PostgreSQL credentials given to Backstage on Kubernetes in a good way?",
+      "options": [
+        "A ConfigMap that is mounted in the frontend pod",
+        "A label on the Deployment of the Backstage pod",
+        "A fixed value in the app-config.yaml of the image",
+        "A Secret that is exposed as environment variables"
+      ],
+      "answer": 3,
+      "explanation": "Secret rồi tham chiếu ${POSTGRES_PASSWORD} trong app-config.",
+      "source": "https://backstage.io/docs/deployment/k8s"
+    },
+    {
+      "id": "cba-m40",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "The database of Backstage is lost, but all catalog-info.yaml files are still in Git. What can be restored?",
+      "options": [
+        "Only the TechDocs pages, because they use Markdown",
+        "The catalog entities, because they are read again",
+        "Nothing, because the entities exist only in the database",
+        "Everything, because Git also stores the user settings"
+      ],
+      "answer": 1,
+      "explanation": "Entity được nạp lại từ nguồn. Dữ liệu chỉ có trong database, như lịch sử template, thì mất.",
+      "source": "https://backstage.io/docs/features/software-catalog/life-of-an-entity"
+    },
+    {
+      "id": "cba-m41",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "With several plugins on one PostgreSQL server, how does Backstage separate their data by default?",
+      "options": [
+        "All plugins use a different user in the frontend",
+        "Each plugin gets its own PostgreSQL server",
+        "All plugins write to one common table",
+        "Each plugin gets its own logical database"
+      ],
+      "answer": 3,
+      "explanation": "Tên mặc định dạng backstage_plugin_<id>. Có thể đổi sang chia theo schema.",
+      "source": "https://backstage.io/docs/tutorials/switching-sqlite-postgres"
+    },
+    {
+      "id": "cba-m42",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "In TechDocs, what does techdocs.builder: external mean?",
+      "options": [
+        "Docs are built outside of Backstage, for example in CI",
+        "Docs are built by an external company for each release",
+        "Docs are built only when a user from outside opens them",
+        "Docs are stored in a wiki that is not part of the app"
+      ],
+      "answer": 0,
+      "explanation": "external thì backend chỉ đọc bản đã build. local thì backend tự build.",
+      "source": "https://backstage.io/docs/features/techdocs/configuration"
+    },
+    {
+      "id": "cba-m43",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Which publisher should TechDocs use when several backend instances run in production?",
+      "options": [
+        "An object storage such as Amazon S3",
+        "The PostgreSQL database of the catalog",
+        "The memory cache of each instance",
+        "The local disk of the first instance"
+      ],
+      "answer": 0,
+      "explanation": "Mọi instance đọc chung từ S3, GCS hoặc Azure Blob.",
+      "source": "https://backstage.io/docs/features/techdocs/configuration"
+    },
+    {
+      "id": "cba-m44",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Which file does a component repository need so that TechDocs can build a site from its docs folder?",
+      "options": [
+        "docs.config.js",
+        "mkdocs.yml",
+        "README.txt",
+        "techdocs.json"
+      ],
+      "answer": 1,
+      "explanation": "mkdocs.yml ghi tên site, mục lục và plugin techdocs-core.",
+      "source": "https://backstage.io/docs/features/techdocs/creating-and-publishing"
+    },
+    {
+      "id": "cba-m45",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Users sign in with GitHub. Where do you put the client ID and the client secret of the OAuth app?",
+      "options": [
+        "Under spec.profile of every User entity in Git",
+        "Under auth.providers.github in the configuration",
+        "Under proxy.endpoints of the GitHub plugin in the app",
+        "Under catalog.providers.github in the configuration"
+      ],
+      "answer": 1,
+      "explanation": "auth.providers là cho đăng nhập. integrations và catalog.providers là cho đọc repo.",
+      "source": "https://backstage.io/docs/auth/github/provider"
+    },
+    {
+      "id": "cba-m46",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "What is the integrations section in the configuration used for?",
+      "options": [
+        "The mapping of external users to User entities",
+        "Access to code hosts such as GitHub or GitLab",
+        "The connection between two Backstage instances",
+        "The list of plugins that the app has installed"
+      ],
+      "answer": 1,
+      "explanation": "integrations giữ host và token để backend đọc file, tạo repo.",
+      "source": "https://backstage.io/docs/integrations/"
+    },
+    {
+      "id": "cba-m47",
+      "domain": "infrastructure",
+      "level": "hard",
+      "question": "Backstage runs with an in-memory SQLite database in a pod. What happens after a restart?",
+      "options": [
+        "The catalog is copied from the browser of a user",
+        "All data that was only in the database is gone",
+        "The pod cannot start without a backup of the data",
+        "The data is loaded from the last pod by default"
+      ],
+      "answer": 1,
+      "explanation": "SQLite trong bộ nhớ chỉ để phát triển. Production dùng PostgreSQL.",
+      "source": "https://backstage.io/docs/getting-started/config/database"
+    },
+    {
+      "id": "cba-m48",
+      "domain": "catalog",
+      "level": "medium",
+      "question": "What is the usual name of the file that describes an entity in a repository?",
+      "options": [
+        "entity.yml",
+        "catalog-info.yaml",
+        "backstage.json",
+        "component.toml"
+      ],
+      "answer": 1,
+      "explanation": "Tên khác cũng được, nhưng catalog-info.yaml là quy ước và được discovery tìm.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m49",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Which four fields are at the top level of every entity descriptor?",
+      "options": [
+        "name, owner, type and lifecycle",
+        "id, title, description and tags",
+        "apiVersion, kind, metadata and spec",
+        "kind, status, relations and data"
+      ],
+      "answer": 2,
+      "explanation": "Giống cách viết resource của Kubernetes.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m50",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Which spec field of a Component says whether it is experimental, in production or deprecated?",
+      "options": [
+        "spec.system",
+        "spec.type",
+        "spec.profile",
+        "spec.lifecycle"
+      ],
+      "answer": 3,
+      "explanation": "lifecycle nói mức trưởng thành. type nói loại như service, website, library.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m51",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What is the difference between a System and a Domain?",
+      "options": [
+        "A Domain groups Systems of one business area",
+        "A System is a server on which a Domain is running",
+        "A Domain is a DNS name that a System is using",
+        "A System groups Domains of one business area"
+      ],
+      "answer": 0,
+      "explanation": "System gom component và API cùng làm một chức năng. Domain gom các System liên quan.",
+      "source": "https://backstage.io/docs/features/software-catalog/system-model"
+    },
+    {
+      "id": "cba-m52",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "A web app calls an API of another team. Which field describes this in the Component of the web app?",
+      "options": [
+        "spec.consumesApis",
+        "spec.memberOf",
+        "spec.providesApis",
+        "spec.subcomponentOf"
+      ],
+      "answer": 0,
+      "explanation": "providesApis là API mình cung cấp, consumesApis là API mình gọi.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m53",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "An API entity uses spec.type: openapi. What does spec.definition hold?",
+      "options": [
+        "The names of all teams that may call this API",
+        "The API specification itself, or a reference to it",
+        "The TypeScript code of the server for this API",
+        "The URL of the dashboard that shows the API load"
+      ],
+      "answer": 1,
+      "explanation": "definition chứa nội dung OpenAPI, thường nạp bằng $text từ file khác.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m54",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Which kind of entity lets a registered file point to many other catalog files?",
+      "options": [
+        "Resource",
+        "Domain",
+        "Template",
+        "Location"
+      ],
+      "answer": 3,
+      "explanation": "Location có spec.targets liệt kê các file khác.",
+      "source": "https://backstage.io/docs/features/software-catalog/descriptor-format"
+    },
+    {
+      "id": "cba-m55",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What does the namespace of an entity default to when it is not set?",
+      "options": [
+        "backstage",
+        "default",
+        "the name of the owner",
+        "the name of the repository"
+      ],
+      "answer": 1,
+      "explanation": "Không ghi thì là default, nên component:petstore nghĩa là component:default/petstore.",
+      "source": "https://backstage.io/docs/features/software-catalog/references"
+    },
+    {
+      "id": "cba-m56",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What is the task of a processor in the catalog?",
+      "options": [
+        "It draws the relations between entities as a graph in the UI",
+        "It copies the entities to a second Backstage instance",
+        "It validates and enriches entities and can emit new ones",
+        "It decides which users are allowed to read an entity"
+      ],
+      "answer": 2,
+      "explanation": "Processor chạy trong bước processing: đọc location, kiểm tra, thêm annotation, sinh relation.",
+      "source": "https://backstage.io/docs/features/software-catalog/life-of-an-entity"
+    },
+    {
+      "id": "cba-m57",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Teams and users already exist in the company directory. How should they get into the catalog?",
+      "options": [
+        "With a manual entry for each new person who joins",
+        "With a software template that each user has to fill in",
+        "With a proxy that sends the users to the directory",
+        "With an organization data provider, such as LDAP"
+      ],
+      "answer": 3,
+      "explanation": "Có provider cho LDAP, Microsoft Entra ID, GitHub org, tự đồng bộ User và Group.",
+      "source": "https://backstage.io/docs/integrations/ldap/org"
+    },
+    {
+      "id": "cba-m58",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "A catalog file gets a syntax error in a new commit. What does the catalog show for the entity?",
+      "options": [
+        "No entity, because it is deleted immediately",
+        "The last valid version, together with an error",
+        "An empty entity without an owner or a type",
+        "The version of the oldest commit of the file"
+      ],
+      "answer": 1,
+      "explanation": "Bản lỗi không thay bản tốt trước đó. Lỗi hiện trên trang entity.",
+      "source": "https://backstage.io/docs/features/software-catalog/life-of-an-entity"
+    },
+    {
+      "id": "cba-m59",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "What are annotations in an entity mainly used for?",
+      "options": [
+        "To show a colored label in the search results",
+        "To give a user the permission to edit the file",
+        "To set the number of replicas of a component",
+        "To link the entity to data in external systems"
+      ],
+      "answer": 3,
+      "explanation": "Plugin đọc annotation để biết tìm dữ liệu ở đâu. Tags mới dùng để phân loại và lọc.",
+      "source": "https://backstage.io/docs/features/software-catalog/well-known-annotations"
+    },
+    {
+      "id": "cba-m60",
+      "domain": "catalog",
+      "level": "hard",
+      "question": "Two Components belong to the same System. Which field creates this relation?",
+      "options": [
+        "spec.targets in the System",
+        "spec.system in both Components",
+        "spec.owner in both Components",
+        "metadata.tags in the System"
+      ],
+      "answer": 1,
+      "explanation": "spec.system sinh quan hệ partOf, và System có hasPart theo chiều ngược.",
+      "source": "https://backstage.io/docs/features/software-catalog/well-known-relations"
+    }
+  ]
+}

@@ -1,0 +1,905 @@
+{
+  "cert": "CGOA",
+  "questions": [
+    {
+      "id": "cgoa-m01",
+      "domain": "principles",
+      "level": "medium",
+      "question": "In which order do the four GitOps principles appear in the OpenGitOps document?",
+      "options": [
+        "Declarative, versioned and immutable, pulled, reconciled",
+        "Pulled, declarative, reconciled, versioned and immutable",
+        "Versioned and immutable, pulled, declarative, reconciled",
+        "Declarative, tested, deployed, monitored and reviewed"
+      ],
+      "answer": 0,
+      "explanation": "Khai báo, có version và bất biến, tự động kéo về, liên tục đối chiếu.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m02",
+      "domain": "principles",
+      "level": "medium",
+      "question": "A team documents its system as a list of kubectl commands to run in order. Which principle is not met?",
+      "options": [
+        "Pulled Automatically",
+        "Declarative",
+        "Continuously Reconciled",
+        "Versioned and Immutable"
+      ],
+      "answer": 1,
+      "explanation": "Danh sách lệnh là mệnh lệnh từng bước, không phải mô tả trạng thái mong muốn.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m03",
+      "domain": "principles",
+      "level": "hard",
+      "question": "An agent in the cluster applies the desired state once at installation and then stops. Which principle is broken?",
+      "options": [
+        "Continuously Reconciled",
+        "Versioned and Immutable",
+        "Pulled Automatically",
+        "Declarative"
+      ],
+      "answer": 0,
+      "explanation": "Agent phải tiếp tục quan sát và thử áp dụng, không phải một lần rồi thôi.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m04",
+      "domain": "principles",
+      "level": "hard",
+      "question": "A pipeline uses an SSH key to push manifests into the cluster whenever a developer clicks a button. What is the main difference from GitOps?",
+      "options": [
+        "Changes are stored in a repository, not in a database",
+        "Changes are made by developers, not by an operator",
+        "Changes are pushed from outside, not pulled by an agent",
+        "Changes are described by manifests, not by a script"
+      ],
+      "answer": 2,
+      "explanation": "GitOps cần agent bên trong tự kéo trạng thái mong muốn về.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m05",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Why does immutability of versions matter for a rollback?",
+      "options": [
+        "An old version can be edited to include the latest hotfix",
+        "An old version is always newer than the live cluster state",
+        "An old version still holds exactly the same state as before",
+        "An old version is deleted when it is no longer in use"
+      ],
+      "answer": 2,
+      "explanation": "Version không đổi nội dung thì quay lại đúng trạng thái đã từng chạy tốt.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m06",
+      "domain": "principles",
+      "level": "hard",
+      "question": "A cluster admin edits a ConfigMap by hand to fix an outage, and it works. The GitOps agent has self-healing on. What happens next?",
+      "options": [
+        "The edit makes the agent stop until an admin restarts it",
+        "The edit is copied to the state store by the agent itself",
+        "The edit stays, because manual changes have a higher priority",
+        "The edit is reverted unless it is also made in the state store"
+      ],
+      "answer": 3,
+      "explanation": "Nguồn đúng là state store. Muốn giữ thay đổi thì phải commit nó.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m07",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Which situation is the best sign that a system follows the declarative principle?",
+      "options": [
+        "The deployment script prints a log line for every single step",
+        "The same definition can be applied again with no extra effect",
+        "The engineers know the right order of commands by heart",
+        "The pipeline asks for a confirmation before each change"
+      ],
+      "answer": 1,
+      "explanation": "Mô tả kết quả cuối thì áp lại nhiều lần vẫn ra cùng một trạng thái.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m08",
+      "domain": "principles",
+      "level": "hard",
+      "question": "A company applies GitOps to DNS records with a controller that is not based on Kubernetes. Is this valid GitOps?",
+      "options": [
+        "No, because GitOps needs the Kubernetes API server",
+        "Yes, but only if the records are stored in etcd",
+        "No, because DNS records cannot be declarative",
+        "Yes, if the four principles are met by the system"
+      ],
+      "answer": 3,
+      "explanation": "Bốn nguyên tắc không nhắc tới Kubernetes hay công cụ cụ thể nào.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m09",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Which weakness does a push pipeline have when a person changes the cluster directly?",
+      "options": [
+        "It reverts the change within a few seconds",
+        "It blocks the change with an admission webhook",
+        "It saves the change as a new commit in Git",
+        "It does not notice the change until it runs again"
+      ],
+      "answer": 3,
+      "explanation": "Pipeline chỉ chạy khi có sự kiện. Agent đối chiếu liên tục nên thấy ngay sự sai lệch.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m10",
+      "domain": "principles",
+      "level": "medium",
+      "question": "What does \"pulled automatically\" say about who starts a deployment?",
+      "options": [
+        "The developers upload manifests to the API server",
+        "Software agents fetch the desired state on their own",
+        "The Git server opens a connection to the cluster",
+        "A release manager runs the deployment command by hand"
+      ],
+      "answer": 1,
+      "explanation": "Agent tự lấy khai báo từ nguồn, không cần người hay hệ thống ngoài đẩy vào.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m11",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Desired state is stored in Git, but anyone can force-push to the main branch. Which quality is at risk?",
+      "options": [
+        "A complete and unchanged version history",
+        "The ability of the agent to pull the state",
+        "The declarative format of the manifests",
+        "The frequency of the reconciliation loop"
+      ],
+      "answer": 0,
+      "explanation": "Force-push viết lại lịch sử. Bảo vệ nhánh để giữ version đầy đủ và bất biến.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m12",
+      "domain": "principles",
+      "level": "hard",
+      "question": "An agent cannot reach the Git server for one hour. What should a well-designed GitOps system do in this time?",
+      "options": [
+        "Create an empty repository and start from there",
+        "Keep the cluster at the last known desired state",
+        "Allow all manual changes until Git is available",
+        "Delete all workloads that came from the repository"
+      ],
+      "answer": 1,
+      "explanation": "Agent còn bản đã kéo gần nhất nên vẫn đối chiếu được. Chỉ thay đổi mới là phải chờ.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m13",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Which one is a benefit of keeping the full desired state in a versioned store for disaster recovery?",
+      "options": [
+        "The users are moved to another region without a plan",
+        "A new cluster can be rebuilt from the same definitions",
+        "The data of all databases is restored from the store",
+        "The failed cluster repairs its own broken hardware"
+      ],
+      "answer": 1,
+      "explanation": "Trỏ agent của cluster mới vào cùng nguồn là dựng lại được cấu hình. Dữ liệu thì phải backup riêng.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m14",
+      "domain": "principles",
+      "level": "hard",
+      "question": "A Deployment has no replicas field in Git because an autoscaler manages it. Does this conflict with GitOps?",
+      "options": [
+        "No, because the agent ignores all changes to Deployments",
+        "Yes, because an autoscaler cannot run in a GitOps cluster",
+        "Yes, because every single field of an object must be in Git",
+        "No, a field that Git does not declare can be left to a controller"
+      ],
+      "answer": 3,
+      "explanation": "Chỉ khai những gì muốn quản lý. Để trống replicas thì HPA điều khiển mà không gây lệch.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+    },
+    {
+      "id": "cgoa-m15",
+      "domain": "principles",
+      "level": "hard",
+      "question": "What do the principles say about the format in which desired state is written?",
+      "options": [
+        "It must be YAML that a Kubernetes cluster accepts",
+        "It must be declarative, but no format is required",
+        "It must be a Helm chart with one values file",
+        "It must be generated by a CI pipeline from code"
+      ],
+      "answer": 1,
+      "explanation": "Nguyên tắc chỉ yêu cầu khai báo. YAML, JSON hay ngôn ngữ khác đều được.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m16",
+      "domain": "principles",
+      "level": "hard",
+      "question": "The desired state is correct, but the agent has no permission to create a namespace. What is the state of the system?",
+      "options": [
+        "It is rolled back to the version before the last one",
+        "It has diverged and the agent keeps reporting the failure",
+        "It is in sync, because the definition itself is correct",
+        "It is no longer GitOps, because one apply has failed"
+      ],
+      "answer": 1,
+      "explanation": "Thực tế chưa khớp mong muốn nên vẫn là lệch. Agent báo lỗi và thử lại.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m17",
+      "domain": "principles",
+      "level": "medium",
+      "question": "Which event should be enough to change production in a mature GitOps setup?",
+      "options": [
+        "An engineer logs in to a node and edits a file",
+        "A chat message is sent to the operations team",
+        "A reviewed change is merged into the state store",
+        "A ticket is closed by the change advisory board"
+      ],
+      "answer": 2,
+      "explanation": "Thay đổi được duyệt và gộp vào nguồn là đủ, phần còn lại agent lo.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m18",
+      "domain": "principles",
+      "level": "hard",
+      "question": "Two agents manage the same Deployment from two different repositories. What is the likely result?",
+      "options": [
+        "They elect a leader, and the other one stops",
+        "They split the replicas evenly between them",
+        "They merge both definitions into a third one",
+        "They keep overwriting each other's changes"
+      ],
+      "answer": 3,
+      "explanation": "Mỗi đối tượng chỉ nên có một nguồn sự thật, nếu không hai agent giằng co mãi.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m19",
+      "domain": "terminology",
+      "level": "medium",
+      "question": "What is the desired state of a system?",
+      "options": [
+        "The result of the last health check of the workloads",
+        "The configuration data that is enough to recreate the system",
+        "The list of errors that the system has had in the past",
+        "The current number of pods that run in the cluster"
+      ],
+      "answer": 1,
+      "explanation": "Desired state là toàn bộ cấu hình đủ để dựng lại hệ thống sao cho hành vi như cũ.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m20",
+      "domain": "terminology",
+      "level": "medium",
+      "question": "What is the actual state in GitOps?",
+      "options": [
+        "What the team plans to deploy during the next sprint",
+        "What the pipeline has built and pushed to a registry",
+        "What is stored in the main branch of the repository",
+        "What is really running in the managed environment now"
+      ],
+      "answer": 3,
+      "explanation": "Actual state là trạng thái thật đang chạy, agent đem so với desired state.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m21",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "Which term is used for the place where immutable versions of desired state are kept?",
+      "options": [
+        "Service catalog",
+        "Artifact cache",
+        "State store",
+        "Control plane"
+      ],
+      "answer": 2,
+      "explanation": "Git là ví dụ phổ biến nhất của state store, nhưng không phải duy nhất.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m22",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "What does a software agent do in the GitOps glossary's sense of reconciliation?",
+      "options": [
+        "It compares both states and acts to reduce the difference",
+        "It compiles the source code and signs the container image",
+        "It approves pull requests that pass all of the tests",
+        "It sends the bill for the used resources to each team"
+      ],
+      "answer": 0,
+      "explanation": "Agent so desired với actual rồi hành động để thu hẹp khoảng cách.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m23",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "A controller reads metrics after a deployment and pauses the rollout when errors rise. Which GitOps term covers these metrics?",
+      "options": [
+        "Drift",
+        "State store",
+        "Feedback",
+        "Desired state"
+      ],
+      "answer": 2,
+      "explanation": "Feedback là thông tin về kết quả của lần áp dụng, dùng để quyết định bước tiếp.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m24",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "An Argo CD application shows OutOfSync but Healthy. Which description is right?",
+      "options": [
+        "The workload is blocked until a user has approved it",
+        "The workload runs well but differs from the state in Git",
+        "The workload matches Git but its pods keep crashing",
+        "The workload was deleted and must be created again"
+      ],
+      "answer": 1,
+      "explanation": "Sync status so với Git. Health status cho biết ứng dụng chạy tốt không. Hai việc độc lập.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/core_concepts/"
+    },
+    {
+      "id": "cgoa-m25",
+      "domain": "terminology",
+      "level": "medium",
+      "question": "What is meant by a \"single source of truth\"?",
+      "options": [
+        "One dashboard that shows the metrics of all services",
+        "One agreed place that defines how the system should be",
+        "One administrator who may change the running system",
+        "One cluster that holds the workloads of all the teams"
+      ],
+      "answer": 1,
+      "explanation": "Mọi thay đổi đi qua một nơi, nên ai cũng biết hệ thống phải như thế nào.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m26",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "Which pair of terms describes an imperative and a declarative action?",
+      "options": [
+        "The replica count should be five, and scale to five now",
+        "Read the log now, and delete the pod after an hour",
+        "Scale to five now, and the replica count should be five",
+        "Build an image now, and push the image to a registry"
+      ],
+      "answer": 2,
+      "explanation": "Mệnh lệnh nói phải làm gì. Khai báo nói kết quả phải ra sao.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m27",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "What is idempotency, and why is it useful for reconciliation?",
+      "options": [
+        "An action can be undone, so mistakes do not need a review",
+        "Repeating an action gives the same result, so retries are safe",
+        "Each action creates a new version, so the history is complete",
+        "An action runs only once, so the agent needs no permission"
+      ],
+      "answer": 1,
+      "explanation": "Vòng đối chiếu lặp lại liên tục, nên áp lại nhiều lần không được sinh tác dụng phụ.",
+      "source": "https://github.com/open-gitops/documents/blob/main/GLOSSARY.md"
+    },
+    {
+      "id": "cgoa-m28",
+      "domain": "terminology",
+      "level": "medium",
+      "question": "What does CI stand for in CI/CD, and what is its main job?",
+      "options": [
+        "Cluster integration, to join new nodes to the cluster",
+        "Continuous inspection, to watch the live cluster state",
+        "Central infrastructure, to host the Git repositories",
+        "Continuous integration, to build and test each change"
+      ],
+      "answer": 3,
+      "explanation": "CI lo build và test mỗi thay đổi. Phần đưa ra môi trường là CD.",
+      "source": "https://fluxcd.io/flux/concepts/"
+    },
+    {
+      "id": "cgoa-m29",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "In Flux, what is a Source?",
+      "options": [
+        "A container that builds application code from a repository",
+        "A user who has the right to merge into the main branch",
+        "An object that says where the desired state is fetched from",
+        "A metric that reports the lag of the reconciliation"
+      ],
+      "answer": 2,
+      "explanation": "GitRepository, OCIRepository, HelmRepository, Bucket đều là source.",
+      "source": "https://fluxcd.io/flux/concepts/"
+    },
+    {
+      "id": "cgoa-m30",
+      "domain": "terminology",
+      "level": "hard",
+      "question": "What is progressive delivery?",
+      "options": [
+        "A release process that delivers one feature in each sprint",
+        "A gradual release that is controlled by checks on real data",
+        "A pipeline that gets faster with each release of the product",
+        "A plan that moves workloads from old clusters to new ones"
+      ],
+      "answer": 1,
+      "explanation": "Canary, blue-green có phân tích tự động đều thuộc progressive delivery.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/concepts/"
+    },
+    {
+      "id": "cgoa-m31",
+      "domain": "patterns",
+      "level": "medium",
+      "question": "What does a Kustomize overlay contain?",
+      "options": [
+        "Changes on top of a base for one environment",
+        "The encrypted secrets of all environments",
+        "A list of clusters where the base is applied",
+        "A full copy of all manifests of the base"
+      ],
+      "answer": 0,
+      "explanation": "Overlay chỉ ghi phần khác biệt so với base.",
+      "source": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+    },
+    {
+      "id": "cgoa-m32",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "Why is one long-lived Git branch per environment often discouraged?",
+      "options": [
+        "Branches make the rendered manifests larger than folders",
+        "A branch cannot be protected against direct changes",
+        "An agent can read only the main branch of a repository",
+        "Branches drift apart, and merges carry unwanted changes"
+      ],
+      "answer": 3,
+      "explanation": "Nhánh dễ lệch nhau và khó cherry-pick. Thư mục theo môi trường cho thấy khác biệt rõ hơn.",
+      "source": "https://fluxcd.io/flux/guides/repository-structure/"
+    },
+    {
+      "id": "cgoa-m33",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "A canary release receives 10% of the traffic. Which information should decide about the next step?",
+      "options": [
+        "The CPU price of the nodes on which the canary runs",
+        "The time of day at which the release has been started",
+        "Error rate and latency of the canary compared with stable",
+        "The number of commits that are included in the release"
+      ],
+      "answer": 2,
+      "explanation": "So số liệu canary với bản ổn định rồi mới tăng traffic hoặc quay lại.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/analysis/"
+    },
+    {
+      "id": "cgoa-m34",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "In a blue-green release, how is a rollback done after the switch?",
+      "options": [
+        "The new version is deleted and the old one is built again",
+        "The traffic share of the old version is raised by 5% steps",
+        "Traffic is pointed back to the old version that still runs",
+        "The database is restored from the backup of the last night"
+      ],
+      "answer": 2,
+      "explanation": "Bản cũ còn chạy một thời gian nên chỉ cần chuyển Service lại.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/features/bluegreen/"
+    },
+    {
+      "id": "cgoa-m35",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "What does a feature flag separate?",
+      "options": [
+        "The desired state from the actual state of a cluster",
+        "The deployment of code from the release of a feature",
+        "The base of an environment from all of its overlays",
+        "The build of an image from the storage of the image"
+      ],
+      "answer": 1,
+      "explanation": "Code đã lên production nhưng tính năng còn tắt. Bật cho ai, khi nào là quyết định khác.",
+      "source": "https://openfeature.dev/docs/reference/intro"
+    },
+    {
+      "id": "cgoa-m36",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "Which architecture has one Argo CD instance that deploys to twenty clusters?",
+      "options": [
+        "Standalone per cluster",
+        "Sidecar injection",
+        "Leaf and mesh",
+        "Hub and spoke"
+      ],
+      "answer": 3,
+      "explanation": "Một hub quản lý nhiều cluster: dễ vận hành, nhưng hub giữ quyền vào mọi cluster.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "id": "cgoa-m37",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "What is a disadvantage of a central GitOps instance that manages all clusters?",
+      "options": [
+        "It cannot show the state of the clusters in one place",
+        "It holds credentials for all clusters and is a big target",
+        "It can deploy only one application to each of the clusters",
+        "It needs a separate Git provider for each of the clusters"
+      ],
+      "answer": 1,
+      "explanation": "Hub bị chiếm là mất hết các cluster. Agent riêng ở mỗi cluster giảm phạm vi ảnh hưởng.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "id": "cgoa-m38",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "A team wants a temporary environment for each pull request. Which Argo CD feature supports this?",
+      "options": [
+        "The pull request generator of an ApplicationSet",
+        "The self-heal option of automated sync",
+        "The sync window of an application project",
+        "The PreSync hook of the main application"
+      ],
+      "answer": 0,
+      "explanation": "Generator tạo Application cho mỗi PR đang mở và xóa khi PR đóng.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-Pull-Request/"
+    },
+    {
+      "id": "cgoa-m39",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "A database migration must run before the new version of an app starts. How can Argo CD do this?",
+      "options": [
+        "With a sync window that opens after the migration",
+        "With a second repository only for the migration",
+        "With a health check that runs the SQL statements",
+        "With a Job that is annotated as a PreSync hook"
+      ],
+      "answer": 3,
+      "explanation": "Hook PreSync chạy xong thành công thì mới áp các manifest còn lại.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/"
+    },
+    {
+      "id": "cgoa-m40",
+      "domain": "patterns",
+      "level": "medium",
+      "question": "Which layout fits when many teams each own their applications, but a platform team owns the cluster?",
+      "options": [
+        "Separate Git providers for each of the environments",
+        "Separate repositories for the platform and for each team",
+        "One file that contains all manifests of the company",
+        "One repository in which only one person may commit"
+      ],
+      "answer": 1,
+      "explanation": "Tách repo theo quyền sở hữu để mỗi đội tự duyệt thay đổi của mình.",
+      "source": "https://fluxcd.io/flux/guides/repository-structure/"
+    },
+    {
+      "id": "cgoa-m41",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "How do Helm and GitOps fit together?",
+      "options": [
+        "The chart is rendered by users and then applied from their laptops",
+        "Helm replaces the agent, so no other tool runs inside the cluster",
+        "Helm stores the desired state, so a Git repository is not required",
+        "The chart and its values are the desired state that an agent renders"
+      ],
+      "answer": 3,
+      "explanation": "Khai chart, version và values trong nguồn. Argo CD hay Flux render rồi áp.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/helm/"
+    },
+    {
+      "id": "cgoa-m42",
+      "domain": "patterns",
+      "level": "hard",
+      "question": "Which event-driven approach reduces the delay between a commit and its deployment?",
+      "options": [
+        "A webhook that notifies the agent about the new commit",
+        "A longer interval between two polls of the repository",
+        "A manual sync that each of the developers has to start",
+        "A script that copies files directly to the cluster nodes"
+      ],
+      "answer": 0,
+      "explanation": "Webhook báo để agent kéo ngay, không phải chờ đến lượt hỏi kế tiếp.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/"
+    },
+    {
+      "id": "cgoa-m43",
+      "domain": "practices",
+      "level": "medium",
+      "question": "What is the benefit of a pull request in a GitOps workflow?",
+      "options": [
+        "Changes are reviewed and recorded before they take effect",
+        "Changes are hidden from everyone outside of the team",
+        "Changes are tested only after they reach production",
+        "Changes are applied to the cluster without any delay"
+      ],
+      "answer": 0,
+      "explanation": "PR vừa là chỗ duyệt vừa là bằng chứng ai đổi gì, vì sao.",
+      "source": "https://fluxcd.io/flux/concepts/"
+    },
+    {
+      "id": "cgoa-m44",
+      "domain": "practices",
+      "level": "hard",
+      "question": "What does configuration as code cover that infrastructure as code usually does not?",
+      "options": [
+        "Load balancers and storage volumes",
+        "Settings of applications and services",
+        "Cloud accounts and their DNS zones",
+        "Virtual machines and their networks"
+      ],
+      "answer": 1,
+      "explanation": "IaC tạo hạ tầng. CaC quản lý cấu hình của phần mềm chạy trên đó.",
+      "source": "https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md"
+    },
+    {
+      "id": "cgoa-m45",
+      "domain": "practices",
+      "level": "hard",
+      "question": "A secret was committed to Git in plain text and pushed. What is the first thing to do?",
+      "options": [
+        "Make the repository private and wait for a day",
+        "Rotate the secret, because it must be seen as leaked",
+        "Rename the file so that scanners do not find it",
+        "Delete the file with a new commit and carry on"
+      ],
+      "answer": 1,
+      "explanation": "Secret còn trong lịch sử và có thể đã bị đọc. Đổi secret trước, dọn lịch sử sau.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/"
+    },
+    {
+      "id": "cgoa-m46",
+      "domain": "practices",
+      "level": "hard",
+      "question": "How does the External Secrets approach work with GitOps?",
+      "options": [
+        "Git holds nothing, and users type the value at login",
+        "Git holds a reference, and a controller fetches the value",
+        "Git holds a hash, and the cluster computes the value",
+        "Git holds the value, and a controller deletes it later"
+      ],
+      "answer": 1,
+      "explanation": "Trong Git chỉ có tham chiếu, giá trị thật nằm ở Vault hay kho secret của cloud.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/"
+    },
+    {
+      "id": "cgoa-m47",
+      "domain": "practices",
+      "level": "hard",
+      "question": "Which check finds a broken manifest earliest?",
+      "options": [
+        "A manual review of the cluster every month",
+        "A schema validation in the pull request pipeline",
+        "An alert on the error rate after the rollout",
+        "A readiness probe of the pod in production"
+      ],
+      "answer": 1,
+      "explanation": "Kiểm tra trước khi merge là sớm và rẻ nhất.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+    },
+    {
+      "id": "cgoa-m48",
+      "domain": "practices",
+      "level": "hard",
+      "question": "Why should images be referenced by digest or a fixed tag instead of latest?",
+      "options": [
+        "The agent can pull a digest without any credentials",
+        "The same commit always leads to the same running image",
+        "The images are smaller when they are pulled by digest",
+        "The registry deletes images with a tag after a week"
+      ],
+      "answer": 1,
+      "explanation": "Tag latest đổi nội dung mà Git không có commit nào, mất khả năng lặp lại và rollback.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/"
+    },
+    {
+      "id": "cgoa-m49",
+      "domain": "practices",
+      "level": "medium",
+      "question": "What is DevSecOps mainly about?",
+      "options": [
+        "Security is done by a special team before a release",
+        "Security tools replace the tests that developers write",
+        "Security is part of each step of the delivery process",
+        "Security rules are applied only to production systems"
+      ],
+      "answer": 2,
+      "explanation": "Bảo mật được đưa vào từ sớm và do mọi người cùng chịu trách nhiệm.",
+      "source": "https://tag-security.cncf.io/community/resources/security-whitepaper/v2/"
+    },
+    {
+      "id": "cgoa-m50",
+      "domain": "practices",
+      "level": "hard",
+      "question": "Who should have write access to the production cluster in a mature GitOps setup?",
+      "options": [
+        "The CI system, because it has to deploy the images",
+        "All developers whose code runs in this environment",
+        "Nobody, because the cluster can never be changed",
+        "The GitOps agent, plus a controlled emergency access"
+      ],
+      "answer": 3,
+      "explanation": "Người dùng thay đổi qua Git. Chỉ chừa một đường khẩn cấp có kiểm soát và ghi log.",
+      "source": "https://fluxcd.io/flux/security/"
+    },
+    {
+      "id": "cgoa-m51",
+      "domain": "practices",
+      "level": "hard",
+      "question": "Lead time for changes is one of the DORA metrics. What does it measure?",
+      "options": [
+        "The time from a commit until it runs in production",
+        "The time that a pod needs to become ready to serve",
+        "The time between two meetings of the change board",
+        "The time from an alert until an engineer has reacted"
+      ],
+      "answer": 0,
+      "explanation": "Đo từ lúc commit tới lúc chạy ở production. Tự động hóa giúp rút ngắn.",
+      "source": "https://dora.dev/guides/dora-metrics/"
+    },
+    {
+      "id": "cgoa-m52",
+      "domain": "practices",
+      "level": "hard",
+      "question": "What is a good way to notice that reconciliation has been failing for hours?",
+      "options": [
+        "Alert on the status metrics and events of the agent",
+        "Restart the agent every night with a scheduled job",
+        "Ask the developers if they can see their new feature",
+        "Compare the clusters by hand at the end of the week"
+      ],
+      "answer": 0,
+      "explanation": "Agent xuất metric và notification về tình trạng sync, nên cảnh báo dựa vào đó.",
+      "source": "https://fluxcd.io/flux/monitoring/metrics/"
+    },
+    {
+      "id": "cgoa-m53",
+      "domain": "tooling",
+      "level": "medium",
+      "question": "Which tool packages Kubernetes manifests as versioned charts with values?",
+      "options": [
+        "Kustomize",
+        "Helm",
+        "Tekton",
+        "Terraform"
+      ],
+      "answer": 1,
+      "explanation": "Helm đóng gói chart có version. Kustomize vá YAML mà không cần template.",
+      "source": "https://helm.sh/docs/topics/charts/"
+    },
+    {
+      "id": "cgoa-m54",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "Which component of Flux fetches Git repositories and makes them available to the other controllers?",
+      "options": [
+        "kustomize-controller",
+        "notification-controller",
+        "helm-controller",
+        "source-controller"
+      ],
+      "answer": 3,
+      "explanation": "source-controller tải nguồn thành artifact, các controller khác dùng artifact đó.",
+      "source": "https://fluxcd.io/flux/components/"
+    },
+    {
+      "id": "cgoa-m55",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "Which Argo CD component renders the manifests from Git?",
+      "options": [
+        "The API server",
+        "The repo server",
+        "The Redis cache",
+        "The Dex server"
+      ],
+      "answer": 1,
+      "explanation": "Repo server clone Git và chạy Helm, Kustomize. Application controller thì so sánh và sync.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/"
+    },
+    {
+      "id": "cgoa-m56",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "What is the role of the application controller in Argo CD?",
+      "options": [
+        "It serves the web interface and checks user logins",
+        "It sends notifications about new Git commits only",
+        "It compares live state with the target state and syncs",
+        "It stores the Git repositories in a local cache"
+      ],
+      "answer": 2,
+      "explanation": "Application controller theo dõi, phát hiện OutOfSync và thực hiện sync.",
+      "source": "https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/"
+    },
+    {
+      "id": "cgoa-m57",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "Which tool adds canary and blue-green strategies to Kubernetes with its own Rollout resource?",
+      "options": [
+        "Sealed Secrets",
+        "Argo Events",
+        "Kustomize",
+        "Argo Rollouts"
+      ],
+      "answer": 3,
+      "explanation": "Rollout thay cho Deployment và điều khiển từng bước phát hành.",
+      "source": "https://argo-rollouts.readthedocs.io/en/stable/"
+    },
+    {
+      "id": "cgoa-m58",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "What can be used instead of Git as a Flux source for manifests?",
+      "options": [
+        "A PostgreSQL table with YAML columns",
+        "An OCI artifact in a container registry",
+        "A running pod in a different namespace",
+        "A Prometheus server with remote write"
+      ],
+      "answer": 1,
+      "explanation": "OCIRepository lấy manifest đóng gói trong registry. Bucket kiểu S3 cũng được.",
+      "source": "https://fluxcd.io/flux/components/source/ocirepositories/"
+    },
+    {
+      "id": "cgoa-m59",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "Sealed Secrets lets you store a secret in Git. Who can decrypt it?",
+      "options": [
+        "Every user who can read the repository",
+        "The Git provider that hosts the files",
+        "The developer who encrypted the value",
+        "The controller in the target cluster"
+      ],
+      "answer": 3,
+      "explanation": "Mã hóa bằng public key, chỉ controller trong cluster giữ private key.",
+      "source": "https://github.com/bitnami-labs/sealed-secrets"
+    },
+    {
+      "id": "cgoa-m60",
+      "domain": "tooling",
+      "level": "hard",
+      "question": "How does Flux tell a chat channel that a reconciliation failed?",
+      "options": [
+        "With a CronJob that reads the pod logs",
+        "With an Alert and a Provider object",
+        "With a webhook receiver in the Git server",
+        "With a PostSync hook of the application"
+      ],
+      "answer": 1,
+      "explanation": "notification-controller gửi sự kiện theo Alert tới Provider như Slack, Teams.",
+      "source": "https://fluxcd.io/flux/monitoring/alerts/"
+    }
+  ]
+}
