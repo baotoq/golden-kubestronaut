@@ -49,6 +49,7 @@ for cert in json.loads((root / "index.json").read_text(encoding="utf-8")):
             "needs 4 different options": len(q.get("options", [])) == 4 and len(set(q["options"])) == 4,
             "answer must be 0-3": type(q.get("answer")) is int and 0 <= q["answer"] <= 3,
             "missing text": all(q.get(k) for k in ("question", "explanation")),
+            "code must be text": isinstance(q.get("code", "x"), str) and q.get("code", "x"),
             "source must be https": str(q.get("source", "")).startswith("https://"),
         }
         errors += [f"{name}: {msg}" for msg, ok in checks.items() if not ok]

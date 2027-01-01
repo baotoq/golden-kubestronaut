@@ -22,6 +22,7 @@ Mỗi cert một file JSON. Trang quiz (`index.html`) đọc `index.json` để 
 - `id`: không đổi và không dùng lại, vì kết quả làm bài lưu theo `id`.
 - `domain`: một `id` trong `domains` của cert đó ở `index.json`.
 - `level`: `medium` hoặc `hard`.
+- `code`: không bắt buộc. Đoạn cấu hình hoặc biến môi trường hiện dưới câu hỏi, xuống dòng bằng `\n`.
 - `options`: đúng 4 lựa chọn. Trang quiz tự xáo thứ tự, nên đừng viết "A và B" hay "all of the above".
 - `answer`: vị trí đáp án đúng, đếm từ 0.
 - `source`: trang tài liệu chứng minh đáp án.

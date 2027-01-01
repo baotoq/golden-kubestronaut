@@ -60,7 +60,9 @@
         "otca-047",
         "otca-048",
         "otca-049",
-        "otca-052"
+        "otca-052",
+        "otca-076",
+        "otca-078"
       ],
       "sources": [
         "https://opentelemetry.io/docs/concepts/signals/",
@@ -211,7 +213,8 @@
       "questions": [
         "otca-051",
         "otca-053",
-        "otca-054"
+        "otca-054",
+        "otca-075"
       ],
       "sources": [
         "https://opentelemetry.io/docs/concepts/resources/",
@@ -280,6 +283,18 @@
           ]
         },
         {
+          "h": "File cấu hình SDK"
+        },
+        {
+          "p": "Thay vì nhiều biến, có thể ghi hết vào một file YAML rồi trỏ `OTEL_CONFIG_FILE` tới nó. Đọc từ ngoài vào trong: **provider** chứa **processor**, processor chứa **exporter**."
+        },
+        {
+          "code": "tracer_provider:\n  processors:\n    - batch:\n        exporter:\n          otlp_http:\n            endpoint: http://col:4318/v1/traces"
+        },
+        {
+          "p": "Đã dùng file thì SDK **bỏ qua** các biến môi trường khác, trừ khi bạn ghi `${TEN_BIEN}` trong file."
+        },
+        {
           "note": "Mới chạy app thấy trace mà chưa thấy metric thì chưa chắc hỏng. Trace gửi mỗi 5 giây, metric mỗi 60 giây."
         }
       ],
@@ -289,11 +304,14 @@
         "otca-012",
         "otca-013",
         "otca-024",
-        "otca-026"
+        "otca-026",
+        "otca-064",
+        "otca-065"
       ],
       "sources": [
         "https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/",
-        "https://opentelemetry.io/docs/concepts/instrumentation/libraries/"
+        "https://opentelemetry.io/docs/concepts/instrumentation/libraries/",
+        "https://opentelemetry.io/docs/languages/sdk-configuration/declarative-configuration/"
       ]
     },
     {
@@ -374,7 +392,10 @@
         "otca-018",
         "otca-020",
         "otca-021",
-        "otca-022"
+        "otca-022",
+        "otca-061",
+        "otca-062",
+        "otca-063"
       ],
       "sources": [
         "https://opentelemetry.io/docs/specs/otel/trace/api/",
@@ -573,7 +594,8 @@
         "otca-016",
         "otca-017",
         "otca-025",
-        "otca-027"
+        "otca-027",
+        "otca-068"
       ],
       "sources": [
         "https://opentelemetry.io/docs/specs/otel/metrics/sdk/",
@@ -641,7 +663,11 @@
       "questions": [
         "otca-004",
         "otca-010",
-        "otca-023"
+        "otca-023",
+        "otca-066",
+        "otca-067",
+        "otca-069",
+        "otca-077"
       ],
       "sources": [
         "https://opentelemetry.io/docs/concepts/signals/baggage/",
@@ -702,7 +728,9 @@
         "otca-028",
         "otca-029",
         "otca-030",
-        "otca-038"
+        "otca-038",
+        "otca-071",
+        "otca-074"
       ],
       "sources": [
         "https://opentelemetry.io/docs/collector/configuration/",
@@ -786,7 +814,9 @@
         "otca-031",
         "otca-032",
         "otca-033",
-        "otca-041"
+        "otca-041",
+        "otca-070",
+        "otca-073"
       ],
       "sources": [
         "https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/memorylimiterprocessor/README.md",
@@ -870,7 +900,8 @@
         "otca-035",
         "otca-039",
         "otca-040",
-        "otca-042"
+        "otca-042",
+        "otca-072"
       ],
       "sources": [
         "https://opentelemetry.io/docs/collector/deploy/gateway/",
@@ -1025,7 +1056,9 @@
         "otca-057",
         "otca-058",
         "otca-059",
-        "otca-060"
+        "otca-060",
+        "otca-079",
+        "otca-080"
       ],
       "sources": [
         "https://opentelemetry.io/docs/collector/troubleshooting/",
